@@ -5,7 +5,10 @@
 The health foundation and five Core integrations are implemented: Keycloak,
 Nginx, PostgreSQL/PostgREST, SeaweedFS and Flowable REST. HTTP contracts, tenant
 denials and workflow idempotency are tested against real containers. Cross-core
-restart/failure and recovery verification is being completed.
+tests interrupt/recreate dependencies and verify durable records, object bytes
+and workflow state. Isolated PostgreSQL dump/restore verification covers
+structured data, ownership/ACLs and tenant RLS. See [operations](OPERATIONS.md)
+for the limits of this local recovery evidence.
 `/health` remains
 a process-liveness contract and must not silently become an aggregate readiness
 check when services are added.
@@ -85,6 +88,11 @@ Before creating/pushing a GitHub repository, approve licensing/header decisions,
 confirm the authorized owner/name and authenticated account, inspect any remote
 history and push verified commits to `main` without force. Do not publish an
 image or deploy to production as a side effect of committing or pushing.
+Keep `CONTRIBUTING.md` tracked; exclude private notes, logs and local
+tool state. Before pushing, inspect `git status --short`, `git check-ignore -v`
+and `git ls-files`. Untrack any indexed private files with `git rm --cached`
+while preserving local copies. Removing a file from the index does not erase
+prior Git history; never rewrite history without authorization.
 
 Production deployment additionally needs an approved target, network/TLS/secrets
 configuration, resource limits, backup/recovery and a verified rollback. Those
