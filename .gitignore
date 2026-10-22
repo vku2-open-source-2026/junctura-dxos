@@ -39,6 +39,7 @@ Desktop.ini
 .terraform.tfstate.lock.info
 # Never store real credentials in tracked example files.
 
+
 # JavaScript / TypeScript
 node_modules/
 .pnpm-store/
