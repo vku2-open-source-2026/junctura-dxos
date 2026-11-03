@@ -80,7 +80,7 @@ See [CAPABILITY_EXTENSIONS_V1.md](CAPABILITY_EXTENSIONS_V1.md) and
 
 | Area | Status | Evidence or next gate |
 | --- | --- | --- |
-| Five Foundation capabilities | IMPLEMENTED | Real-service integration suites in CI; see [README](../README.md#implementation-status). |
+| Five Foundation capabilities | IMPLEMENTED | Real-service integration suites in CI; see [README](README_EN.md#implementation-status). |
 | Tenant and application isolation | IMPLEMENTED | Negative tests for forged context, foreign IDs and direct SQL/RLS access. |
 | Application registration and approvals | IMPLEMENTED | Operator enrollment required; see [APPLICATION_REGISTRATION.md](APPLICATION_REGISTRATION.md). |
 | Private v2 records/objects and read shares | IMPLEMENTED | Owner-only writes, expiry/revocation and denied cross-app tests. |
