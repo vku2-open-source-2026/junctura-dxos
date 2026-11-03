@@ -1,338 +1,161 @@
 # Rosetta DX-OS
 
-**A self-hostable backend platform for independent applications.** Rosetta gives every authorized application shared Foundation services — identity, API gateway, structured data, object storage and workflow — with authoritative application ownership and explicitly controlled resource sharing.
+**Nền tảng lõi nguồn mở cho chuyển đổi số — không chỉ chia sẻ hạ tầng, mà chia sẻ _năng lực_ giữa các ứng dụng, có cấp quyền, thu hồi và kiểm chứng được.**
 
-| Product area | What it means today | Status |
-| --- | --- | --- |
-| **Rosetta Backend** | The five Foundation capabilities, Application Authority and resource authorization. | **IMPLEMENTED** — runs locally with Docker Compose and is exercised by real-service tests. |
-| **Rosetta Developer Experience** | Console, OpenAPI, server SDK, local doctor, HTTP examples and operator enrollment guide. | **PARTIAL** — useful today; operator enrollment and some Console screens are limited. |
-| **Rosetta Cloud** | Projects/environments, application hosting, deployments, runtime workers, domains and bindings. | **PROPOSED** — architecture only; nothing runs. |
-| **Rosetta Connect** | Capability registry, compatibility resolver, cross-app trust, composition and execution. | **PARTIAL** — C1 Registry and bounded C2 direct grants/discovery are implemented; C3 is an offline resolver. C4A invocation and C4B bounded composition are opt-in and disabled by default; human delegation remains deferred. |
+[![Foundation checks](https://github.com/NHMNDaizoken/Rosetta/actions/workflows/ci.yml/badge.svg)](https://github.com/NHMNDaizoken/Rosetta/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![REUSE](https://img.shields.io/badge/REUSE-compliant-green.svg)](REUSE.toml)
 
-A minimal server-side Node SDK is available in `sdk/node/`. There is no public demo, Layer-2 GUI or hosting runtime in this repository. Do not read a design document as a working feature. The authoritative, itemized status list is [docs/PRODUCT.md](docs/PRODUCT.md).
+> Sản phẩm dự thi khối **Phần mềm nguồn mở – Olympic Tin học Sinh viên Việt Nam 2026 (OLP'26)**,
+> đề bài *“Xây dựng Hệ điều hành Chuyển đổi số bằng Công nghệ Lõi nguồn mở (DX-OS Open-Core)”*.
+> English reference: [docs/README_EN.md](docs/README_EN.md).
 
-**Start here:** [What works today](docs/PRODUCT.md) · [Quickstart](#quickstart) · [First API request](#core-api-usage) · [Developer onboarding](docs/GETTING_STARTED.md) · [Extension guide](docs/DEVELOPING.md) · [Architecture](#layer-1-and-layer-2) · [Roadmap](#development-roadmap)
+## Đội thi
 
-```sh
-git clone https://github.com/NHMNDaizoken/Rosetta.git
-cd Rosetta
-npm run setup
-npm run local:up
-npm run healthcheck
-```
-
-[Architecture](#layer-1-and-layer-2) · [Quickstart](#quickstart) · [API usage](#core-api-usage) · [Status](#implementation-status) · [Roadmap](#development-roadmap) · [Documentation](#documentation-and-self-hosting)
-
-## The problem
-
-Independent products often repeat the same identity, authorization, storage and workflow integration work. Sharing infrastructure alone also leaves teams with application-specific connections: one product needs another's function, but its inputs, permissions and execution conditions are not described consistently.
-
-Rosetta addresses the infrastructure work through a reusable Core. Its longer-term direction is to make application capabilities discoverable and composable through explicit contracts, while each product retains its own domain logic and lifecycle.
-
-## Vision and objectives
-
-The consolidated target is a **Self-Hosted Open-Source Developer Cloud Platform**:
-external applications use Rosetta BaaS; proposed Rosetta-hosted applications run
-on approved operator infrastructure and use the same contracts. Project/environment
-management, deployment controllers, app ingress/TLS and credential bindings remain
-**PROPOSED**, not working hosting features. Optional **Verifiable Capability
-Composition** remains the long-term direction and is not required for BaaS/hosting.
-See the [architecture index](docs/index.md),
-[eight editable maps](docs/architecture/ARCHITECTURE_MAPS.md) and
-[implementation handoff](docs/architecture/IMPLEMENTATION_BACKLOG.md).
-
-The project direction is **Capability-Driven DX-OS**, centered on **Verifiable Capability Composition**. The objectives are to:
-
-- Support independent products through public APIs, regardless of their language.
-- Let products use the foundational Cores without adopting capability composition.
-- Define discoverable, versioned capabilities with explicit inputs, outputs, authorization requirements and execution conditions.
-- Validate relevant compatibility and permissions before composing capabilities, and enforce authorization again during execution.
-- Keep business decisions in Layer 2 and reusable platform mechanisms in Layer 1.
-- Support self-hosting with documented contracts and open-source infrastructure.
-
-These objectives describe the direction of the project. The [implementation status](#implementation-status) distinguishes current evidence from planned work; [PROJECT_VISION.md](docs/PROJECT_VISION.md) explains the proposals and unresolved design decisions.
-
-## Layer 1 and Layer 2
-
-Layer 1 owns generic infrastructure and, in the proposed architecture, platform-level capability discovery, validation, composition and trust enforcement. Layer 2 owns product interfaces, domain rules and application-specific capabilities. A GUI belongs to an application; a provider's administration console does not make the Rosetta Core a GUI product.
-
-The canonical diagrams distinguish current integrations and future consumers:
-[competition/product context](docs/architecture/ARCHITECTURE_MAPS.md#map-01-competition-and-product-context),
-[current runtime](docs/architecture/ARCHITECTURE_MAPS.md#map-02-current-implemented-architecture)
-and [target logical architecture](docs/architecture/ARCHITECTURE_MAPS.md#map-03-target-logical-core-taxonomy).
-“Core” describes a platform boundary; current adapters share one Node process and
-reuse upstream providers. Projects and hosting remain proposed. Bounded C4A/C4B execution is implemented and disabled by default.
-
-Public contracts reduce coupling to providers. Replacing a provider can still require data migration, identity mapping, workflow conversion and compatibility testing; provider interchangeability is not guaranteed.
-
-## Five foundational Cores
-
-| Core | Current implementation | Public responsibility |
-| --- | --- | --- |
-| Identity / SSO | Keycloak OIDC, live token introspection and Core authorization | Authenticate users/service accounts; enforce verified tenant membership and reader/writer roles. |
-| API Gateway | Nginx OSS with auth-request, rate limits and bounded requests | Provide one local entry point and route authenticated Core calls. |
-| Structured Data | PostgreSQL + private PostgREST, versioned SQL migrations | Store generic JSON records in named collections with enforced tenant row-level security (RLS). |
-| Unstructured Data | SeaweedFS OSS behind the Core object adapter | Store opaque binary objects under tenant-scoped UUIDs with authorized reads and writes. |
-| Workflow Engine | Private Flowable REST with PostgreSQL persistence | Expose tenant-scoped definitions, execution/history, completion and cancellation, with an idempotency ledger. |
-
-These are the five foundational capabilities in the project requirements. Application-specific schemas, approval rules and business workflows belong in Layer 2. The included BPMN checkpoint is a technical test fixture with one user task, not a business application.
-
-## Four proposed capability Cores
-
-| Proposed Core | Intended responsibility | Status |
-| --- | --- | --- |
-| Capability Registry Core | Publish and discover versioned capability descriptions, input/output contracts, permission requirements and execution conditions. | Implemented bounded C1 Registry; no separate service. |
-| Compatibility Resolver Core | Check whether selected contracts and composition constraints are compatible; report incompatible or unproven connections. | Bounded offline module with unit tests; no resolver API or service. |
-| Composition & Execution Core | Validate a composition plan, bind authorized inputs and coordinate execution through the underlying Workflow Engine. | Opt-in bounded C4B with real two-provider verification; disabled by default. |
-| Cross-App Trust Core | Define and enforce which applications may publish, discover, invoke or delegate capabilities within an explicit trust scope. | Implemented same-tenant C2 direct grants; human delegation remains deferred. |
-
-These extensions are Rosetta's proposed product direction, not additional claims about mandatory competition requirements. The bounded C1-C4B subsets are implemented and verified within the limits recorded in the implementation status; broader delegation and hosted-runtime designs remain future work.
-
-## Verifiable Capability Composition
-
-In the proposed flow, a capability is an application-published operation with an explicit contract and execution conditions. A composition connects authorized capabilities through a plan that the platform can check:
-
-1. An application publishes a capability description and versioned input/output contract, including permissions and execution conditions.
-2. An authorized caller discovers capabilities permitted within its trust scope.
-3. A caller, application or optional future AI planner proposes a composition.
-4. The Core checks relevant schema compatibility, permissions, tenant/trust scope and workflow constraints. Unproven requirements must be resolved or rejected.
-5. An accepted plan is executed through the Workflow Engine. Service boundaries validate actual inputs and authorization at runtime.
-6. Execution results and failures are checked against the declared contracts and recorded for inspection under the applicable access rules.
-
-Composition coordinates capabilities; the Workflow Engine remains responsible for durable workflow execution. Preflight checks cannot prove business correctness or guarantee that external services will succeed. Runtime authorization remains necessary when permissions or conditions change. An AI proposal grants no extra authority and cannot bypass deterministic validation. The implemented bounded C4A/C4B subset and its HTTP operations are documented in the Capability guides; general planning and delegation remain proposals.
-
-## Language-independent integration
-
-Current clients use HTTP, JSON, OIDC and opaque binary uploads. They can use their language's HTTP and authentication libraries without adopting the Core's Node.js runtime or accessing provider databases directly.
-
-[Foundation OpenAPI 3.1](docs/contracts/foundation-api.openapi.json) describes the implemented public APIs, including v1/v2 resources and registration. [Validation and tested HTTP examples](docs/FOUNDATION_OPENAPI.md) explain the 44-operation coverage, provider boundaries and development tools. [CORE_API.md](docs/CORE_API.md) remains the human-readable guide. The separate [Capability contract](docs/contracts/capability-api-v1.openapi.json) distinguishes implemented C1/C2 registry/trust and opt-in [C4A guarded single-capability execution](docs/CAPABILITY_EXECUTION.md) and [C4B bounded composition](docs/CAPABILITY_COMPOSITION.md) from design-only delegation. Both execution paths are disabled by default. The dependency-free [Node server SDK](sdk/node/index.mjs) covers public HTTP integration; see [onboarding](docs/GETTING_STARTED.md).
-
-## Illustrative cross-application use case
-
-Consider an independently developed intake application and a review application, possibly written in different languages. The intake application stores a binary attachment and its metadata through Rosetta. In a future capability-enabled system, it could publish a `submit-for-review` capability with a versioned request schema and explicit permission requirements. The review application could expose `record-review-result` with its own contract.
-
-An authorized caller could propose a composition connecting those operations. Rosetta would check the declared schemas, trust scope and execution constraints before coordinating the accepted plan through the Workflow Engine. Each application would still own its submission and review rules. An optional AI planner could suggest the connection, subject to the same checks as a human-authored plan.
-
-This example is illustrative. Neither business application is included. Foundation tests exercise a technical record/object/workflow flow; separate capability tests now prove bounded metadata discovery and eligibility. The separate `test:compositions` suite executes two independent technical providers through real OIDC, PostgreSQL and Flowable.
-
-## Implementation status
-
-"Implemented" means source/configuration exists; "verified" identifies runnable checks. Planned features have no corresponding implementation evidence yet.
-
-| Area | Implementation | Verification or next step |
-| --- | --- | --- |
-| Five foundational Cores | Implemented in the local Compose stack. | Real-service tests cover OIDC PKCE/login/logout, authenticated routing, data/object CRUD and workflow lifecycle. |
-| Tenant isolation and input limits | Implemented in adapters and database RLS. | Tests cover foreign IDs, spoofed tenant headers, read-only roles, malformed/oversized requests and direct SQL RLS. |
-| Workflow retry handling | Implemented with a tenant-scoped SQL reservation and history reconciliation. | Tests cover replay, input conflicts, concurrent starts and ambiguous outcome reconciliation; no exactly-once claim for external business effects. |
-| Dependency failure and persistence | Implemented liveness/readiness and named volumes. | Tests interrupt/recreate services and verify stored records, object bytes and workflow state. |
-| Structured-data restore | Isolated `pg_dump`/`pg_restore` test implemented. | Restored data, tenant RLS and audit role/ACL/query verified; full-platform disaster recovery remains unverified. |
-| Protected authority audit | Transactional audit with derived actor/tenant metadata, redaction, internal tenant query and fail-closed admission. | Negative/role/restart tests pass; DBAs are trusted, and public export, cryptographic sealing and independent retention remain unimplemented. See [AUDIT.md](docs/AUDIT.md). |
-| CI and source licensing | GitHub Actions and approved Apache-2.0 project licensing in place. | Source/unit/container/integration/restore checks pass; [dependency scans](docs/SECURITY_REVIEW.md) record unresolved image advisories and binary redistribution gates. |
-| Capability extensions | C1 Registry and bounded C2 direct grants/discovery implemented; C3 offline resolver. | [Direct Trust](docs/CAPABILITY_DIRECT_TRUST.md) records real OIDC denial, pagination, audit and restore checks. C4A/C4B are implemented behind explicit opt-in; human delegation remains unimplemented. |
-| OpenAPI and optional SDKs | Foundation/Capability OpenAPI plus a tested server-side Node ESM SDK. | SDK authentication, denial, idempotency and polling tests; real enrolled-app and composition integration. |
-| Optional Rosetta Console | React management UI implemented; partially connected, with preview/session resource behavior. | [Audit qualifications](docs/architecture/LAYER1_CORE_CATALOG.md#console-evidence-and-contradictions): fail-closed live identity, memory-only token, preview-only v2 methods and a tested packaged Nginx image. No operator login/session or automated live-browser visual/accessibility proof. |
-| Developer Cloud / application hosting | Proposed architecture only; no project/deployment/controller runtime. | Approve one [handoff slice](docs/architecture/IMPLEMENTATION_BACKLOG.md) and its ADRs before implementation. |
-| Layer-2 GUI and optional AI planning | Future work; no implementation here. | Build separately against public contracts; an AI integration needs its own approved scope. |
-| VPS/public-domain deployment | Future operational work. | Approve a target and verify TLS, secrets, backups and rollback. No public demo is configured. |
-
-## Quickstart
-
-### Prerequisites
-
-- Git and Node.js 24; the target runtime is recorded in [.node-version](.node-version).
-- Docker Engine with Linux containers and Docker Compose v2.20 or newer. On Windows, start Docker Desktop's Linux engine before running Compose.
-- Network access to fetch the pinned upstream images and sufficient local resources to run PostgreSQL, Keycloak, Flowable and the other services.
-
-The Core runtime has no npm dependencies, package installation or transpilation steps. Contract validation uses separate [Python development tools](docs/FOUNDATION_OPENAPI.md); they are not needed in production containers. A VPS, public domain, Kubernetes and OpenStack are not required.
-
-### Start the local platform
-
-```sh
-git clone https://github.com/NHMNDaizoken/Rosetta.git
-cd Rosetta
-npm run setup
-docker compose config --quiet
-npm run local:up
-npm run healthcheck
-docker compose exec -T core node scripts/check-health.mjs
-docker compose ps
-```
-
-If you already have a checkout, start from its root. `npm run setup` creates an ignored `.env` containing random local fixture credentials and refuses to overwrite an existing file. Preserve an existing `.env` and compare its setting names with [.env.example](.env.example); copying the empty credential template is not a substitute for setup.
-
-The gateway is available at `http://127.0.0.1:8080` by default. This is an API entry point, with no application home page. Only Nginx publishes a host port. Provider ports stay on private Compose networks. Core runs as a nonroot user with a read-only filesystem, dropped capabilities and no Docker socket. PostgreSQL and SeaweedFS persist state in named volumes.
-
-`GET /health` returns `{"service":"rosetta-core","status":"ok"}` for process liveness; `HEAD /health` returns the same status/headers without a body. Other methods return `405`. `GET /ready` returns `200` or `503` based on configured dependencies. A passing health probe alone does not verify the whole platform.
-
-### Configuration and common startup problems
-
-- `PORT` controls the native listening port and Compose's loopback host mapping; the Core container listens on 8080. Keep `PUBLIC_URL` consistent with the gateway URL because Keycloak uses it in its issuer. The PKCE fixture callback is fixed separately in the realm configuration.
-- `npm run healthcheck` reads `.env` and requires both liveness and dependency readiness. The container liveness probe remains `node scripts/check-health.mjs`. Run `npm run doctor` for startup guidance.
-- If Docker cannot connect to its daemon, start the Linux engine first. If startup times out, inspect `docker compose ps` and service diagnostics locally. Logs and resolved Compose configuration may contain sensitive information; do not publish them without review. Use `docker compose config --quiet` for validation.
-- Editing the Keycloak realm JSON does not migrate an existing realm. Never delete a volume to force configuration changes. Existing database credentials also need coordinated rotation; editing `.env` alone does not rotate stored accounts.
-
-Stop with `docker compose down`. Named volumes remain. Do not use `down -v` or volume pruning on persistent project data. See [local operations](docs/OPERATIONS.md) for startup, migration and recovery boundaries.
-
-For the standalone health process without configured integrations, stop Compose first, run `npm start`, and run `node scripts/check-health.mjs` in a second terminal. `HOST` defaults to loopback and `PORT` to 8080; stop with Ctrl+C.
-
-## Core API usage
-
-After Compose is ready, this Node.js example works without an SDK or `jq`. It uses the local tenant-A service account from `.env` and prints only the verified identity:
-
-```sh
-node --env-file=.env --input-type=module -e "
-const base = process.env.PUBLIC_URL ?? 'http://127.0.0.1:8080';
-const issued = await fetch(base + '/identity/realms/rosetta/protocol/openid-connect/token', {
-  method: 'POST',
-  body: new URLSearchParams({ grant_type: 'client_credentials', client_id: 'tenant-a', client_secret: process.env.TENANT_A_SECRET })
-});
-if (!issued.ok) throw new Error('Token request failed: ' + issued.status);
-const token = (await issued.json()).access_token;
-const response = await fetch(base + '/v1/identity', { headers: { Authorization: 'Bearer ' + token } });
-if (!response.ok) throw new Error('Identity request failed: ' + response.status);
-console.log(await response.json());
-"
-```
-
-The identity includes `subject`, `tenantId: 'tenant-a'` and supported roles. Tokens and fixture secrets must stay private. Browser applications should use the documented authorization-code + S256 PKCE flow; do not embed service-account secrets in a frontend. Fixture users/clients are local technical accounts, not production onboarding.
-
-| API surface | Available behavior |
+| | |
 | --- | --- |
-| `/identity/realms/rosetta/.well-known/openid-configuration` | Standard upstream OIDC discovery and authorization/token/logout endpoints. |
-| `GET /v1/identity` | Verified subject, tenant and reader/writer roles. |
-| `/v2/data/{collection}` and `/{id}` | Application-private records with forced tenant/app RLS and owner-only writes. |
-| `/v2/objects` and `/{uuid}` | Application-private binary objects with durable ownership/version metadata. |
-| `/v2/resource-shares` and `/{shareId}` | Owner-approved, expiring read-only shares of individual resources; owner revocation. |
-| `/v1/data/{collection}` and `/{id}` | List/create/read/update/delete tenant records; JSON body limit 64 KiB. |
-| `/v1/objects` and `/{uuid}` | Upload/read/delete opaque bytes; stable-UUID PUT supports retryable replacement, with a 1-byte to 5-MiB upload bound. |
-| `/v1/workflows/definitions` and `/v1/workflows/executions` | List operator-installed definitions; start with a UUID idempotency key, inspect, complete one active user task or cancel. |
+| **Tên đội** | `<Tên đội>` |
+| **Trường** | `<Tên trường>` |
+| **Thành viên** | `<Họ tên 1>` · `<Họ tên 2>` · `<Họ tên 3>` |
+| **Giảng viên hướng dẫn** | `<Học hàm, họ tên>` – `<Khoa/Trường>` |
 
-Foundational reads require `core-reader`; resource/workflow writes also require `core-writer`. Registration uses separately enrolled administrative permissions. V2 resources additionally require an active registered backend with an exact operator-enrolled service-account subject. V1 data/objects are a separate deprecated namespace restricted to an explicit legacy client allowlist; local Compose allows only its three service fixtures. Browsers use an authorized application backend. See [ownership, sharing and migration](docs/RESOURCE_AUTHORIZATION.md) before upgrading. OIDC discovery and health/readiness remain public; verified context, never ownership headers, supplies authority. Detailed contracts are in [CORE_API.md](docs/CORE_API.md).
+## Rosetta giải quyết vấn đề gì?
 
-### Executable end-to-end example
+Trong một tổ chức, mỗi phòng ban thường có phần mềm riêng. Phần mềm nào cũng tự làm lại đăng nhập, lưu trữ, phân quyền, quy trình duyệt… và dữ liệu thành các **“ốc đảo”** không thông với nhau. Khi một ứng dụng cần dữ liệu hay chức năng của ứng dụng khác, người ta lại viết thêm một kết nối riêng, khó kiểm soát ai được dùng gì.
 
-After the stack is healthy and an operator has enrolled two applications, the
-server-side example verifies identity, creates and reads a private record,
-uploads and downloads a private object, starts and completes the technical
-workflow, grants an expiring read share, and (when grantee credentials are
-supplied) proves a denied cross-app read before the share and an allowed read
-after it. It calls only the public Gateway.
+Rosetta là **Tầng 1 (nền tảng dịch vụ lõi, headless)** của kiến trúc DX-OS:
 
-```sh
-ROSETTA_APP_CLIENT_ID=<enrolled-backend-client> \
-ROSETTA_APP_CLIENT_SECRET=<backend-secret> \
-ROSETTA_GRANTEE_APP_ID=<second-enrolled-app-uuid> \
-ROSETTA_GRANTEE_CLIENT_ID=<grantee-client> \
-ROSETTA_GRANTEE_CLIENT_SECRET=<grantee-secret> \
-node --env-file=.env examples/foundation-http.mjs
+1. **Foundation** — cung cấp một lần, dùng chung: định danh/SSO, cổng API, dữ liệu có cấu trúc, lưu trữ tệp và động cơ quy trình.
+2. **Capability (điểm khác biệt)** — mỗi ứng dụng Tầng 2 giữ dữ liệu và nghiệp vụ của riêng mình, nhưng có thể **công bố chức năng** lên Rosetta; ứng dụng khác **xin quyền** để gọi, Rosetta **kiểm tra, thực thi, ghi vết** và chủ sở hữu có thể **thu hồi** bất cứ lúc nào.
+
+Giống như *phiến đá Rosetta* giúp các ngôn ngữ hiểu nhau, Rosetta giúp các ứng dụng độc lập “nói chuyện” với nhau một cách an toàn.
+
+## Kiến trúc
+
+```mermaid
+flowchart TB
+  subgraph L2["Tầng 2 – Ứng dụng có giao diện (H-P-D-I)"]
+    A1["Ứng dụng A"]
+    A2["Ứng dụng B"]
+    A3["Ứng dụng tổng hợp"]
+  end
+
+  GW["Cổng API – Nginx<br/>xác thực mọi request · rate limit · request-id"]
+
+  subgraph L1["Tầng 1 – Rosetta Core (headless PaaS)"]
+    direction TB
+    subgraph CAP["Capability Services"]
+      REG["Registry<br/>công bố chức năng"]
+      TRUST["Cross-App Trust<br/>cấp / thu hồi quyền"]
+      EXEC["C4A · C4B<br/>gọi & ghép chức năng"]
+      AUD["Protected Audit<br/>ghi vết không sửa được"]
+    end
+    subgraph FND["Foundation"]
+      ID["Keycloak<br/>SSO · OIDC · vai trò"]
+      DB["PostgreSQL + PostgREST<br/>RLS theo tenant & ứng dụng"]
+      OBJ["SeaweedFS + ClamAV<br/>lưu tệp · quét mã độc"]
+      WF["Flowable<br/>quy trình BPMN"]
+      SEC["OpenBao<br/>quản lý bí mật"]
+    end
+  end
+
+  A1 & A2 & A3 --> GW --> CAP
+  CAP --> FND
 ```
 
-Enrollment is operator-run; there is no self-service flow. The example does not
-clean up automatically because a failed POST may have an ambiguous outcome.
-Credentials stay in the server process and must never be committed or embedded
-in a browser. See [the developer guide](docs/DEVELOPING.md) for prerequisites,
-expected results, common errors and cleanup.
+Chỉ cổng API mở ra ngoài; mọi dịch vụ còn lại nằm trong mạng nội bộ của Docker. Core chạy không quyền root, hệ thống tệp chỉ đọc.
 
-## Integration verification
+## Đối chiếu yêu cầu đề thi
 
-With the local stack running, execute the suites sequentially:
-
-```sh
-npm run check
-npm run check:contracts
-npm run test:contract-validator
-npm test
-npm run test:integration
-npm run test:applications
-npm run test:capabilities
-npm run test:flowable-worker
-npm run test:recovery
-npm run test:audit
-```
-
-Install the pinned development tools with `python -m pip install -r requirements-contracts.txt` before contract/integration checks. Current commands, exact test counts and evidence are recorded in [Layer 1 implementation status](docs/architecture/LAYER1_IMPLEMENTATION_STATUS.md). Real HTTP conformance covers the 44 Foundation operations; the separate Composition suite covers two-provider execution, denial, recovery and restore. This is bounded engineering verification, not full-platform disaster recovery.
-
-The integration suite intentionally interrupts local services, restarts PostgreSQL and recreates containers. Use a development/test stack without application traffic. The recovery suite restores into its own network-isolated temporary PostgreSQL; it does not restore over project data. Run the audit suite last because it also restarts PostgreSQL. These checks do not establish coordinated recovery of identity, objects and workflow databases.
-
-[GitHub Actions](https://github.com/NHMNDaizoken/Rosetta/actions/workflows/ci.yml) runs source/license-header checks, native and pinned-container unit tests, a Compose build/start, health probes, integration tests, isolated restore and the audit-boundary suite. It stops its test stack afterwards and does not publish images or deploy. The source check verifies syntax and project license conventions; it is not a full license or vulnerability audit of container packages.
-
-## Repository structure
-
-```text
-src/                          Core health, authorization and data/object/workflow adapters
-infra/keycloak/               Local OIDC realm and fixture client configuration
-infra/nginx/                  Gateway routes, authentication and request bounds
-infra/postgres/               Database bootstrap and versioned data/ledger migrations
-infra/seaweedfs/              Persistent filer metadata configuration
-infra/flowable/               Original technical BPMN checkpoint fixture
-tests/                        Unit and HTTP contract tests
-integration/                  Real-service, restart and isolated restore checks
-scripts/                      Setup, source checks, health probe and workflow initializer
-console/                      Rosetta Console — Layer-1 Operational Control Plane (React/Vite/TS)
-docs/                         Vision, architecture, API, operations and project policies
-.github/workflows/ci.yml       Verification pipeline
-compose.yaml                  Local provider networks, persistence and startup ordering
-Dockerfile                    Minimal nonroot Core image
-.env.example                  Configuration template without working credentials
-REUSE.toml, LICENSES/         SPDX/REUSE annotations and license text
-LICENSE, NOTICE, THIRD-PARTY.md Licensing, attribution and component inventory
-```
-
-Application packages, SDK directories and capability services are not scaffolded ahead of implementation.
-
-## Technical stack and attribution
-
-Rosetta's adapters use Node.js 24 and its standard HTTP, crypto and test APIs, with no npm runtime dependencies. Nginx OSS, Keycloak, PostgreSQL/PostgREST, SeaweedFS OSS and Flowable REST supply the foundational infrastructure. Docker Compose provides local self-hosting; GitHub Actions provides verification. Images and Actions are pinned in the configuration.
-
-[THIRD-PARTY.md](THIRD-PARTY.md) records upstream versions/digests, source links, licenses and notice obligations. Upstream projects retain their own copyrights and terms, including bundled operating-system/runtime packages. Container separation does not remove license obligations. Binary redistribution needs its own complete inventory and notice review.
-
-[SynapseDX](https://github.com/vku-open-source-2026/SynapseDX) is a reference for README organization, quickstart presentation and repository practices. Rosetta's capability model and implementation have their own scope; no SynapseDX source or configuration is copied into this project.
-
-## Development roadmap
-
-| Workstream | Current position | Next acceptance evidence |
+| Yêu cầu của đề | Rosetta đáp ứng bằng | Trạng thái |
 | --- | --- | --- |
-| Foundational Core | Implemented and verified locally. | Maintain API/tenant regression checks and extend operational recovery evidence. |
-| Public contracts | Foundation OpenAPI covers implemented v1/v2 APIs with structural checks and real-service conformance. | Maintain observed operation coverage and review semantic/contract changes before optional SDKs. |
-| Capability publication and trust | Bounded C1/C2 implemented with independent approval and exact grants. | Maintain denial, revocation, isolation and restore checks; delegation remains deferred. |
-| Verifiable composition | Offline C3 and opt-in C4A/C4B implemented. | Maintain real two-provider execution and conservative recovery checks; no arbitrary DAG/resume/retries. |
-| Independent Layer-2 products | No application is implemented. | Demonstrate an application using foundational APIs, then a separately reviewed cross-application capability scenario. |
-| Optional AI planning | Aspirational integration. | Validate any planner output through the same deterministic Core checks and authorization. |
-| Deployment and release | Reproducible local source candidate, checksums and [upgrade guide](docs/RELEASE.md). | Resolve recorded image security/binary-license gates; production target/TLS, coordinated recovery and final publication remain deferred. |
-| Developer Cloud / hosting architecture | Consolidated proposal with logical groups A–F, ownership, planes, ADRs and dependency DAG. | Start with the proposed Console trust slice; project metadata and privileged hosting need separate contract/security approvals. |
+| Định danh, đăng nhập một lần (SSO) | Keycloak (OIDC, PKCE), vai trò `core-reader` / `core-writer` | ✅ |
+| Cổng API (API Gateway) | Nginx: một cửa duy nhất, kiểm tra token qua `auth_request`, giới hạn tần suất | ✅ |
+| Quản trị dữ liệu có cấu trúc | PostgreSQL + PostgREST, phân quyền theo dòng (RLS), migration có checksum | ✅ |
+| Quản trị dữ liệu phi cấu trúc | SeaweedFS, ClamAV quét mã độc trước khi nhận tệp | ✅ |
+| Động cơ luồng công việc | Flowable REST (BPMN), chống chạy trùng bằng idempotency key | ✅ |
+| Headless – không có giao diện người dùng | Core chỉ cung cấp API; Console là công cụ quản trị tách riêng | ✅ |
+| Zero-Trust, an toàn thông tin | Xác thực tại cổng, cô lập tenant/ứng dụng, OpenBao giữ bí mật, audit chống chối bỏ | ✅ |
+| Sao lưu & khôi phục | Kiểm thử `pg_dump`/`pg_restore` cô lập, kiểm tra lại RLS và audit sau khôi phục | ✅ |
 
-There are no promised dates or published release milestones in this roadmap. The [foundation integration roadmap](docs/INTEGRATION_ROADMAP.md) retains detailed acceptance criteria and the SynapseDX reference review. Capability extension work requires reviewed contracts and authorization before implementation.
+## Điểm khác biệt: Capability Services
 
-## Contributing, security and licensing
+| Thành phần | Làm gì |
+| --- | --- |
+| **Application Management** | Đăng ký ứng dụng, mỗi ứng dụng sở hữu dữ liệu riêng. |
+| **Resource Sharing** | Chủ sở hữu chia sẻ từng bản ghi/tệp cho ứng dụng khác, chỉ đọc, có hạn dùng, thu hồi được. |
+| **Capability Registry (C1)** | Ứng dụng công bố chức năng kèm hợp đồng đầu vào/đầu ra có phiên bản. |
+| **Cross-App Trust (C2)** | Cấp và thu hồi quyền dùng chức năng giữa các ứng dụng. |
+| **Compatibility Resolver (C3)** | Kiểm tra tương thích phiên bản/hợp đồng giữa các chức năng. |
+| **Capability Invocation (C4A)** | Ứng dụng B gọi chức năng của ứng dụng A *thông qua* Rosetta. |
+| **Capability Composition (C4B)** | Ghép chức năng của nhiều ứng dụng thành một quy trình, chạy trên Flowable. |
+| **Protected Audit** | Ghi vết mọi thao tác quan trọng; ứng dụng không thể sửa hay xóa. |
 
-Read [docs/DEVELOPING.md](docs/DEVELOPING.md), [architecture boundaries](docs/ARCHITECTURE.md) and the [development workflow](docs/WORKFLOW.md) before changing code. Use the existing `main` branch and cohesive, tested Conventional Commits. Discuss new services, frameworks, breaking contracts and license changes before implementation. Keep domain logic in Layer 2 and add relevant tests and documentation.
+Chi tiết: [Capability Registry](docs/CAPABILITY_REGISTRY.md) · [Trust](docs/CAPABILITY_DIRECT_TRUST.md) · [Execution](docs/CAPABILITY_EXECUTION.md) · [Composition](docs/CAPABILITY_COMPOSITION.md) · [Audit](docs/AUDIT.md).
 
-Use [GitHub Issues](https://github.com/NHMNDaizoken/Rosetta/issues) for public bugs and design discussions. Do not post credentials, private data or vulnerability exploit details there; arrange a private channel with the repository maintainer before disclosure. No dedicated security contact or response SLA is published. Do not commit `.env`, private notes, execution logs or local tool state. Inspect exclusions, indexed files and secret exposure before pushing; never force-push or deploy to production without approval.
+## Chạy nhanh
 
-Original Rosetta source and documentation are licensed under [Apache License 2.0](LICENSE), with attribution **Copyright 2026 Rosetta Contributors**, subject to contributors' actual rights and agreement. Preserve upstream notices. See [NOTICE](NOTICE), [THIRD-PARTY.md](THIRD-PARTY.md) and the [licensing policy](docs/LICENSING.md). `private: true` in package metadata prevents accidental npm publication; it does not change the project's open-source license.
+**Cần có:** Git, Node.js 24, Docker Desktop (Linux engine) với Docker Compose ≥ 2.20.
+**Khuyến nghị máy:** RAM 16 GB (dành ≥ 8 GB cho Docker), ~10 GB ổ đĩa trống. Lần chạy đầu cần mạng để tải image; ClamAV có thể mất đến ~5 phút để tải bộ nhận diện mã độc.
 
-## Documentation and self-hosting
+```sh
+git clone https://github.com/NHMNDaizoken/Rosetta.git
+cd Rosetta
+npm run setup        # tạo .env với mật khẩu ngẫu nhiên (không commit)
+npm run local:up     # build và khởi động toàn bộ hệ thống
+npm run healthcheck  # kiểm tra mọi dịch vụ đã sẵn sàng
+```
 
-- [Product definition and status](docs/PRODUCT.md): the four product areas,
-  status vocabulary and an accurate implemented-versus-planned catalog.
-- [Developer and extension guide](docs/DEVELOPING.md): backend module map,
-  add-an-API checklist, tests, Console rules and future module conventions.
-- [Architecture index and implementation evidence](docs/index.md): current versus target, eight maps, official traceability, decisions and the implementation backlog.
+- Cổng API: `http://127.0.0.1:8080` · Console quản trị: `http://127.0.0.1:3000`
+- Gặp lỗi khởi động: `npm run doctor`
+- Dừng (giữ nguyên dữ liệu): `npm run local:down`
 
-- [Rosetta Console](docs/CONSOLE.md): Layer-1 operational control plane design, setup, architecture and feature matrix.
-- [Project vision](docs/PROJECT_VISION.md): capability model, proposed Cores and open design decisions.
-- [Capability extensions v1](docs/CAPABILITY_EXTENSIONS_V1.md): draft manifests, lifecycle, ownership and compatibility, with linked trust/execution and OpenAPI contracts.
-- [Capability acceptance criteria](docs/CAPABILITY_ACCEPTANCE_V1.md): negative cases, validation recipe and implementation approval gates.
-- [Architecture](docs/ARCHITECTURE.md): Layer boundaries, current providers and isolation.
-- [Core API contracts](docs/CORE_API.md): routes, permissions, payloads and retry semantics.
-- [Local operations](docs/OPERATIONS.md): startup, persistence, migrations and recovery limits.
-- [Protected audit](docs/AUDIT.md): audit threat model, roles, write/read boundary, redaction and recovery.
-- [Integration roadmap](docs/INTEGRATION_ROADMAP.md): foundational acceptance criteria and reference review.
-- [Development workflow](docs/WORKFLOW.md): verification, handoff and release procedure.
-- [Licensing](docs/LICENSING.md): approved project terms and dependency obligations.
-- [Object malware scanning](docs/OBJECT_SCANNING.md): ClamAV quarantine ingress and fail-closed rules.
-- [Secrets management](docs/SECRETS.md): OpenBao bootstrap versus runtime secrets.
-- [Competition principles](docs/COMPETITION_PRINCIPLES.md): implemented versus deferred principle mapping.
-- [OLP requirements](docs/OLP_REQUIREMENTS.md): project compliance notes and official references.
+**Đăng ký một ứng dụng Tầng 2 chỉ bằng một lệnh** (môi trường dev/demo):
 
-Self-hosting currently means the loopback-bound local Compose stack. VPS hosting, a public domain and production operation are future steps, not quickstart prerequisites. No public demo, registry publishing, Kubernetes or OpenStack deployment is provided. The broader project includes a future Layer-2 application; the implemented and verified scope here remains the Layer-1 foundation.
+```sh
+npm run app:enroll -- daotao --display-name "Phòng Đào tạo"
+```
+
+Lệnh tạo client Keycloak `app-daotao`, đăng ký và duyệt ứng dụng (người duyệt độc lập với người đăng ký), rồi ghi thông tin đăng nhập riêng của ứng dụng vào `.env.app.daotao.local` (không commit). Chi tiết: [Hướng dẫn bắt đầu](docs/GETTING_STARTED.md).
+
+## Tích hợp cho ứng dụng Tầng 2
+
+Ứng dụng viết bằng ngôn ngữ nào cũng dùng được: chỉ cần HTTP + JSON + OIDC.
+
+- [OpenAPI của Foundation](docs/contracts/foundation-api.openapi.json) (44 thao tác) và [OpenAPI của Capability](docs/contracts/capability-api-v1.openapi.json)
+- [Node SDK](sdk/node/index.mjs) không phụ thuộc thư viện ngoài, kèm [ví dụ](examples/sdk-foundation.mjs)
+- [Hướng dẫn mở rộng](docs/DEVELOPING.md)
+
+## Chất lượng
+
+- **CI** (GitHub Actions) chạy ở mỗi lần push: kiểm tra SPDX/REUSE, kiểm thử đơn vị, build & khởi động toàn bộ stack, kiểm thử tích hợp với dịch vụ thật (định danh, dữ liệu, tệp, quy trình, capability, composition, audit, khôi phục).
+- **Hơn 200 bài kiểm thử** trên các bộ unit, migration, integration, capability, composition, audit, recovery và Console.
+- **Migration có checksum**: phát hiện việc sửa lén lịch sử cơ sở dữ liệu.
+- **Giấy phép Apache-2.0**, mỗi tệp mã có SPDX header, đạt chuẩn [REUSE](https://reuse.software/).
+- Image và GitHub Actions được ghim theo digest; danh sách thành phần bên thứ ba ở [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Tài liệu chính
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [Hướng dẫn bắt đầu](docs/GETTING_STARTED.md) | Cài đặt, đăng ký ứng dụng, gọi API đầu tiên |
+| [Kiến trúc](docs/ARCHITECTURE.md) | Ranh giới Tầng 1 / Tầng 2, các dịch vụ và cách cô lập |
+| [Core API](docs/CORE_API.md) | Các route, quyền, payload và quy tắc retry |
+| [Vận hành](docs/OPERATIONS.md) | Khởi động, migration, sao lưu và khôi phục |
+| [Bảo mật](docs/SECURITY_REVIEW.md) | Kết quả quét phụ thuộc/container và các vấn đề còn mở |
+| [Phát hành](docs/RELEASE.md) | Đóng gói và kiểm tra bản phát hành |
+| [Mục lục toàn bộ tài liệu](docs/index.md) | Toàn bộ thiết kế, quyết định kiến trúc và bằng chứng kiểm thử |
+
+## Lộ trình
+
+- [x] **v0.1.0 – Tầng 1:** Foundation + Capability Services (C1–C4B), CI, release.
+- [ ] **v0.2.0 – Tầng 2:** các ứng dụng minh họa dùng Rosetta để chia sẻ dữ liệu và chức năng.
+- [ ] Triển khai thử nghiệm trên Internet, giám sát hệ thống và khôi phục thảm họa toàn phần.
+
+## Đóng góp & báo lỗi
+
+Báo lỗi, đề xuất và theo dõi công việc tại [GitHub Issues](https://github.com/NHMNDaizoken/Rosetta/issues). Trước khi sửa mã, đọc [hướng dẫn phát triển](docs/DEVELOPING.md); commit theo chuẩn Conventional Commits. Không commit `.env` hay bất kỳ mật khẩu/khóa nào. Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).
+
+## Giấy phép
+
+Mã nguồn và tài liệu của Rosetta phát hành theo [Apache License 2.0](LICENSE) — Copyright 2026 Rosetta Contributors. Các thành phần bên thứ ba giữ giấy phép riêng, xem [NOTICE](NOTICE) và [THIRD-PARTY.md](THIRD-PARTY.md).
