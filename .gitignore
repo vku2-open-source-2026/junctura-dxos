@@ -24,6 +24,7 @@ Desktop.ini
 !.env.*.example
 !.env.template
 !.env.*.template
+.openbao/
 *.pem
 *.key
 *.p12
@@ -129,6 +130,7 @@ kind-data/
 # Generated SDKs (ignore only if reproducible and not distributed in repo)
 # packages/sdk-*/generated/
 
+# Do NOT ignore: README.md, LICENSE, CHANGELOG.md, REUSE.toml,
 # docs/, tests/, Dockerfiles, compose*.yaml, OpenAPI specs,
 # package-lock.json, pnpm-lock.yaml, yarn.lock, uv.lock,
 # poetry.lock, requirements*.txt, go.sum, gradle wrapper,
