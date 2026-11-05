@@ -141,3 +141,7 @@ kind-data/
 # package-lock.json, pnpm-lock.yaml, yarn.lock, uv.lock,
 # poetry.lock, requirements*.txt, go.sum, gradle wrapper,
 # or source/configuration templates needed for build-from-source.
+
+# Copied into the SDK package only at publish time
+sdk/node/LICENSE
+sdk/node/NOTICE
