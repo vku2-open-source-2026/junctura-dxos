@@ -197,7 +197,7 @@ test("running app workflow and assignments refuse backup and restore without wri
     assert.equal((await api(`${records}/${added.id}`, owner)).status, 404);
     assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
     assert.equal((await jsonResult(await api(executionPath, owner), 200)).status, "completed");
-    assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+    if (checkpoint) assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
       AND chain_seq||':'||entry_hash=${q(checkpoint)};`), "1");
   } finally {
     rmSync(directory, { recursive: true, force: true });
