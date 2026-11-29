@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { parseArgs, validateArchive } from "../scripts/app-backup.mjs";
+import { formatUnsupportedState, parseArgs, stateClassification, unsupportedStateKinds, validateArchive } from "../scripts/app-backup.mjs";
 
 const appId = randomUUID();
 const peer = randomUUID();
@@ -47,6 +47,30 @@ function buildArchive(name, rows, schemaVersion = 74) {
   return directory;
 }
 process.once("exit", () => { if (root) rmSync(root, { recursive: true, force: true }); });
+
+test("app state classification separates archived, refused, excluded and derived state", () => {
+  const byKind = new Map(stateClassification.map(state => [state.kind, state]));
+  assert.equal(byKind.size, stateClassification.length);
+  for (const kind of ["record_collection", "record", "object_metadata", "object_bytes", "object_quota",
+    "resource_share", "message_queue", "queue_message", "audit_evidence", "audit_policy"]) {
+    assert.equal(byKind.get(kind)?.support, "backup", kind);
+  }
+  for (const kind of ["app_assignment", "app_group_membership", "capability_version", "capability_execution",
+    "trust_grant", "resource_consent", "workflow_execution", "workflow_task_assignment", "workflow_completion"]) {
+    assert.equal(byKind.get(kind)?.support, "refuse", kind);
+  }
+  assert.equal(byKind.get("idempotency_result")?.support, "excluded");
+  assert.equal(byKind.get("record_field_projection")?.support, "derived");
+  assert.equal(byKind.get("application_enrollment")?.support, "prerequisite");
+  const refused = stateClassification.filter(state => state.support === "refuse").map(state => state.kind).sort();
+  assert.deepEqual(refused, [...unsupportedStateKinds, "workflow_execution"].sort());
+});
+
+test("unsupported state errors carry the stable code and non-zero kind counts", () => {
+  assert.equal(formatUnsupportedState({ workflow_execution: 0, app_assignment: 0 }), null);
+  assert.equal(formatUnsupportedState({ workflow_execution: 2, app_assignment: 1, trust_grant: 0 }),
+    "app_backup_unsupported_state: app_assignment=1, workflow_execution=2");
+});
 
 test("restore argument parsing still accepts only the known flags", () => {
   assert.deepEqual(parseArgs(["backup", appId, "--out", "archive"]), { command: "backup", appId, out: "archive" });

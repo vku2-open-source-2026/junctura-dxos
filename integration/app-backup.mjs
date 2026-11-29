@@ -1,17 +1,41 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { promisify } from "node:util";
 import { main, parseArgs, validateArchive } from "../scripts/app-backup.mjs";
 import { base, jsonResult, recordTestSupport } from "./record-test-support.mjs";
 
 const prefix = `restore_${randomUUID().slice(0, 8)}`;
 const support = recordTestSupport(prefix);
 const { api, sql, q } = support;
+const run = promisify(execFile);
+
+async function engine(path, method = "GET", body) {
+  const { stdout } = await run("docker", ["compose", "exec", "-T", "core", "node", "--input-type=module", "-e", `
+    import { workflowRequest } from "./src/modules/workflow/client.mjs";
+    const [path, method, payload] = process.argv.slice(1);
+    const config = { workflowUrl: process.env.WORKFLOW_URL, workflowPassword: process.env.WORKFLOW_ADMIN_PASSWORD };
+    const request = { method };
+    if (payload !== undefined) {
+      if (path === "repository/deployments") {
+        const { tenant, xml } = JSON.parse(payload);
+        request.body = new FormData();
+        request.body.append("tenantId", tenant);
+        request.body.append("file", new Blob([xml], { type: "application/xml" }), "backup-state.bpmn20.xml");
+      } else {
+        request.body = JSON.stringify(JSON.parse(payload));
+      }
+    }
+    console.log(JSON.stringify(await workflowRequest(config, path, request)));
+  `, path, method, ...(body === undefined ? [] : [JSON.stringify(body)])]);
+  return JSON.parse(stdout);
+}
 
 test("application backup and restore require an explicit app scope and restore confirmation", () => {
   const appId = randomUUID();
@@ -22,7 +46,7 @@ test("application backup and restore require an explicit app scope and restore c
   assert.throws(() => parseArgs(["backup", appId, "--out", "--replace"]), /Usage/);
 });
 
-test("backup restore preserves record/file data, another app and the original audit chain", { timeout: 150000 }, async () => {
+test("backup restore preserves record/file data, another app and the original audit chain", { timeout: 300000 }, async () => {
   assert.ok(process.env.CI === "true" || /^jx-/.test(process.env.COMPOSE_PROJECT_NAME ?? ""), "use an isolated stack");
   const directory = mkdtempSync(join(tmpdir(), "app-backup-fixture-"));
   const archive = join(directory, "backup");
@@ -114,6 +138,102 @@ test("backup restore preserves record/file data, another app and the original au
   } finally {
     rmSync(directory, { recursive: true, force: true });
     await support.cleanup([first, second]);
+  }
+});
+
+test("a running app workflow refuses backup until the engine execution finishes", { timeout: 240000 }, async () => {
+  assert.ok(process.env.CI === "true" || /^jx-/.test(process.env.COMPOSE_PROJECT_NAME ?? ""), "use an isolated stack");
+  const directory = mkdtempSync(join(tmpdir(), "app-backup-workflow-"));
+  const archive = join(directory, "backup");
+  const blocked = join(directory, "blocked");
+  const finished = join(directory, "finished");
+  const key = `restore_wf_${randomUUID().slice(0, 8)}`;
+  const records = `/v2/data/${prefix}_wf`;
+  let owner, peer, deploymentId, processId, requestKey;
+  try {
+    owner = await support.createBackend("workflow-owner");
+    peer = await support.createBackend("workflow-peer");
+    const known = await jsonResult(await api(records, owner, { method: "POST",
+      headers: { "Idempotency-Key": randomUUID() }, body: { data: { name: "workflow owner" } } }), 201);
+    const other = await jsonResult(await api(records, peer, { method: "POST",
+      headers: { "Idempotency-Key": randomUUID() }, body: { data: { name: "workflow peer" } } }), 201);
+    await main(["backup", owner.appId, "--out", archive]);
+    await validateArchive(archive);
+    const checkpoint = await sql("SELECT chain_seq||':'||entry_hash FROM app_private.audit WHERE tenant_id='tenant-a' ORDER BY chain_seq DESC LIMIT 1;");
+    const backedUp = await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND resource_id=${q(owner.appId)} AND event='application.backed_up';`);
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+      <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="https://example.invalid">
+        <process id="${key}" isExecutable="true" name="Backup state">
+          <startEvent id="start"/>
+          <sequenceFlow id="toTask" sourceRef="start" targetRef="review"/>
+          <userTask id="review" name="Review" flowable:candidateGroups="reviewers"/>
+          <sequenceFlow id="toEnd" sourceRef="review" targetRef="end"/>
+          <endEvent id="end"/>
+        </process>
+      </definitions>`;
+    deploymentId = (await engine("repository/deployments", "POST", { tenant: "tenant-a", xml })).id;
+    const deployed = await engine(`repository/process-definitions?${new URLSearchParams({ deploymentId, tenantId: "tenant-a", key })}`);
+    assert.equal(deployed.data.length, 1);
+    const definition = deployed.data[0];
+    processId = (await engine("runtime/process-instances", "POST", { processDefinitionId: definition.id,
+      businessKey: `app-backup:${key}` })).id;
+    requestKey = randomUUID();
+    await sql(`INSERT INTO app_private.workflow_executions
+      (tenant_id,caller_scope,request_key,digest,business_key,definition_id,definition_key,steps,execution_id,start_result,
+        delegated_app_id,delegated_client_id,sender_unit,sender_group,sender_subject)
+      VALUES ('tenant-a',sha256(convert_to(${q(requestKey)},'UTF8')),${q(requestKey)},
+        sha256(convert_to(${q(requestKey)},'UTF8')),${q(randomUUID())},${q(definition.id)},${q(key)},'{}'::jsonb,
+        ${q(processId)},'{"status":201}'::jsonb,${q(owner.appId)},${q(owner.clientId)},'workflow-unit','workflow-group','workflow-subject');`);
+    const unsupported = error => error.message.includes("app_backup_unsupported_state") &&
+      /workflow_execution=1/.test(error.message);
+    await assert.rejects(main(["backup", owner.appId, "--out", blocked]), unsupported);
+    assert.equal(existsSync(blocked), false);
+    assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
+    assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND resource_id=${q(owner.appId)} AND event='application.backed_up';`), backedUp);
+    await assert.rejects(main(["restore", archive, "--yes", "--replace"]), unsupported);
+    assert.equal((await jsonResult(await api(`${records}/${known.id}`, owner), 200)).data.name, "workflow owner");
+    assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
+    assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND resource_id=${q(owner.appId)} AND event='application.restored';`), "0");
+    if (checkpoint) {
+      assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+        AND chain_seq||':'||entry_hash=${q(checkpoint)};`), "1");
+      assert.equal(await sql("SELECT chain_seq||':'||entry_hash FROM app_private.audit WHERE tenant_id='tenant-a' ORDER BY chain_seq DESC LIMIT 1;"), checkpoint);
+    }
+    await engine(`runtime/process-instances/${encodeURIComponent(processId)}?deleteReason=cancelled`, "DELETE");
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const historic = await engine(`history/historic-process-instances/${encodeURIComponent(processId)}`);
+      if (historic.endTime) break;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    await main(["backup", owner.appId, "--out", finished]);
+    await validateArchive(finished);
+    const added = await jsonResult(await api(records, owner, { method: "POST",
+      headers: { "Idempotency-Key": randomUUID() }, body: { data: { name: "after finished workflow" } } }), 201);
+    await main(["restore", finished, "--yes", "--replace"]);
+    assert.equal((await jsonResult(await api(`${records}/${known.id}`, owner), 200)).data.name, "workflow owner");
+    assert.equal((await api(`${records}/${added.id}`, owner)).status, 404);
+    assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
+    assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND resource_id=${q(owner.appId)} AND event='application.backed_up';`), String(Number(backedUp) + 1));
+    assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND resource_id=${q(owner.appId)} AND event='application.restored';`), "1");
+    if (checkpoint) assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND chain_seq||':'||entry_hash=${q(checkpoint)};`), "1");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    if (requestKey) {
+      await sql(`DELETE FROM app_private.workflow_executions WHERE tenant_id='tenant-a' AND request_key=${q(requestKey)};`).catch(() => {});
+    }
+    if (processId) {
+      await engine(`history/historic-process-instances/${encodeURIComponent(processId)}`, "DELETE").catch(() => {});
+    }
+    if (deploymentId) {
+      await engine(`repository/deployments/${encodeURIComponent(deploymentId)}?cascade=true`, "DELETE").catch(() => {});
+    }
+    await support.cleanup([owner, peer]);
   }
 });
 
