@@ -12,6 +12,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- **Application backup state coverage:** classify app-owned state and refuse unsupported kinds with `app_backup_unsupported_state` and counts before backup or restore, including running workflows, and archive app audit payloads as evidence.
 - Delegated callers can list participant-scoped workflow cases, look up a case ID and set a durable relative deadline (#116).
 
 - **Delegated cross-unit workflow executions (issue #114):** migration 076 adds an opt-in
