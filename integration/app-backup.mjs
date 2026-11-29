@@ -2,16 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { main, parseArgs, validateArchive } from "../scripts/app-backup.mjs";
-import { base, jsonResult, recordTestSupport } from "./record-test-support.mjs";
+import { base, issuer, jsonResult, recordTestSupport } from "./record-test-support.mjs";
 
 const prefix = `restore_${randomUUID().slice(0, 8)}`;
 const support = recordTestSupport(prefix);
 const { api, sql, q } = support;
+// Let the fixture pass the same check it would pass after the 24-hour TTL.
+async function expireReceipts(app) {
+  await sql(`UPDATE app_private.idempotency_results SET expires_at=clock_timestamp()
+    WHERE tenant_id='tenant-a' AND caller_scope=sha256(convert_to(jsonb_build_array(
+      ${q(issuer)},${q(app.subject)},${q(app.clientId)},${q(app.appId)}::uuid,NULL::text)::text,'UTF8'));`);
+}
 
 test("application backup and restore require an explicit app scope and restore confirmation", () => {
   const appId = randomUUID();
@@ -22,7 +28,7 @@ test("application backup and restore require an explicit app scope and restore c
   assert.throws(() => parseArgs(["backup", appId, "--out", "--replace"]), /Usage/);
 });
 
-test("backup restore preserves record/file data, another app and the original audit chain", { timeout: 150000 }, async () => {
+test("backup restore preserves record/file data, another app and the original audit chain", { timeout: 300000 }, async () => {
   assert.ok(process.env.CI === "true" || /^jx-/.test(process.env.COMPOSE_PROJECT_NAME ?? ""), "use an isolated stack");
   const directory = mkdtempSync(join(tmpdir(), "app-backup-fixture-"));
   const archive = join(directory, "backup");
@@ -34,7 +40,7 @@ test("backup restore preserves record/file data, another app and the original au
   try {
     first = await support.createBackend("backup-source");
     second = await support.createBackend("backup-peer");
-    const known = await jsonResult(await create(first, "before backup"), 201);
+    const known = await jsonResult(await create(first, "before backup $checks$"), 201);
     const other = await jsonResult(await create(second, "independent peer"), 201);
     const file = new FormData();
     file.append("file", new Blob(["fixture bytes"], { type: "application/octet-stream" }), "fixture.txt");
@@ -43,6 +49,10 @@ test("backup restore preserves record/file data, another app and the original au
       body: file, signal: AbortSignal.timeout(15000),
     }), 201);
     const objectPath = `/v2/objects/${uploaded.id}`;
+    await assert.rejects(main(["backup", first.appId, "--out", archive]),
+      /app_backup_unsupported_state: idempotency_result=2$/);
+    assert.equal(existsSync(archive), false);
+    await expireReceipts(first);
     const checkpoint = await sql("SELECT chain_seq||':'||entry_hash FROM app_private.audit WHERE tenant_id='tenant-a' ORDER BY chain_seq DESC LIMIT 1;");
     await main(["backup", first.appId, "--out", archive]);
     await validateArchive(archive);
@@ -79,11 +89,17 @@ test("backup restore preserves record/file data, another app and the original au
       document.rows["app_private.resource_shares"].push({ tenant_id: "tenant-a", owner_app_id: first.appId,
         share_id: randomUUID(), grantee_app_id: randomUUID(), resource_type: "record", resource_id: known.id, action: "read" });
     }, /Missing dependency/);
+    await rejectBackupEdit(document => {
+      document.rows["core.app_records"][0].id = other.id;
+    }, /Backup record ID belongs to another application/);
     await rejectBackupEdit((document, receipt) => {
       document.schemaVersion += 100;
       receipt.schemaVersion = document.schemaVersion;
     }, /Target database is older/);
     const added = await jsonResult(await create(first, "after backup"), 201);
+    await assert.rejects(main(["restore", archive, "--yes", "--replace"]),
+      /app_backup_unsupported_state: idempotency_result=1$/);
+    await expireReceipts(first);
     const blocker = `fail_${prefix}`;
     await sql(`CREATE FUNCTION app_private.${blocker}() RETURNS trigger LANGUAGE plpgsql AS $body$
       BEGIN
@@ -102,7 +118,7 @@ test("backup restore preserves record/file data, another app and the original au
       await sql(`DROP TRIGGER ${blocker} ON app_private.audit; DROP FUNCTION app_private.${blocker}();`);
     }
     await main(["restore", archive, "--yes", "--replace"]);
-    assert.equal((await jsonResult(await api(suffix(known.id), first), 200)).data.name, "before backup");
+    assert.equal((await jsonResult(await api(suffix(known.id), first), 200)).data.name, "before backup $checks$");
     assert.equal((await api(suffix(added.id), first)).status, 404);
     assert.equal((await jsonResult(await api(suffix(other.id), second), 200)).data.name, "independent peer");
     assert.equal(await (await api(objectPath, first)).text(), "fixture bytes");
@@ -114,6 +130,83 @@ test("backup restore preserves record/file data, another app and the original au
   } finally {
     rmSync(directory, { recursive: true, force: true });
     await support.cleanup([first, second]);
+  }
+});
+
+test("running app workflow and assignments refuse backup and restore without writes", { timeout: 240000 }, async () => {
+  assert.ok(process.env.CI === "true" || /^jx-/.test(process.env.COMPOSE_PROJECT_NAME ?? ""), "use an isolated stack");
+  const directory = mkdtempSync(join(tmpdir(), "app-backup-workflow-"));
+  const archive = join(directory, "backup");
+  const blocked = join(directory, "blocked");
+  const finished = join(directory, "finished");
+  const records = `/v2/data/${prefix}_wf`;
+  const requestKey = randomUUID();
+  const assignmentId = randomUUID();
+  const auditHead = () => sql("SELECT chain_seq||':'||entry_hash FROM app_private.audit WHERE tenant_id='tenant-a' ORDER BY chain_seq DESC LIMIT 1;");
+  const create = async (app, name) => jsonResult(await api(records, app, { method: "POST",
+    headers: { "Idempotency-Key": randomUUID() }, body: { data: { name } } }), 201);
+  let owner, peer, executionPath;
+  try {
+    owner = await support.createBackend("workflow-owner");
+    peer = await support.createBackend("workflow-peer");
+    const known = await create(owner, "workflow owner");
+    const other = await create(peer, "workflow peer");
+    await expireReceipts(owner);
+    await main(["backup", owner.appId, "--out", archive]);
+    const added = await create(owner, "preserve while blocked");
+    await expireReceipts(owner);
+    const { items } = await jsonResult(await api("/v1/workflows/definitions", owner), 200);
+    const definition = items.find(item => item.key === "junctura_checkpoint");
+    assert.ok(definition);
+    const execution = await jsonResult(await api("/v1/workflows/executions", owner, { method: "POST",
+      headers: { "Idempotency-Key": requestKey },
+      body: { definitionId: definition.id, dueAt: new Date(Date.now() + 3600000).toISOString() } }), 201);
+    executionPath = `/v1/workflows/executions/${encodeURIComponent(execution.id)}`;
+    assert.equal(execution.status, "running");
+    // Deactivation of an enrollment does not end an existing execution.
+    const setEnrollment = enabled => sql(`UPDATE app_private.enrollments SET enabled=${enabled}
+      WHERE tenant_id='tenant-a' AND issuer=${q(issuer)} AND oauth_client_id=${q(owner.clientId)};`);
+    await setEnrollment(false);
+    try {
+      await assert.rejects(main(["backup", owner.appId, "--out", blocked]),
+        /app_backup_unsupported_state: workflow_execution=1$/);
+    } finally {
+      await setEnrollment(true);
+    }
+    await assert.rejects(main(["backup", peer.appId, "--out", join(directory, "peer")]),
+      /app_backup_unsupported_state: idempotency_result=1$/);
+    await expireReceipts(peer);
+    await main(["backup", peer.appId, "--out", join(directory, "peer")]);
+    await sql(`INSERT INTO app_private.app_assignments (tenant_id,app_id,assignment_id,unit,target_type,target,app_role)
+      VALUES ('tenant-a',${q(owner.appId)},${q(assignmentId)},'workflow-unit','unit','workflow-unit','viewer');`);
+    const checkpoint = await auditHead();
+    const unsupported = /app_backup_unsupported_state: app_assignment=1, workflow_execution=1$/;
+    await assert.rejects(main(["backup", owner.appId, "--out", blocked]), unsupported);
+    assert.equal(existsSync(blocked), false);
+    await assert.rejects(main(["restore", archive, "--yes", "--replace"]), unsupported);
+    assert.equal((await jsonResult(await api(`${records}/${added.id}`, owner), 200)).data.name, "preserve while blocked");
+    assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
+    assert.equal(await auditHead(), checkpoint);
+    await sql(`DELETE FROM app_private.app_assignments WHERE tenant_id='tenant-a' AND assignment_id=${q(assignmentId)};`);
+    assert.equal((await jsonResult(await api(`${executionPath}/complete`, owner,
+      { method: "POST", body: {} }), 200)).status, "completed");
+    await main(["backup", owner.appId, "--out", finished]);
+    await validateArchive(finished);
+    await main(["restore", archive, "--yes", "--replace"]);
+    assert.equal((await jsonResult(await api(`${records}/${known.id}`, owner), 200)).data.name, "workflow owner");
+    assert.equal((await api(`${records}/${added.id}`, owner)).status, 404);
+    assert.equal((await jsonResult(await api(`${records}/${other.id}`, peer), 200)).data.name, "workflow peer");
+    assert.equal((await jsonResult(await api(executionPath, owner), 200)).status, "completed");
+    if (checkpoint) assert.equal(await sql(`SELECT count(*) FROM app_private.audit WHERE tenant_id='tenant-a'
+      AND chain_seq||':'||entry_hash=${q(checkpoint)};`), "1");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    if (executionPath) await api(`${executionPath}/complete`, owner, { method: "POST", body: {} }).catch(() => {});
+    await sql(`DELETE FROM app_private.app_assignments WHERE tenant_id='tenant-a' AND assignment_id=${q(assignmentId)};
+      DELETE FROM app_private.workflow_executions WHERE tenant_id='tenant-a' AND request_key=${q(requestKey)};
+      DELETE FROM core.workflow_requests WHERE tenant_id='tenant-a' AND key=${q(requestKey)};
+      DELETE FROM app_private.idempotency_results WHERE tenant_id='tenant-a' AND key=${q(requestKey)};`);
+    await support.cleanup([owner, peer]);
   }
 });
 
@@ -149,7 +242,7 @@ test("backup and restore carry owned queues without touching an independent app"
       AND management_client=${q(peer.clientId)} AND event='audit.queue_send' AND outcome='success';`), "1");
     const leased = (await jsonResult(await api(`${queuePath}/lease`, peer,
       { method: "POST", body: { visibilityTimeoutSeconds: 120 } }), 200)).message;
-    await assert.rejects(main(["backup", owner.appId, "--out", join(directory, "leased")]), /active queue lease/);
+    await assert.rejects(main(["backup", owner.appId, "--out", join(directory, "leased")]), /app_backup_unsupported_state: queue_lease=1$/);
     assert.equal(await (await api(`${queuePath}/messages/${leased.messageId}/ack`, peer,
       { method: "POST", body: { leaseToken: leased.leaseToken } })).status, 204);
     const v1 = join(directory, "v1");
@@ -253,14 +346,17 @@ test("restore refuses a live target lease and leaves the lease holder intact", {
     owner = await support.createBackend("lease-owner");
     peer = await support.createBackend("lease-peer");
     const queue = await jsonResult(await api(queuePath, owner, { method: "PUT",
-      body: { producerAppIds: [peer.appId], consumerAppIds: [peer.appId], maxAttempts: 2 } }), 200);
+      body: { producerAppIds: [peer.appId], consumerAppIds: [peer.appId], maxAttempts: 1 } }), 200);
     const payload = { task: "restore-lease-payload" };
     await jsonResult(await api(`${queuePath}/messages`, peer,
       { method: "POST", headers: { "Idempotency-Key": randomUUID() }, body: { payload } }), 201);
     await main(["backup", owner.appId, "--out", archive]);
     const leased = (await jsonResult(await api(`${queuePath}/lease`, peer,
       { method: "POST", body: { visibilityTimeoutSeconds: 300 } }), 200)).message;
-    await assert.rejects(main(["restore", archive, "--yes", "--replace"]), /active queue lease/);
+    const blocked = join(directory, "blocked");
+    await assert.rejects(main(["backup", peer.appId, "--out", blocked]), /app_backup_unsupported_state: queue_lease=1$/);
+    assert.equal(existsSync(blocked), false);
+    await assert.rejects(main(["restore", archive, "--yes", "--replace"]), /app_backup_unsupported_state: queue_lease=1$/);
     assert.equal(await (await api(`${queuePath}/messages/${leased.messageId}/ack`, peer,
       { method: "POST", body: { leaseToken: leased.leaseToken } })).status, 204);
     assert.equal(await sql(`SELECT count(*) FROM app_private.queue_messages WHERE tenant_id='tenant-a'
