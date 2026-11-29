@@ -241,10 +241,11 @@ app_backup_unsupported_state: app_assignment=2, workflow_execution=1
 ```
 
 The suffix lists every non-zero kind and its row count, sorted by kind. A running Flowable
-execution, including a reserved start whose engine confirmation is pending, counts as
-`workflow_execution`; once the engine reports the execution finished the same command
-proceeds. Finished workflow history remains target-owned: the archive neither copies nor
-deletes it.
+execution, a pending reservation, or an execution without matching history counts as
+`workflow_execution`. If the history request fails, the command reports
+`workflow_execution=unknown` alongside any known counts. Finished executions with
+matching tenant history stop blocking the command. Restore rechecks the SQL state under
+a workflow ledger lock before switching data. Finished workflow history stays in the target.
 
 | App state | Storage | Owner key | Archive | Restore |
 | --- | --- | --- | --- | --- |
@@ -256,45 +257,47 @@ deletes it.
 | Read grants | `app_private.record_read_grants` | `owner_app_id` | yes | replace or insert |
 | Record audit action catalog | `app_private.app_audit_actions` | `app_id` | yes | replace or insert |
 | Object metadata, bytes and quota | `app_private.resource_objects`, object store, `app_private.object_quotas` | `owner_app_id` | yes | staged and switched in one transaction |
-| Resource shares | `app_private.resource_shares` | `owner_app_id` | yes | replace or insert |
-| Message queues and messages | `app_private.message_queues`, `app_private.queue_messages` | `owner_app_id`, owning queue | yes | replace or insert; active leases refused (`queue_lease`) |
+| Resource shares | `app_private.resource_shares` | `owner_app_id` | yes | replace or insert owned shares; shares received from another app stay with that app |
+| Message queues and messages | `app_private.message_queues`, `app_private.queue_messages` | `owner_app_id`, owning queue | yes | replace or insert owned queues; other apps retain their queues and the messages in them |
+| Active message leases | `app_private.queue_messages` | owning queue or `lease_app_id` | no | refused (`queue_lease`), including the last allowed attempt |
 | Audit evidence and payloads | `app_private.audit`, `app_private.audit_app_payloads` | `actor_app_id` | yes, evidence only | never written to the target chain |
 | Audit unit and delegate policy | `app_private.audit_app_units`, `app_private.audit_app_delegates` | `app_id` | yes | replace or insert |
-| Application lifecycle approvals | `app_private.approvals` | `app_id` | no | refused (`app_approval`) |
+| Application lifecycle approvals | `app_private.approvals` | `app_id` | no | unexpired approvals available to use are refused (`app_approval`); decision history stays in the target |
 | Directory assignments | `app_private.app_assignments` | `app_id` | no | refused (`app_assignment`) |
 | App group definitions and memberships | `app_private.app_groups`, `app_private.app_group_memberships` | `app_group`, `app_id` | no | memberships refused (`app_group_membership`); referenced definitions are target prerequisites |
 | Unresolved uploads | `app_private.object_upload_staging` | `owner_app_id` | no | refused (`object_upload_staging`) |
-| Record cursors, locks and open exports | `app_private.record_query_cursors`, `app_private.record_locks`, `app_private.record_export_snapshots` | `owner_app_id` | no | refused while live (`record_query_cursor`, `record_lock`, `record_export`) |
+| Record cursors, locks and open exports | `app_private.record_query_cursors`, `app_private.record_locks`, `app_private.record_export_snapshots`, `app_private.record_export_lines` | `owner_app_id` or export snapshot | no | refused while live (`record_query_cursor`, `record_lock`, `record_export`) |
 | Capability versions and publication approvals | `app_private.capability_versions`, `app_private.capability_publication_approvals` | `provider_app_id`, `requester_app_id` | no | refused (`capability_version`, `capability_publication_approval`) |
 | Capability executions, contexts, consents and emergency reviews | `execution_private.executions`, `execution_private.execution_contexts`, `execution_private.subject_consents`, `execution_private.emergency_reviews`, `execution_private.exceptional_review_tasks`, `app_private.emergency_feedback` | `consumer_app_id`, `provider_app_id` | no | refused (`capability_execution`, `capability_execution_consent`) |
-| Trust grants, approvals and access requests | `trust_private.grants`, `trust_private.approvals`, `trust_private.access_requests` | `provider_app_id`, `consumer_app_id` | no | refused (`trust_grant`, `trust_access_request`) |
+| Trust grants, approvals and access requests | `trust_private.grants`, `trust_private.approvals`, `trust_private.access_requests` | `provider_app_id`, `consumer_app_id` or parent grant | no | refused (`trust_grant`, `trust_approval`, `trust_access_request`) |
 | Compositions, versions, approvals, executions and steps | `composition_private.*` | `owner_app_id`, `consumer_app_id`, `provider_app_id` | no | refused (`composition`, `composition_version`, `composition_publication_approval`, `composition_execution`) |
-| Resource consents and requests | `app_private.resource_consents`, `app_private.resource_consent_requests` | owned record or object | no | refused (`resource_consent`, `resource_consent_request`) |
+| Resource consents and requests | `app_private.resource_consents`, `app_private.resource_consent_requests` | referenced record or object | no | refused for resources owned by the app or being restored (`resource_consent`, `resource_consent_request`) |
 | Delegated workflow policies | `app_private.workflow_delegated_policies` | `app_id` | no | refused (`workflow_delegated_policy`) |
 | Workflow execution ledger | `app_private.workflow_executions`, Flowable runtime | `delegated_app_id`, enrollment caller scope | no | running or pending refused (`workflow_execution`); finished history untouched |
 | Workflow task claims | `app_private.workflow_task_claims` | workflow execution | no | refused while unexpired (`workflow_task_assignment`) |
 | Workflow completion outbox | `app_private.workflow_completion_outbox` | workflow execution | no | refused while `pending` or `unconfirmed` (`workflow_completion`) |
 | Workflow reminders | `app_private.workflow_reminders` | workflow execution | derived | target-owned, untouched |
-| Idempotency receipts | `app_private.idempotency_results` | hashed `caller_scope` | no | not restored; tenant replay cache with a 24-hour TTL |
-| Audit rate and export state | `app_private.audit_app_rate`, `app_private.audit_export_snapshots`, `app_private.audit_export_lines` | `app_id`, tenant | no | not restored; operational cache |
-| App sync leases and OIDC rotations | `app_private.app_sync_leases`, `app_private.app_oidc_rotations` | `app_id` | no | not restored; runtime or credential metadata |
-| Search projections | Meilisearch index, `app_private.search_index_jobs`, `app_private.search_generations` | tenant | derived | rebuilt from records and objects |
+| Idempotency receipts | `app_private.idempotency_results` | hashed `caller_scope` | no | unexpired receipts identifiable by app caller scope are refused (`idempotency_result`); tenant and unattributable receipts stay in the target |
+| Audit rate and export state | `app_private.audit_app_rate`, `app_private.audit_export_snapshots`, `app_private.audit_export_lines` | `app_id`, export view scope or export snapshot | no | live app exports are refused (`audit_app_export`); rate counters and tenant exports stay in the target |
+| App sync leases and OIDC rotations | `app_private.app_sync_leases`, `app_private.app_oidc_rotations` | `app_id` | no | live sync leases and pending rotations are refused (`app_sync_lease`, `app_oidc_rotation`); completed rotations stay in the target |
+| Search projections and worker lease | Meilisearch index, `app_private.search_index_jobs`, `app_private.search_generations`, `app_private.search_worker_leases` | tenant or worker | derived | projections rebuilt from records and objects; worker state stays in the target |
 | Event projections | `app_private.event_heads`, `app_private.event_notifications`, `app_private.event_observed_tasks` | tenant | derived | target-owned |
 | Audit chain heads | `app_private.audit_chain_heads` | tenant | no | target-owned |
 | Subject access reports | `app_private.subject_access_reports` | `access_kind`, `access_id` | no | target-owned |
-| Directory state | `app_private.directory_*` | tenant | no | target prerequisite |
+| Directory and subject binding state | `app_private.directory_*`, `app_private.subject_bindings`, `app_private.subject_binding_scopes`, `app_private.exceptional_review_groups` | tenant | no | target prerequisite |
 | Workflow definitions and policies | `app_private.workflow_definition_policies`, Flowable definitions | tenant | no | target prerequisite |
 | Tenant request ledgers | `core.workflow_requests`, `core.records` | tenant | no | outside the app scope |
 | Identity and secret stores | Keycloak, OpenBao | external | no | outside the archive |
 
-Idempotency receipts are excluded because their caller scope is a one-way hash that does
-not retain a durable application identifier; losing a receipt can only allow an identical
-retry after a restore to run again, never change which app owns a row. Assignments stay
-refused because a safe replace/reconcile cannot be demonstrated: restored assignments
-would need confirmed directory objects, unsynchronized staging for the Keycloak
-reconciliation and a way to replace live rows without leaving stale provider mappings.
-The archive may contain application data and requires the same access control as the
-source.
+The 24-hour receipt guard reconstructs caller hashes from the enrollment, retained
+directory entries and app audit delegates. Receipts with unavailable historical identity
+inputs cannot be attributed by the hash alone. Quiesce traffic and let the receipt window
+expire when those inputs have changed. Use instance-level recovery when retry history,
+tenant workflow state or active app workflow state must travel with the data.
+
+Assignment recovery needs confirmed target directory objects and a Keycloak
+reconciliation that removes stale provider mappings. The archive may contain application
+data and requires the same access control as the source.
 
 ## Gateway access log
 
