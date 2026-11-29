@@ -154,14 +154,14 @@ test("delegated viewers can submit and cancel consent requests through the assig
   assert.equal(f.entries.at(-1).payload.write, true);
 });
 
-test("only the three delegated workflow execution operations are user routes", async t => {
+test("only the four delegated workflow operations are user routes", async t => {
   const f = fixture(t);
   const { access_token } = await f.exchange();
   const cases = [
     ["/v1/workflows/executions", "POST", true],
+    ["/v1/workflows/executions", "GET", true],
     ["/v1/workflows/executions/run-1", "GET", true],
     ["/v1/workflows/executions/run-1/history", "GET", true],
-    ["/v1/workflows/executions", "GET", false],
     ["/v1/workflows/executions/run-1", "DELETE", false],
     ["/v1/workflows/executions/run-1/complete", "POST", false],
     ["/v1/workflows/tasks", "GET", false],

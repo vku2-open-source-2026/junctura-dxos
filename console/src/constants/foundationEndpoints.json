@@ -4475,10 +4475,90 @@
   },
   {
     "path": "/v1/workflows/executions",
+    "method": "GET",
+    "operationId": "listDelegatedWorkflowCases",
+    "summary": "List the delegated caller's workflow cases",
+    "description": "Returns a participant-scoped keyset page for a delegated application-user token. PostgreSQL checks the exact verified app and client, the current assignment in the selected unit, and live Directory participation as the initiating sender in the sender group or as a member of a routed candidate group. The reservation ledger's caseId is shared by sender and recipients and survives start replays along with the deadline. Rows sort by reservation time and then case ID, both descending. Core reads Flowable status for at most limit candidates and omits raw input. An exact caseId lookup returns an empty page for a case outside the caller's scope. Use nextCursor with the same caller, caseId and status filters. A page can be empty and still carry nextCursor when candidates are filtered out. The Capability contract describes direct management listing.",
+    "tags": [
+      "tenant"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [],
+    "queryParameters": [
+      {
+        "name": "limit",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": ""
+      },
+      {
+        "name": "status",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "running",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "description": ""
+      },
+      {
+        "name": "caseId",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "description": "Exact scoped lookup by the stable public case key."
+      },
+      {
+        "name": "cursor",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Opaque cursor. Reuse with the same filters and sort."
+        },
+        "description": ""
+      }
+    ],
+    "headerParameters": [],
+    "successStatus": "200",
+    "successContentType": "application/json",
+    "successHasBody": true
+  },
+  {
+    "path": "/v1/workflows/executions",
     "method": "POST",
     "operationId": "startWorkflowWithDeadlines",
     "summary": "Start a workflow with deadlines",
-    "description": "unit is the business execution's default task unit and defaults to the deployment binding. taskUnits overrides it for selected BPMN userTask element IDs. The caller must be authorized by the deployed workflow policy for all named units. A business execution needs a resolved unit for every task. dueAt is the optional execution deadline and default for its steps. taskDueAt overrides it for the listed BPMN userTask element IDs each time they activate. Unknown element IDs are invalid. Deadlines mark work overdue without preventing completion. The start key binds definition, input, unit assignments and deadlines. An identical retry replays the original 201 result. Core keeps the start reservation beyond the 24-hour replay window. Checkpoint starts with only definitionId and input retain a 200 on replay. Changing input or options with a checkpoint start key returns 409 idempotency_conflict, including across start paths. A delegated application-user token may use this operation only when Core's verified authorization resolves the exact application assigned in the sender unit, the caller is a current member of the operator-configured sender group, and an operator row exists for the exact tenant, application, client, deployed definition version and sender unit. The delegated path applies only to this exact POST; it does not authorize definition publication, listing, tasks, claims, completion or cancellation. Delegated starts reject the technical checkpoint. Default and routed task units must be operator-allowed, confirmed Directory units; routed candidate groups must be confirmed Directory groups. The caller's app, subject, writer state and selected unit come only from Core's verified token exchange and authorization, never from request headers or body fields. Replay requires the same current policy, current sender assignment, and current membership in both the current policy sender group and the original persisted sender group/subject, uses a key scoped to the verified app/client, actor, sender subject and unit, and serializes creation/confirmation so only the reserving request starts the engine.",
+    "description": "unit is the business execution's default task unit and defaults to the deployment binding. taskUnits overrides it for selected BPMN userTask element IDs. The caller must be authorized by the deployed workflow policy for all named units. A business execution needs a resolved unit for every task. dueAt is the optional execution deadline and default for its steps. taskDueAt overrides it for the listed BPMN userTask element IDs each time they activate. Unknown element IDs are invalid. Deadlines mark work overdue without preventing completion. The start key binds definition, input, unit assignments and deadlines. An identical retry replays the original 201 result. Core keeps the start reservation beyond the 24-hour replay window. Checkpoint starts with only definitionId and input retain a 200 on replay. Changing input or options with a checkpoint start key returns 409 idempotency_conflict, including across start paths. A delegated application-user token may use this operation only when Core's verified authorization resolves the exact application assigned in the sender unit, the caller is a current member of the operator-configured sender group, and an operator row exists for the exact tenant, application, client, deployed definition version and sender unit. Delegated case discovery, detail and history have their own participant checks. Definition publication, the tenant-wide management list, tasks, claims, completion and cancellation use separate authorization. Delegated starts reject the technical checkpoint. Default and routed task units must be operator-allowed, confirmed Directory units; routed candidate groups must be confirmed Directory groups. The caller's app, subject, writer state and selected unit come only from Core's verified token exchange and authorization, never from request headers or body fields. Replay requires the same current policy, current sender assignment, and current membership in both the current policy sender group and the original persisted sender group/subject, uses a key scoped to the verified app/client, actor, sender subject and unit, and serializes creation/confirmation so only the reserving request starts the engine.",
     "tags": [
       "tenant"
     ],
@@ -4541,7 +4621,7 @@
     "method": "GET",
     "operationId": "getWorkflowWithDeadline",
     "summary": "Get a workflow execution and deadline",
-    "description": "Read the execution in the verified tenant. dueAt is null when no execution deadline was supplied or deadline storage is unavailable. Use the task inbox for individually authorized pending steps. A delegated application-user read must match the persisted delegated application, tenant, sender subject/group/unit or a routed participant group in the caller's current unit. Rechecking uses the exact current app assignment, selected unit and current Directory membership on every request. Direct tenant callers and legacy executions keep the existing tenant-scoped behavior; a delegated caller never falls back to tenant-only access, including when ownership storage fails.",
+    "description": "Read the execution in the verified tenant. dueAt is null when no execution deadline was supplied or deadline storage is unavailable. Use the task inbox for individually authorized pending steps. A delegated application-user read must match the persisted delegated application, tenant, sender subject/group/unit or a routed participant group in the caller's current unit, and additionally reports caseId, the durable public case key shared with every participant and the authorized case list. Rechecking uses the exact current app assignment, selected unit and current Directory membership on every request. Direct tenant callers and legacy executions keep the existing tenant-scoped behavior and response shape; a delegated caller never falls back to tenant-only access, including when ownership storage fails.",
     "tags": [
       "tenant"
     ],
