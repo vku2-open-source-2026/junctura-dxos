@@ -275,6 +275,11 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
   assert.deepEqual(await jsonResult(await start(senderToken, body, startKey), 201), created);
   assert.equal((await jsonResult(await start(senderToken, { ...body, input: { reference: "CASE-115" } }, startKey), 422)).error,
     "idempotency_key_reused");
+  // Model two confirmed reservations written before migration 077.
+  await sql(`UPDATE app_private.workflow_executions SET created_at='epoch',
+    start_result=start_result #- '{value,caseId}'
+    WHERE tenant_id=${q(tenant)} AND request_key IN (${q(startKey)},${q(concurrentKey)});`);
+  assert.deepEqual(await jsonResult(await start(senderToken, body, startKey), 201), created);
 
   // Delegated tokens are deliberately short-lived; refresh before each read
   // section so the participant checks run with current credentials.
@@ -292,6 +297,95 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
   // A receiver in another unit has no sender access and cannot reuse the key.
   assert.equal((await jsonResult(await start(receiverToken, body, startKey), 403)).error,
     "workflow_unit_required");
+
+  // The delegated case list: PostgreSQL selects the participant page after the
+  // exact app, assigned unit and Directory group checks, and both sides share
+  // one stable public caseId from the reservation ledger.
+  const senderList = await jsonResult(await lookup("/v1/workflows/executions?limit=100", senderToken), 200);
+  const senderCase = senderList.items.find(item => item.id === created.id);
+  assert.ok(senderCase, "the sender must list the started case");
+  assert.match(senderCase.caseId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.equal(senderCase.senderUnit, unitA);
+  assert.equal(senderCase.receiverUnit, unitB, "the cross-unit step override supplies the destination");
+  assert.equal(senderCase.status, "running");
+  assert.ok(typeof senderCase.startedAt === "string" && senderCase.startedAt);
+  assert.ok(typeof senderCase.updatedAt === "string" && senderCase.updatedAt);
+  assert.equal(senderCase.definition.key, key);
+  assert.equal(senderCase.definition.name, "Cross-unit delegated review");
+  assert.equal(senderCase.dueAt, null);
+  assert.ok(!("input" in senderCase), "raw workflow input is never listed");
+  assert.equal(senderDetail.caseId, senderCase.caseId, "delegated detail reports the same caseId");
+  const receiverList = await jsonResult(await lookup("/v1/workflows/executions?limit=100", receiverToken), 200);
+  const receiverCase = receiverList.items.find(item => item.id === created.id);
+  assert.ok(receiverCase, "the recipient must list the same case");
+  assert.equal(receiverCase.caseId, senderCase.caseId);
+  assert.equal(receiverCase.receiverUnit, unitB);
+
+  // A member of the same sender unit outside every routed candidate group and
+  // not the sender subject, a nonparticipant unit and another app sharing the
+  // tenant list nothing; a foreign tenant never reaches the delegated list.
+  const readerListToken = await exchange(app1, reader, unitA);
+  const scoped = `/v1/workflows/executions?caseId=${senderCase.caseId}`;
+  for (const [label, token] of [["same unit outside group", readerListToken],
+    ["nonparticipant unit", thirdToken], ["other app", otherAppToken]]) {
+    const other = await jsonResult(await lookup("/v1/workflows/executions?limit=100", token), 200);
+    assert.ok(!other.items.some(item => item.id === created.id), `${label} must not list the case`);
+    assert.deepEqual((await jsonResult(await lookup(scoped, token), 200)).items, [], label);
+  }
+  assert.equal((await lookup("/v1/workflows/executions?limit=100", foreign.token)).status, 403);
+  const foreignClaims = JSON.stringify({ role: "junctura_workflow_api", tenant_id: foreignTenant,
+    iss: issuer, sub: sender.id, actor_sub: app1.subject, client_id: app1.clientId, app_id: app1.app.appId,
+    app_unit: unitA, units: [unitA], groups: [`/${unitA}/${senderGroup}`] });
+  const foreignPage = await sql(`SET ROLE junctura_workflow_api;
+    SELECT set_config('request.jwt.claims',${q(foreignClaims)},false);
+    SELECT core.workflow_delegated_command('list',${q(JSON.stringify({ limit: 2, caseId: senderCase.caseId }))})->'value';`);
+  assert.deepEqual(JSON.parse(foreignPage.trim().split(/\r?\n/).at(-1)), []);
+
+  // Exact scoped caseId lookup on the same list route.
+  assert.deepEqual((await jsonResult(await lookup(scoped, senderToken), 200)).items.map(item => item.id), [created.id]);
+  assert.deepEqual((await jsonResult(await lookup(scoped, receiverToken), 200)).items.map(item => item.id), [created.id]);
+  assert.deepEqual((await jsonResult(await lookup(`/v1/workflows/executions?caseId=${randomUUID()}`, senderToken), 200)).items, []);
+
+  // The keyset cursor walks every case in the same deterministic order without
+  // repeating or skipping rows.
+  const walked = [];
+  let pageCursor = null;
+  for (let page = 0; page < 10; page++) {
+    const pageBody = await jsonResult(await lookup(
+      `/v1/workflows/executions?limit=1${pageCursor ? `&cursor=${pageCursor}` : ""}`, senderToken), 200);
+    walked.push(...pageBody.items.map(item => item.caseId));
+    if (!pageBody.nextCursor) break;
+    pageCursor = pageBody.nextCursor;
+  }
+  assert.deepEqual(walked, senderList.items.map(item => item.caseId));
+  assert.deepEqual(walked, [created.caseId, concurrentExecution.caseId].sort().reverse(),
+    "pre-migration reservations with the same timestamp sort by case ID");
+  const filtered = await jsonResult(await lookup("/v1/workflows/executions?limit=1&status=completed", senderToken), 200);
+  assert.deepEqual(filtered.items, []);
+  assert.ok(filtered.nextCursor);
+  assert.deepEqual(await jsonResult(await lookup(
+    `/v1/workflows/executions?limit=1&status=completed&cursor=${filtered.nextCursor}`, senderToken), 200),
+  { items: [], limit: 1, nextCursor: null });
+
+  // A relative pack-SLA deadline is fixed in the durable reservation: the
+  // replay keeps the same absolute deadline and caseId and the list reports it.
+  const slaKey = newKey();
+  const slaBody = { input: { reference: "CASE-SLA" }, taskUnits: { receive: unitB }, dueInDays: 90 };
+  const sla = await jsonResult(await start(senderToken, slaBody, slaKey), 201);
+  assert.ok(sla.dueAt);
+  assert.match(sla.caseId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  const slaDays = (new Date(sla.dueAt).getTime() - Date.now()) / 86400000;
+  assert.ok(slaDays > 89 && slaDays <= 90, `deadline ${sla.dueAt} must sit 90 days out`);
+  const slaReplay = await jsonResult(await start(senderToken, slaBody, slaKey), 201);
+  assert.equal(slaReplay.dueAt, sla.dueAt);
+  assert.equal(slaReplay.caseId, sla.caseId);
+  for (const token of [senderToken, receiverToken]) {
+    const slaList = await jsonResult(await lookup("/v1/workflows/executions?limit=100", token), 200);
+    const matches = slaList.items.filter(item => item.id === sla.id);
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].dueAt, sla.dueAt);
+    assert.equal(matches[0].caseId, sla.caseId);
+  }
 
   // Same tenant but a nonparticipant unit, another app sharing the tenant, a
   // foreign tenant and a legacy row without delegated ownership all fail closed.
@@ -381,8 +475,12 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
     "workflow_unit_required");
   assert.equal((await lookup(path, senderToken)).status, 404);
   assert.equal((await lookup(`${path}/history`, senderToken)).status, 404);
+  assert.deepEqual((await jsonResult(await lookup("/v1/workflows/executions?limit=100", senderToken), 200)).items, [],
+    "a caller outside every participating group lists no delegated cases");
   receiverToken = await exchange(app1, receiver, unitB);
   assert.equal((await jsonResult(await lookup(path, receiverToken), 200)).id, created.id);
+  const receiverListAfter = await jsonResult(await lookup("/v1/workflows/executions?limit=100", receiverToken), 200);
+  assert.ok(receiverListAfter.items.some(item => item.id === created.id));
 
   // Revocation is rechecked from the current assignment on every read.
   const receiverAssignment = await sql(`SELECT assignment_id FROM app_private.app_assignments
@@ -393,4 +491,6 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
     { method: "DELETE" })).status, 204);
   assert.equal((await jsonResult(await lookup(path, receiverToken), 403)).error, "not_assigned_to_app");
   assert.equal((await jsonResult(await lookup(`${path}/history`, receiverToken), 403)).error, "not_assigned_to_app");
+  assert.equal((await jsonResult(await lookup("/v1/workflows/executions", receiverToken), 403)).error,
+    "not_assigned_to_app");
 }, { timeout: 120_000 });

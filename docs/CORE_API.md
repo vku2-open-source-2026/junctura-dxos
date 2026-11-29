@@ -513,13 +513,14 @@ variables, which are visible within the tenant. Start JSON is limited to 64 KiB 
 
 ### Delegated application-user workflows
 
-An application may use a delegated user token for exactly three operations:
-`POST /v1/workflows/executions`, `GET /v1/workflows/executions/{executionId}` and
+An application may use a delegated user token for exactly four operations:
+`POST /v1/workflows/executions`, `GET /v1/workflows/executions`,
+`GET /v1/workflows/executions/{executionId}` and
 `GET /v1/workflows/executions/{executionId}/history`. The same routes for direct
-callers, definition listing and publication, tenant-wide execution listing, summary,
-tasks, claims, completion and cancellation keep their existing authorization; the
-delegated exception does not widen them. Definition publication remains the direct
-console-administrator path described above.
+callers, definition listing and publication, the tenant-wide management
+execution list, summary, tasks, claims, completion and cancellation keep their
+existing authorization; the delegated exception does not widen them. Definition
+publication remains the direct console-administrator path described above.
 
 A delegated start is denied unless all of the following are true:
 
@@ -588,6 +589,33 @@ tenant-only access. Delegated history uses its own participant-checked RPC; the 
 task history RPC and direct callers, including operator `audit.read`, keep their previous
 tenant-scoped behavior.
 
+`GET /v1/workflows/executions` with a delegated token never receives the
+tenant-wide engine scan. Core selects a bounded keyset page in PostgreSQL from
+the durable start reservations after the same live checks as a delegated detail
+read: the exact application and client from the verified exchange, the current
+application assignment in the selected unit, and exact Directory participation
+(the persisted sender subject in the sender group, or a routed candidate group in
+the caller's selected unit). Rows sort newest first by the reservation creation
+time, then by descending case ID for equal timestamps. Reservations that predate
+migration 077 share the epoch timestamp. Core reads at most `limit` candidates
+from Flowable and uses one additional ledger row to determine whether more exist.
+The opaque cursor binds the verified caller identity, exact lookup and status
+filter. It advances past excluded cases, so a page can be empty and still carry
+`nextCursor`.
+Each case reports `caseId` (the ledger business key, identical for sender and
+recipients and kept across replays), the engine execution ID, definition
+id/key/name/version, the authoritative engine status read from the workflow
+engine only for the selected page candidates, the persisted `dueAt`, engine
+`startedAt` and `updatedAt`, `senderUnit` and `receiverUnit`. The receiver is the
+single external unit among the persisted task routes, or the sender unit if all
+tasks are routed locally. Cases with no routed tasks or multiple external units
+have a null `receiverUnit`. The list omits raw workflow input.
+An exact `caseId` query performs a scoped single-case lookup on the same route
+and stays empty when the caller does not participate. The direct management
+list keeps its closed `limit`/`status` query set and `audit.read` authorization.
+Delegated confirmed starts and their replays carry the same `caseId` in the
+receipt, and a delegated execution detail reports it next to `dueAt`.
+
 ### Deadlines, task routing and claims
 
 An operator binds each business definition version to a default unit and allowed units. The caller needs
@@ -598,6 +626,10 @@ Existing realms can add the role in Keycloak and assign it to designated callers
 `taskUnits` and `taskDueAt`
 use BPMN user-task element IDs. An unknown ID is invalid. A step uses the execution deadline unless it has
 an override, including when a step is revisited. Deadlines use absolute timestamps and mark work overdue.
+A delegated caller may supply `dueInDays` (integer 1–90) for an application pack SLA.
+Direct callers receive `400`. PostgreSQL computes the absolute deadline when it inserts the first
+durable reservation. Retries and replays hash the supplied duration and return the stored deadline.
+`dueAt` and `dueInDays` are mutually exclusive.
 
 The inbox supports `definitionKey`, `unit`, `candidateGroup` and `overdue=true|false`. Eligibility
 requires a verified path for the task's unit and one of the definition's candidate groups. Filters narrow

@@ -7807,10 +7807,132 @@
       }
     },
     "/v1/workflows/executions": {
+      "get": {
+        "operationId": "listDelegatedWorkflowCases",
+        "summary": "List the delegated caller's workflow cases",
+        "description": "Returns a participant-scoped keyset page for a delegated application-user token. PostgreSQL checks the exact verified app and client, the current assignment in the selected unit, and live Directory participation as the initiating sender in the sender group or as a member of a routed candidate group. The reservation ledger's caseId is shared by sender and recipients and survives start replays along with the deadline. Rows sort by reservation time and then case ID, both descending. Core reads Flowable status for at most limit candidates and omits raw input. An exact caseId lookup returns an empty page for a case outside the caller's scope. Use nextCursor with the same caller, caseId and status filters. A page can be empty and still carry nextCursor when candidates are filtered out. The Capability contract describes direct management listing.",
+        "tags": [
+          "tenant"
+        ],
+        "x-junctura-query-policy": "closed",
+        "security": [
+          {
+            "coreBearer": []
+          }
+        ],
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-authority": "tenant",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 25
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "running",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "caseId",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            },
+            "description": "Exact scoped lookup by the stable public case key."
+          },
+          {
+            "$ref": "#/components/parameters/PlannedCursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delegated case page for the caller",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDelegatedCasePage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "caseId": "44444444-4444-4444-8444-444444444444",
+                      "id": "exec-17",
+                      "definition": {
+                        "id": "process_a:1:42",
+                        "key": "process_a",
+                        "name": "Process A",
+                        "version": 1
+                      },
+                      "status": "running",
+                      "dueAt": "2030-01-12T12:00:00Z",
+                      "startedAt": "2030-01-02T08:00:00Z",
+                      "updatedAt": "2030-01-02T08:00:00Z",
+                      "senderUnit": "unit-a",
+                      "receiverUnit": "unit-b"
+                    }
+                  ],
+                  "limit": 20,
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlannedRateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "x-junctura-source": "src/modules/workflow/workflow.mjs",
+        "x-junctura-test-suite": "workflow-delegated"
+      },
       "post": {
         "operationId": "startWorkflowWithDeadlines",
         "summary": "Start a workflow with deadlines",
-        "description": "unit is the business execution's default task unit and defaults to the deployment binding. taskUnits overrides it for selected BPMN userTask element IDs. The caller must be authorized by the deployed workflow policy for all named units. A business execution needs a resolved unit for every task. dueAt is the optional execution deadline and default for its steps. taskDueAt overrides it for the listed BPMN userTask element IDs each time they activate. Unknown element IDs are invalid. Deadlines mark work overdue without preventing completion. The start key binds definition, input, unit assignments and deadlines. An identical retry replays the original 201 result. Core keeps the start reservation beyond the 24-hour replay window. Checkpoint starts with only definitionId and input retain a 200 on replay. Changing input or options with a checkpoint start key returns 409 idempotency_conflict, including across start paths. A delegated application-user token may use this operation only when Core's verified authorization resolves the exact application assigned in the sender unit, the caller is a current member of the operator-configured sender group, and an operator row exists for the exact tenant, application, client, deployed definition version and sender unit. The delegated path applies only to this exact POST; it does not authorize definition publication, listing, tasks, claims, completion or cancellation. Delegated starts reject the technical checkpoint. Default and routed task units must be operator-allowed, confirmed Directory units; routed candidate groups must be confirmed Directory groups. The caller's app, subject, writer state and selected unit come only from Core's verified token exchange and authorization, never from request headers or body fields. Replay requires the same current policy, current sender assignment, and current membership in both the current policy sender group and the original persisted sender group/subject, uses a key scoped to the verified app/client, actor, sender subject and unit, and serializes creation/confirmation so only the reserving request starts the engine.",
+        "description": "unit is the business execution's default task unit and defaults to the deployment binding. taskUnits overrides it for selected BPMN userTask element IDs. The caller must be authorized by the deployed workflow policy for all named units. A business execution needs a resolved unit for every task. dueAt is the optional execution deadline and default for its steps. taskDueAt overrides it for the listed BPMN userTask element IDs each time they activate. Unknown element IDs are invalid. Deadlines mark work overdue without preventing completion. The start key binds definition, input, unit assignments and deadlines. An identical retry replays the original 201 result. Core keeps the start reservation beyond the 24-hour replay window. Checkpoint starts with only definitionId and input retain a 200 on replay. Changing input or options with a checkpoint start key returns 409 idempotency_conflict, including across start paths. A delegated application-user token may use this operation only when Core's verified authorization resolves the exact application assigned in the sender unit, the caller is a current member of the operator-configured sender group, and an operator row exists for the exact tenant, application, client, deployed definition version and sender unit. Delegated case discovery, detail and history have their own participant checks. Definition publication, the tenant-wide management list, tasks, claims, completion and cancellation use separate authorization. Delegated starts reject the technical checkpoint. Default and routed task units must be operator-allowed, confirmed Directory units; routed candidate groups must be confirmed Directory groups. The caller's app, subject, writer state and selected unit come only from Core's verified token exchange and authorization, never from request headers or body fields. Replay requires the same current policy, current sender assignment, and current membership in both the current policy sender group and the original persisted sender group/subject, uses a key scoped to the verified app/client, actor, sender subject and unit, and serializes creation/confirmation so only the reserving request starts the engine.",
         "tags": [
           "tenant"
         ],
@@ -7956,7 +8078,7 @@
       "get": {
         "operationId": "getWorkflowWithDeadline",
         "summary": "Get a workflow execution and deadline",
-        "description": "Read the execution in the verified tenant. dueAt is null when no execution deadline was supplied or deadline storage is unavailable. Use the task inbox for individually authorized pending steps. A delegated application-user read must match the persisted delegated application, tenant, sender subject/group/unit or a routed participant group in the caller's current unit. Rechecking uses the exact current app assignment, selected unit and current Directory membership on every request. Direct tenant callers and legacy executions keep the existing tenant-scoped behavior; a delegated caller never falls back to tenant-only access, including when ownership storage fails.",
+        "description": "Read the execution in the verified tenant. dueAt is null when no execution deadline was supplied or deadline storage is unavailable. Use the task inbox for individually authorized pending steps. A delegated application-user read must match the persisted delegated application, tenant, sender subject/group/unit or a routed participant group in the caller's current unit, and additionally reports caseId, the durable public case key shared with every participant and the authorized case list. Rechecking uses the exact current app assignment, selected unit and current Directory membership on every request. Direct tenant callers and legacy executions keep the existing tenant-scoped behavior and response shape; a delegated caller never falls back to tenant-only access, including when ownership storage fails.",
         "tags": [
           "tenant"
         ],
@@ -13260,6 +13382,12 @@
             "type": "string",
             "format": "date-time"
           },
+          "dueInDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Relative execution deadline in days for delegated application pack SLAs. PostgreSQL fixes the absolute deadline at the first durable reservation and replays return that deadline. Direct callers receive 400."
+          },
           "taskDueAt": {
             "$ref": "#/components/schemas/WorkflowDueDates"
           }
@@ -13267,6 +13395,12 @@
         "required": [
           "definitionId"
         ],
+        "not": {
+          "required": [
+            "dueAt",
+            "dueInDays"
+          ]
+        },
         "additionalProperties": false
       },
       "WorkflowExecutionWithDeadline": {
@@ -13300,6 +13434,9 @@
                 "type": "null"
               }
             ]
+          },
+          "caseId": {
+            "$ref": "#/components/schemas/Uuid"
           }
         },
         "required": [
@@ -13630,6 +13767,174 @@
         },
         "required": [
           "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowDelegatedCase": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "definition": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "key": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "key",
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "enum": [
+              "running",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "dueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "senderUnit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receiverUnit": {
+            "description": "The sole external unit in the persisted task routes, or the sender unit when every task routes locally. Null when there are no task routes or several external units.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "caseId",
+          "id",
+          "definition",
+          "status",
+          "dueAt",
+          "startedAt",
+          "updatedAt",
+          "senderUnit",
+          "receiverUnit"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowDelegatedCasePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDelegatedCase"
+            },
+            "maxItems": 100
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannedCursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "limit",
           "nextCursor"
         ],
         "additionalProperties": false
