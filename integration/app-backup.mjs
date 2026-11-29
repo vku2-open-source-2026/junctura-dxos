@@ -142,7 +142,7 @@ test("running app workflow and assignments refuse backup and restore without wri
   const records = `/v2/data/${prefix}_wf`;
   const requestKey = randomUUID();
   const assignmentId = randomUUID();
-  const auditHead = () => sql("SELECT last_seq||':'||last_hash FROM app_private.audit_chain_heads WHERE tenant_id='tenant-a';");
+  const auditHead = () => sql("SELECT chain_seq||':'||entry_hash FROM app_private.audit WHERE tenant_id='tenant-a' ORDER BY chain_seq DESC LIMIT 1;");
   const create = async (app, name) => jsonResult(await api(records, app, { method: "POST",
     headers: { "Idempotency-Key": randomUUID() }, body: { data: { name } } }), 201);
   let owner, peer, executionPath;
