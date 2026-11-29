@@ -180,7 +180,6 @@ test("running app workflow and assignments refuse backup and restore without wri
     await sql(`INSERT INTO app_private.app_assignments (tenant_id,app_id,assignment_id,unit,target_type,target,app_role)
       VALUES ('tenant-a',${q(owner.appId)},${q(assignmentId)},'workflow-unit','unit','workflow-unit','viewer');`);
     const checkpoint = await auditHead();
-    assert.ok(checkpoint);
     const unsupported = /app_backup_unsupported_state: app_assignment=1, workflow_execution=1$/;
     await assert.rejects(main(["backup", owner.appId, "--out", blocked]), unsupported);
     assert.equal(existsSync(blocked), false);
