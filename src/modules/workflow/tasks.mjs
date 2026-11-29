@@ -97,7 +97,8 @@ export async function managedStart(config, identity, definition, body, requestKe
     unit: Object.hasOwn(taskUnits, id) ? taskUnits[id] : undefined,
     dueAt: Object.hasOwn(taskDueAt, id) ? taskDueAt[id] : undefined,
   }]));
-  const payload = { definitionId: definition.id, definitionKey: definition.key, requestKey, unit, dueAt, steps,
+  const payload = { definitionId: definition.id, definitionKey: definition.key, requestKey, unit, dueAt,
+    dueInDays: body.dueInDays, steps,
     digest: logicalRequestDigest({ body }) };
   const reserve = await workflowCommand(config, identity, rpc, "reserve", payload);
   const { reserved, businessKey } = rpcValue(reserve);
@@ -111,6 +112,10 @@ export async function requireDelegatedExecution(config, identity, executionId) {
   const value = rpcValue(await workflowCommand(config, identity, "delegated", "access", { executionId }));
   if (value?.allowed === true) return value;
   throw new HttpError(404, "not_found");
+}
+
+export async function delegatedCaseList(config, identity, payload) {
+  return rpcValue(await workflowCommand(config, identity, "delegated", "list", payload));
 }
 
 function taskIdentity(task, tenant) {
