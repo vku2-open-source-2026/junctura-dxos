@@ -12,6 +12,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- **Application backup state coverage:** classify app-owned state and refuse unsupported kinds with `app_backup_unsupported_state` and counts before backup or restore, including running workflows, and archive app audit payloads as evidence.
+
 - **Delegated cross-unit workflow executions (issue #114):** migration 076 adds an opt-in
   operator policy per exact tenant, application client, deployed business definition version and
   verified sender unit. Delegated user tokens may now use only `POST /v1/workflows/executions`,
