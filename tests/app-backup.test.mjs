@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { formatUnsupportedState, parseArgs, stateClassification, unsupportedStateKinds, validateArchive } from "../scripts/app-backup.mjs";
+import { parseArgs, requireSupportedState, stateClassification, unsupportedStateKinds, validateArchive } from "../scripts/app-backup.mjs";
 
 const appId = randomUUID();
 const peer = randomUUID();
@@ -28,13 +28,12 @@ const emptyRows = {
 const legacyRows = Object.fromEntries(Object.entries(emptyRows).slice(0, 9));
 
 let root;
-function buildArchive(name, rows, schemaVersion = 74) {
+function buildArchive(name, rows, schemaVersion = 74, audit = { tenant, appId, entries: [] }) {
   root ??= mkdtempSync(join(tmpdir(), "app-backup-unit-"));
   const directory = join(root, name);
   mkdirSync(directory, { recursive: true });
   const snapshot = { appId, tenant, schemaVersion, issuer: "https://unit.example.invalid", client: "unit-client",
     owner: "unit-owner", provider: "https://unit.example.invalid", rows };
-  const audit = { tenant, appId, entries: [] };
   const files = ["snapshot.json", "audit.json"].map(file => {
     const bytes = JSON.stringify(file === "snapshot.json" ? snapshot : audit);
     writeFileSync(join(directory, file), bytes);
@@ -59,17 +58,43 @@ test("app state classification separates archived, refused, excluded and derived
     "trust_grant", "resource_consent", "workflow_execution", "workflow_task_assignment", "workflow_completion"]) {
     assert.equal(byKind.get(kind)?.support, "refuse", kind);
   }
-  assert.equal(byKind.get("idempotency_result")?.support, "excluded");
+  assert.equal(byKind.get("idempotency_result")?.support, "refuse");
   assert.equal(byKind.get("record_field_projection")?.support, "derived");
   assert.equal(byKind.get("application_enrollment")?.support, "prerequisite");
   const refused = stateClassification.filter(state => state.support === "refuse").map(state => state.kind).sort();
   assert.deepEqual(refused, [...unsupportedStateKinds, "workflow_execution"].sort());
 });
 
-test("unsupported state errors carry the stable code and non-zero kind counts", () => {
-  assert.equal(formatUnsupportedState({ workflow_execution: 0, app_assignment: 0 }), null);
-  assert.equal(formatUnsupportedState({ workflow_execution: 2, app_assignment: 1, trust_grant: 0 }),
-    "app_backup_unsupported_state: app_assignment=1, workflow_execution=2");
+test("backup and restore guard combines database counts, reservations and unfinished workflows", async () => {
+  const probe = async ids => {
+    assert.deepEqual(ids, ["running", "finished"]);
+    return ["finished"];
+  };
+  await assert.rejects(requireSupportedState({ unsupported: { queue_lease: 2, app_assignment: 1, trust_grant: 0 },
+    workflows: [null, "running", "finished"] }, probe), {
+    message: "app_backup_unsupported_state: app_assignment=1, queue_lease=2, workflow_execution=2",
+  });
+  assert.deepEqual(await requireSupportedState({ unsupported: { app_assignment: 0 }, workflows: ["finished"] },
+    async ids => ids), ["finished"]);
+  assert.deepEqual(await requireSupportedState({ unsupported: {}, workflows: [] }, () => assert.fail("unexpected engine call")), []);
+});
+
+test("an unavailable or invalid workflow probe refuses the operation and keeps known counts", async () => {
+  const state = { unsupported: { app_assignment: 1 }, workflows: ["running"] };
+  const error = { message: "app_backup_unsupported_state: app_assignment=1, workflow_execution=unknown" };
+  await assert.rejects(requireSupportedState(state, async () => { throw new Error("engine unavailable"); }), error);
+  await assert.rejects(requireSupportedState(state, async () => ["other-execution"]), error);
+});
+
+test("audit payloads must refer to the app's own audit evidence", async () => {
+  const eventId = randomUUID();
+  const payload = { tenant_id: tenant, event_id: eventId, visible_to_subject: false, entry: { purpose: "unit" } };
+  const audit = { tenant, appId, entries: [{ tenant_id: tenant, actor_app_id: appId, event_id: eventId, schema_version: 2 }],
+    payloads: [payload] };
+  await validateArchive(buildArchive("audit-payload", emptyRows, 74, audit));
+  await assert.rejects(validateArchive(buildArchive("foreign-audit-payload", emptyRows, 74, {
+    ...audit, payloads: [{ ...payload, event_id: randomUUID() }],
+  })), /Audit payload does not match app audit evidence/);
 });
 
 test("restore argument parsing still accepts only the known flags", () => {
@@ -94,32 +119,34 @@ test("version one archives remain readable", async () => {
 
 test("lease credentials never pass archive validation", async () => {
   for (const dead of [false, true]) {
-    assert.rejects(validateArchive(buildArchive(`leased-${dead}`, { ...emptyRows,
+    await assert.rejects(validateArchive(buildArchive(`leased-${dead}`, { ...emptyRows,
       "app_private.message_queues": [queue],
       "app_private.queue_messages": [{ ...message, lease_app_id: peer, lease_token: randomUUID(),
         dead_at: dead ? new Date().toISOString() : null }] })), /lease credentials/);
   }
-  assert.rejects(validateArchive(buildArchive("token-only", { ...emptyRows,
+  await assert.rejects(validateArchive(buildArchive("token-only", { ...emptyRows,
     "app_private.message_queues": [queue],
     "app_private.queue_messages": [{ ...message, lease_token: randomUUID() }] })), /lease credentials/);
 });
 
 test("queue messages outside the owned queues are refused", async () => {
-  assert.rejects(validateArchive(buildArchive("foreign-queue", { ...emptyRows,
+  await assert.rejects(validateArchive(buildArchive("foreign-queue", { ...emptyRows,
     "app_private.message_queues": [queue],
     "app_private.queue_messages": [{ ...message, queue_id: randomUUID() }] })),
     /Invalid ownership in app_private\.queue_messages/);
-  assert.rejects(validateArchive(buildArchive("foreign-tenant", { ...emptyRows,
+  await assert.rejects(validateArchive(buildArchive("foreign-tenant", { ...emptyRows,
     "app_private.message_queues": [queue],
     "app_private.queue_messages": [{ ...message, tenant_id: "tenant-b" }] })),
     /Invalid ownership in app_private\.queue_messages/);
 });
 
 test("queues owned by another application or malformed are refused", async () => {
-  assert.rejects(validateArchive(buildArchive("foreign-owner", { ...emptyRows,
+  await assert.rejects(validateArchive(buildArchive("foreign-owner", { ...emptyRows,
     "app_private.message_queues": [{ ...queue, owner_app_id: peer }] })),
     /Invalid ownership in app_private\.message_queues/);
-  assert.rejects(validateArchive(buildArchive("bad-shape", { ...emptyRows,
+  await assert.rejects(validateArchive(buildArchive("bad-shape", { ...emptyRows,
     "app_private.message_queues": [{ ...queue, producer_apps: peer }] })),
     /Invalid queue shape in app_private\.message_queues/);
+  await assert.rejects(validateArchive(buildArchive("null-queue-table", { ...emptyRows,
+    "app_private.message_queues": null })), /Invalid ownership in app_private\.message_queues/);
 });
