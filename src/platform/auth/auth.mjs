@@ -66,7 +66,7 @@ const consoleRoleCacheLimit = 1024;
 
 function delegatedWorkflowOperation(path, method) {
   if (!delegatedWorkflowRoute.test(path)) return false;
-  if (path === "/v1/workflows/executions") return method === "POST";
+  if (path === "/v1/workflows/executions") return method === "POST" || method === "GET";
   return method === "GET";
 }
 

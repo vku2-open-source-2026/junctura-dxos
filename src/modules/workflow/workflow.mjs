@@ -3,11 +3,11 @@
 import { createHash } from "node:crypto";
 import { applicationToken } from "../applications/applications.mjs";
 import { dataRequest, sendRecordResult } from "../data/data.mjs";
-import { HttpError, json, jsonObject, readRecordJson, requireWriter, uuidPattern } from "../../platform/http/http.mjs";
+import { HttpError, json, jsonObject, logicalRequestDigest, readRecordJson, requireWriter, uuidPattern } from "../../platform/http/http.mjs";
 import { workflowRequest, workflowText } from "./client.mjs";
 import { validateDefinition } from "./definition-policy.mjs";
 import { workflowSummary } from "./summary.mjs";
-import { completeTask, engineId, executionPolicy, handleClaim, managedStart, releaseCancellationLease, requireDelegatedExecution, reserveCancellation, workflowTaskPage } from "./tasks.mjs";
+import { completeTask, delegatedCaseList, engineId, executionPolicy, handleClaim, managedStart, releaseCancellationLease, requireDelegatedExecution, reserveCancellation, workflowTaskPage } from "./tasks.mjs";
 
 export { startWorkflowReconciler } from "./tasks.mjs";
 const executionStatuses = new Set(["running", "completed", "cancelled"]);
@@ -19,8 +19,10 @@ export function canonicalInput(value, depth = 0) {
   return value;
 }
 
-async function history(config, tenantId, query) {
-  return workflowRequest(config, `history/historic-process-instances?${new URLSearchParams({ ...query, tenantId, includeProcessVariables: "true", size: "2" })}`);
+async function history(config, tenantId, query, includeProcessVariables = true) {
+  return workflowRequest(config, `history/historic-process-instances?${new URLSearchParams({
+    ...query, tenantId, includeProcessVariables: String(includeProcessVariables), size: "2",
+  })}`);
 }
 
 async function execution(config, tenantId, id) {
@@ -36,8 +38,8 @@ async function execution(config, tenantId, id) {
   return { view, definitionKey: definition.key };
 }
 
-function parseListQuery(url) {
-  const allowed = new Set(["limit", "status"]);
+function parseListQuery(url, delegated = false) {
+  const allowed = new Set(delegated ? ["limit", "status", "caseId", "cursor"] : ["limit", "status"]);
   for (const key of new Set(url.searchParams.keys())) {
     if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) {
       throw new HttpError(400, "invalid_query");
@@ -49,7 +51,12 @@ function parseListQuery(url) {
   }
   const status = url.searchParams.get("status");
   if (status !== null && !executionStatuses.has(status)) throw new HttpError(400, "invalid_query");
-  return { limit: Number(rawLimit), status };
+  if (!delegated) return { limit: Number(rawLimit), status };
+  const caseId = url.searchParams.get("caseId");
+  if (caseId !== null && !uuidPattern.test(caseId)) throw new HttpError(400, "invalid_query");
+  const cursor = url.searchParams.get("cursor");
+  if (cursor !== null && !/^[A-Za-z0-9_-]{1,1024}$/.test(cursor)) throw new HttpError(400, "invalid_query");
+  return { limit: Number(rawLimit), status, caseId, cursor };
 }
 
 function statusOf(item) {
@@ -185,6 +192,102 @@ async function listExecutions(config, tenantId, { limit, status }) {
   return { items, limit };
 }
 
+const cursorTime = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/;
+
+function caseCursorAfter(cursor, scope) {
+  try {
+    const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+    if (!Array.isArray(decoded) || decoded.length !== 3 || decoded[0] !== scope ||
+        typeof decoded[1] !== "string" || !cursorTime.test(decoded[1]) ||
+        typeof decoded[2] !== "string" || !uuidPattern.test(decoded[2])) {
+      throw new Error();
+    }
+    const timestamp = new Date(decoded[1]);
+    if (timestamp.getUTCFullYear() < 1 || timestamp.toISOString().slice(0, 19) !== decoded[1].slice(0, 19)) {
+      throw new Error();
+    }
+    return [decoded[1], decoded[2]];
+  } catch { throw new HttpError(400, "invalid_query"); }
+}
+
+async function delegatedCaseView(config, tenantId, row, status, definitions) {
+  const result = await history(config, tenantId, { processInstanceId: row.executionId }, false);
+  if (Array.isArray(result?.data) && result.data.length === 0) return null;
+  const item = Array.isArray(result?.data) && result.data.length === 1 ? result.data[0] : null;
+  if (item?.id !== row.executionId || item.tenantId !== tenantId || item.processDefinitionId !== row.definitionId) {
+    throw new HttpError(503, "workflow_unavailable");
+  }
+  const currentStatus = statusOf(item);
+  if (status && currentStatus !== status) return null;
+  const name = safeText(item.processDefinitionName);
+  if (!name && !definitions.has(row.definitionId)) {
+    definitions.set(row.definitionId,
+      workflowRequest(config, `repository/process-definitions/${encodeURIComponent(row.definitionId)}`)
+        .then(definition => definition?.id === row.definitionId && definition.tenantId === tenantId
+          ? safeText(definition.name) : null)
+        .catch(error => { if (error.status === 404) return null; throw error; }));
+  }
+  const parts = definitionParts({ processDefinitionId: row.definitionId });
+  const startedAt = typeof item.startTime === "string" ? item.startTime : null;
+  return {
+    caseId: row.caseId,
+    id: row.executionId,
+    definition: {
+      id: row.definitionId,
+      key: typeof row.definitionKey === "string" && row.definitionKey ? row.definitionKey : parts.key,
+      name: name ?? (await definitions.get(row.definitionId)),
+      version: Number.isInteger(item.processDefinitionVersion) ? item.processDefinitionVersion : parts.version,
+    },
+    status: currentStatus,
+    dueAt: typeof row.dueAt === "string" ? row.dueAt : null,
+    startedAt,
+    updatedAt: typeof item.endTime === "string" ? item.endTime : startedAt,
+    senderUnit: typeof row.senderUnit === "string" ? row.senderUnit : null,
+    receiverUnit: typeof row.receiverUnit === "string" ? row.receiverUnit : null,
+  };
+}
+
+async function delegatedCasePage(config, identity, url) {
+  const { limit, status, caseId, cursor } = parseListQuery(url, true);
+  const scope = logicalRequestDigest({ body: {
+    tenant: identity.tenantId, issuer: identity.issuer, actor: identity.actor.sub,
+    app: identity.humanAppId ?? null, client: identity.clientId ?? null,
+    unit: identity.resourceUnit ?? null, subject: identity.subject ?? null, caseId, status } });
+  const after = cursor === null ? undefined : caseCursorAfter(cursor, scope);
+  const candidates = await delegatedCaseList(config, identity, {
+    ...(caseId === null ? {} : { caseId }), limit: limit + 1, after });
+  if (!Array.isArray(candidates) || candidates.length > limit + 1) {
+    throw new HttpError(503, "workflow_unavailable");
+  }
+  const more = candidates.length > limit;
+  const page = more ? candidates.slice(0, limit) : candidates;
+  // The cursor names the final examined row; the SQL resumes strictly below
+  // it, so filtered rows and empty pages continue without skipping or
+  // repeating a case.
+  const last = more ? page.at(-1) : null;
+  if (more && (typeof last?.caseId !== "string" || !uuidPattern.test(last.caseId) ||
+      typeof last.createdAt !== "string" || !cursorTime.test(last.createdAt))) {
+    throw new HttpError(503, "workflow_unavailable");
+  }
+  for (const row of page) {
+    if (typeof row?.caseId !== "string" || !uuidPattern.test(row.caseId) ||
+        (caseId !== null && row.caseId !== caseId) ||
+        typeof row.executionId !== "string" || !engineId.test(row.executionId) ||
+        typeof row.definitionId !== "string" || !engineId.test(row.definitionId)) {
+      throw new HttpError(503, "workflow_unavailable");
+    }
+  }
+  const definitions = new Map();
+  const items = [];
+  for (let start = 0; start < page.length; start += 8) {
+    const views = await Promise.all(page.slice(start, start + 8)
+      .map(row => delegatedCaseView(config, identity.tenantId, row, status, definitions)));
+    items.push(...views.filter(Boolean));
+  }
+  return { items, limit, nextCursor: more
+    ? Buffer.from(JSON.stringify([scope, last.createdAt, last.caseId])).toString("base64url") : null };
+}
+
 async function requireWorkflowAudit(identity, config) {
   if (!config.dataUrl) throw new HttpError(503, "workflow_unavailable");
   if (!identity.clientId) throw new HttpError(403, "verified_client_required");
@@ -215,9 +318,13 @@ async function start(request, identity, config) {
   const key = request.headers["idempotency-key"];
   if (typeof key !== "string" || !uuidPattern.test(key)) throw new HttpError(400, "uuid_idempotency_key_required");
   const body = await readRecordJson(request);
-  if (!jsonObject(body) || Object.keys(body).some((name) => !["definitionId", "input", "unit", "taskUnits", "dueAt", "taskDueAt"].includes(name)) ||
+  if (!jsonObject(body) || Object.keys(body).some((name) => !["definitionId", "input", "unit", "taskUnits", "dueAt", "taskDueAt", "dueInDays"].includes(name)) ||
       typeof body.definitionId !== "string" || !engineId.test(body.definitionId) ||
       (body.input !== undefined && !jsonObject(body.input))) {
+    throw new HttpError(400, "invalid_workflow_request");
+  }
+  if (body.dueInDays !== undefined && (!identity.actor || !Number.isInteger(body.dueInDays) ||
+      body.dueInDays < 1 || body.dueInDays > 90 || body.dueAt !== undefined)) {
     throw new HttpError(400, "invalid_workflow_request");
   }
   const input = canonicalInput(body.input ?? {});
@@ -380,6 +487,7 @@ export async function handleWorkflow(request, response, identity, config, url) {
     return json(response, 200, await workflowSummary(config, identity.tenantId));
   }
   if (url.pathname === "/v1/workflows/executions" && request.method === "GET") {
+    if (identity.actor) return json(response, 200, await delegatedCasePage(config, identity, url));
     const options = parseListQuery(url);
     await requireWorkflowAudit(identity, config);
     return json(response, 200, await listExecutions(config, identity.tenantId, options));
@@ -423,7 +531,9 @@ export async function handleWorkflow(request, response, identity, config, url) {
   if (request.method === "GET") {
     const delegated = identity.actor ? await requireDelegatedExecution(config, identity, id) : null;
     const current = await readExecution();
-    if (delegated) return json(response, 200, { ...current, dueAt: delegated.dueAt ?? null });
+    if (delegated) {
+      return json(response, 200, { ...current, dueAt: delegated.dueAt ?? null, caseId: delegated.caseId });
+    }
     const policy = await executionPolicy(config, identity, id).catch(error => {
       if (!(error instanceof HttpError) || error.status !== 503) throw error;
       return null;
