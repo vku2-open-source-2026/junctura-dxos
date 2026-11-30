@@ -28,6 +28,25 @@ database volumes; editing a password does not rotate an existing database accoun
 or Keycloak realm. On Windows, keep the repository on a private user account and
 check its filesystem permissions; Unix mode 0600 is not a Windows ACL guarantee.
 
+### Use the published images
+
+Release tags publish `ghcr.io/vku2-open-source-2026/junctura-core` and
+`ghcr.io/vku2-open-source-2026/junctura-console` to GitHub Container Registry. After
+`npm run setup`, run the tagged images instead of building the Core and Console
+locally:
+
+```sh
+export JUNCTURA_IMAGE_TAG=v0.3.0
+docker compose --profile console pull
+docker compose --profile console up --detach --wait
+```
+
+The same `JUNCTURA_IMAGE_TAG` selects both published images. When it is unset,
+Compose builds `junctura-core:local` and `junctura-console:local` from this
+checkout exactly as before. Do not use `npm run local:up` for a tagged install
+because that command requests a local build. The remaining third-party services
+stay pinned to the digests in `compose.yaml`.
+
 Before startup, doctor reports available ports and stopped services. After startup,
 it reports Gateway and Console readiness. It prints configuration key names, never
 their secret values. Optional Python/OpenSSL diagnostics concern integration tests,

@@ -11732,8 +11732,42 @@
         }
       },
       "RateLimited": {
-        "description": "Gateway per-source /v1 and /v2 rate limit exceeded.",
+        "description": "Gateway per-source or Core per-client rate limit exceeded.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/PlannedRequestId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
         "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "const": "rate_limited"
+                },
+                "requestId": {
+                  "$ref": "#/components/schemas/Uuid"
+                }
+              },
+              "required": [
+                "error",
+                "requestId"
+              ],
+              "additionalProperties": false
+            },
+            "examples": {
+              "coreRateLimit": {
+                "value": {
+                  "error": "rate_limited",
+                  "requestId": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
           "text/html": {
             "schema": {
               "type": "string",

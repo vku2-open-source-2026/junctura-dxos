@@ -9,7 +9,7 @@ import {
   accountsFor, buildDisablePrincipalStatement, buildPrincipalStatement, buildUserUpdate,
   disableJudge, disableLegacyViewer, knownPasswords, main, mergeCredentials,
   parseCredentials, parseHints, parseJudgeExpiry, parseOptions, parseTenants,
-  planPasswords, provisionTenant, publicAccounts, toLoginHints,
+  planPasswords, provisionTenant, publicAccounts, requiresAdminMfa, toLoginHints,
 } from "../scripts/provision-demo-admins.mjs";
 import { ensureTenantGroup } from "../scripts/lib/demo-stack.mjs";
 
@@ -172,9 +172,21 @@ test("user updates merge tenant attributes while retaining the full existing rep
   assert.deepEqual(original, snapshot);
 });
 
+test("only production administrators are marked to enroll TOTP", () => {
+  assert.equal(requiresAdminMfa("production", DEMO_ADMINS[0]), true);
+  assert.equal(requiresAdminMfa("production", JUDGE_ACCOUNT), false);
+  assert.equal(requiresAdminMfa("demo", { ...DEMO_ADMINS[0], tenant: "demo" }), false);
+  const user = { id: "admin-id", requiredActions: ["VERIFY_EMAIL"] };
+  assert.deepEqual(buildUserUpdate(user, DEMO_ADMINS[0], { requireMfa: true }).requiredActions,
+    ["VERIFY_EMAIL", "CONFIGURE_TOTP"]);
+  assert.deepEqual(buildUserUpdate(user, DEMO_ADMINS[0], { requireMfa: false }).requiredActions,
+    ["VERIFY_EMAIL"]);
+  assert.equal(buildUserUpdate({}, DEMO_ADMINS[0], { requireMfa: true }).requiredActions[0], "CONFIGURE_TOTP");
+});
+
 // Keycloak and filesystem operations below stay in memory. No running stack or
 // credential file is contacted, and every password is a simulated fixture.
-function fakeStack({ tenant = "demo", users = [], memberships = {}, consoleScopes = ["basic", "roles"] } = {}) {
+function fakeStack({ tenant = "demo", users = [], memberships = {}, consoleScopes = ["basic", "roles"], credentials = {} } = {}) {
   const calls = [];
   const statements = [];
   const records = new Map(users.map(user => [user.id, structuredClone(user)]));
@@ -213,6 +225,7 @@ function fakeStack({ tenant = "demo", users = [], memberships = {}, consoleScope
       const [, id, action, groupId] = path.split("/");
       if (!records.has(id)) throw new Error(`Unexpected simulated user request: ${path}`);
       if (!action && method === "GET") return response(records.get(id));
+      if (action === "credentials" && method === "GET") return response(credentials[id] ?? []);
       if (!action && method === "PUT") {
         records.set(id, { ...records.get(id), ...structuredClone(body) });
         return response(undefined, 204);
@@ -238,7 +251,8 @@ test("existing admins migrate attributes and environment membership without chan
   ] } });
   const result = await provisionTenant(stack, { tenant: "production", accounts: [{ ...DEMO_ADMINS[0], password: "simulated-kept" }], existing: new Map([["admin1", "simulated-kept"]]), issuer: ISSUER });
   assert.deepEqual(result, { created: [], reset: [] });
-  assert.deepEqual(stack.records.get("admin-id"), { ...original, enabled: true, attributes: { tenant_id: ["production"], custom: ["keep"] } });
+  assert.deepEqual(stack.records.get("admin-id"), { ...original, enabled: true,
+    attributes: { tenant_id: ["production"], custom: ["keep"] }, requiredActions: ["CONFIGURE_TOTP"] });
   assert.deepEqual(stack.calls.filter(call => call.method === "DELETE").map(call => call.path), ["users/admin-id/groups/tenant-a-group", "users/admin-id/groups/tenant-b-group", "users/admin-id/groups/demo-group"]);
   assert.ok(stack.calls.some(call => call.path === "users/admin-id/groups/production-group" && call.method === "PUT"));
   assert.ok(!stack.calls.some(call => call.path.endsWith("reset-password")));
@@ -249,6 +263,22 @@ test("existing admins migrate attributes and environment membership without chan
   assert.ok(stack.statements[0].includes("VALUES ('production',"));
   assert.ok(!stack.statements[0].includes("tenant-a"));
   assert.ok(!stack.statements[0].includes("tenant-b"));
+});
+
+test("production administrators enroll TOTP unless an authenticator already exists", async () => {
+  const account = { ...DEMO_ADMINS[0], password: "simulated" };
+  const pending = fakeStack({ tenant: "production", users: [{ id: "admin-id", username: "admin1" }] });
+  await provisionTenant(pending, { tenant: "production", accounts: [account], existing: new Map(), issuer: ISSUER });
+  assert.deepEqual(pending.records.get("admin-id").requiredActions, ["CONFIGURE_TOTP"]);
+
+  const enrolled = fakeStack({ tenant: "production", users: [{ id: "admin-id", username: "admin1", requiredActions: ["VERIFY_EMAIL"] }],
+    credentials: { "admin-id": [{ type: "otp" }] } });
+  await provisionTenant(enrolled, { tenant: "production", accounts: [account], existing: new Map(), issuer: ISSUER });
+  assert.deepEqual(enrolled.records.get("admin-id").requiredActions, ["VERIFY_EMAIL"]);
+
+  const demo = fakeStack({ tenant: "demo", users: [{ id: "admin-id", username: "admin1" }] });
+  await provisionTenant(demo, { tenant: "demo", accounts: [{ ...account, tenant: "demo" }], existing: new Map(), issuer: ISSUER });
+  assert.equal(demo.records.get("admin-id").requiredActions, undefined);
 });
 
 test("provisioning adds missing Console subject and role scopes once while keeping existing scopes", async () => {

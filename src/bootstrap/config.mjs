@@ -3,6 +3,8 @@
 // Environment validation and the immutable configuration passed to modules.
 // Side-effect free so tests and embedded runtimes can construct the same view.
 
+import { parseClientRateLimit } from "../platform/http/rate-limit.mjs";
+
 const TRUE_OR_FALSE = new Set(["true", "false"]);
 
 export function loadConfig(env = process.env) {
@@ -41,6 +43,7 @@ export function loadConfig(env = process.env) {
   if (!/^\d+$/.test(reminderLead) || Number(reminderLead) < 1 || Number(reminderLead) > 604800) {
     throw new Error("WORKFLOW_REMINDER_LEAD_SECONDS must be an integer between 1 and 604800");
   }
+  const clientRateLimit = Object.freeze(parseClientRateLimit(env));
   const config = Object.freeze({
     issuer: env.OIDC_ISSUER,
     identityUrl: env.IDENTITY_URL,
@@ -64,6 +67,7 @@ export function loadConfig(env = process.env) {
     workflowUrl: env.WORKFLOW_URL,
     workflowPassword: env.WORKFLOW_ADMIN_PASSWORD,
     workflowReminderLeadSeconds: Number(reminderLead),
+    clientRateLimit,
     // Without a client secret the directory sync stays disabled and Core still
     // serves read-only traffic; configuring the secret enables the provider.
     directorySyncClientId: env.DIRECTORY_SYNC_CLIENT_SECRET ? (env.DIRECTORY_SYNC_CLIENT_ID || undefined) : undefined,
