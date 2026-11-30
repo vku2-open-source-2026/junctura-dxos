@@ -12,6 +12,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Split CI into parallel static and integration jobs while keeping the required `verify` check and skipping integration for documentation-only pull requests.
 - Add participant-scoped `GET /v1/workflows/executions:aggregate` counts by status, definition, sender/receiver unit and start day with reproducible `source`, migration 078 and contract/docs coverage.
 - **Application backup state coverage:** classify app-owned state and refuse unsupported kinds with `app_backup_unsupported_state` and counts before backup or restore, including running workflows, and archive app audit payloads as evidence.
 - Delegated callers can list participant-scoped workflow cases, look up a case ID and set a durable relative deadline (#116).
