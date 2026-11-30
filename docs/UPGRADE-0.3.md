@@ -116,11 +116,13 @@ Migration `048` thêm `resource_unit` vào `core.app_records` và
 `app_private.resource_objects`, đồng thời thêm policy RLS bắt buộc:
 
 - token có đơn vị chỉ thấy bản ghi/tệp có cùng `resource_unit`;
-- token không có đơn vị (backend chưa phân vùng) vẫn thấy hàng có `resource_unit`
+- token không có đơn vị (backend chưa phân vùng, hoặc backend của ứng dụng đã
+  phân vùng nhưng chỉ dùng phạm vi toàn ứng dụng) vẫn thấy hàng có `resource_unit`
   là `NULL`;
-- ứng dụng đã khai báo `deploymentUnits` phải dùng token có đơn vị nằm trong danh
-  sách đó; nếu không, `core.resource_actor()` không xác định được chủ thể và request
-  bị từ chối;
+- ứng dụng đã khai báo `deploymentUnits`: token có đơn vị phải nằm trong danh
+  sách đó. Token backend không đơn vị chỉ thấy và ghi phạm vi toàn ứng dụng
+  (`resource_unit` NULL), không thấy hàng của bất kỳ đơn vị nào; route cần đơn vị
+  như thực thi quy trình hoặc năng lực vẫn trả `unit_mismatch`;
 - khóa duy nhất của bản ghi đổi thành
   `(tenant_id, owner_app_id, collection, resource_unit, unique_key_value)`;
   hai đơn vị có thể dùng cùng một khóa duy nhất;
