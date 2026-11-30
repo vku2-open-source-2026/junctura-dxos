@@ -7,10 +7,14 @@ import { HttpError, json, jsonObject, logicalRequestDigest, readRecordJson, requ
 import { workflowRequest, workflowText } from "./client.mjs";
 import { validateDefinition } from "./definition-policy.mjs";
 import { workflowSummary } from "./summary.mjs";
-import { completeTask, delegatedCaseList, engineId, executionPolicy, handleClaim, managedStart, releaseCancellationLease, requireDelegatedExecution, reserveCancellation, workflowTaskPage } from "./tasks.mjs";
+import { completeTask, delegatedCaseAggregate, delegatedCaseList, engineId, executionPolicy, handleClaim, managedStart, releaseCancellationLease, requireDelegatedExecution, reserveCancellation, workflowTaskPage } from "./tasks.mjs";
 
 export { startWorkflowReconciler } from "./tasks.mjs";
 const executionStatuses = new Set(["running", "completed", "cancelled"]);
+const aggregateFields = ["status", "definitionKey", "senderUnit", "receiverUnit", "startDay"];
+const aggregateFieldSet = new Set(aggregateFields);
+const MAX_AGGREGATE_GROUPS = 1000;
+const MAX_AGGREGATE_TENANT_PAGES = 100;
 
 export function canonicalInput(value, depth = 0) {
   if (depth > 32) throw new HttpError(400, "input_too_deep");
@@ -57,6 +61,44 @@ function parseListQuery(url, delegated = false) {
   const cursor = url.searchParams.get("cursor");
   if (cursor !== null && !/^[A-Za-z0-9_-]{1,1024}$/.test(cursor)) throw new HttpError(400, "invalid_query");
   return { limit: Number(rawLimit), status, caseId, cursor };
+}
+
+function aggregateInstant(value) {
+  if (value === null) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (!match || match[1] === "0000") throw new HttpError(400, "invalid_query");
+  const now = Date.parse(value);
+  const calendar = new Date(0);
+  calendar.setUTCFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (!Number.isFinite(now) || calendar.getUTCMonth() !== Number(match[2]) - 1 ||
+      calendar.getUTCDate() !== Number(match[3])) throw new HttpError(400, "invalid_query");
+  const utcYear = new Date(now).getUTCFullYear();
+  if (utcYear < 1 || utcYear > 9999) throw new HttpError(400, "invalid_query");
+  return now;
+}
+
+function parseAggregateQuery(url) {
+  const allowed = new Set(["groupBy", "from", "to", "status", "definitionKey"]);
+  for (const key of new Set(url.searchParams.keys())) {
+    if (!allowed.has(key) || (key !== "groupBy" && url.searchParams.getAll(key).length !== 1)) {
+      throw new HttpError(400, "invalid_query");
+    }
+  }
+  const groupBy = url.searchParams.getAll("groupBy");
+  if (groupBy.length > aggregateFields.length || new Set(groupBy).size !== groupBy.length ||
+      groupBy.some(field => !aggregateFieldSet.has(field))) {
+    throw new HttpError(400, "invalid_query");
+  }
+  const status = url.searchParams.get("status");
+  if (status !== null && !executionStatuses.has(status)) throw new HttpError(400, "invalid_query");
+  const definitionKey = url.searchParams.get("definitionKey");
+  if (definitionKey !== null && !/^[a-z][a-z0-9_]{2,63}$/.test(definitionKey)) {
+    throw new HttpError(400, "invalid_query");
+  }
+  const from = aggregateInstant(url.searchParams.get("from"));
+  const to = aggregateInstant(url.searchParams.get("to"));
+  if (from !== null && to !== null && from >= to) throw new HttpError(400, "invalid_query");
+  return { groupBy, status, definitionKey, from, to };
 }
 
 function statusOf(item) {
@@ -288,6 +330,133 @@ async function delegatedCasePage(config, identity, url) {
     ? Buffer.from(JSON.stringify([scope, last.createdAt, last.caseId])).toString("base64url") : null };
 }
 
+function aggregateStartedAt(item) {
+  if (typeof item.startTime !== "string") return null;
+  const startedAt = Date.parse(item.startTime);
+  return Number.isFinite(startedAt) ? startedAt : null;
+}
+
+function validAggregateRow(row) {
+  return row && typeof row.executionId === "string" && engineId.test(row.executionId) &&
+    typeof row.definitionId === "string" && engineId.test(row.definitionId) &&
+    typeof row.definitionKey === "string" && /^[a-z][a-z0-9_]{2,63}$/.test(row.definitionKey) &&
+    (row.senderUnit === null || typeof row.senderUnit === "string" && /^[a-z][a-z0-9-]{1,63}$/.test(row.senderUnit)) &&
+    (row.receiverUnit === null || typeof row.receiverUnit === "string" && /^[a-z][a-z0-9-]{1,63}$/.test(row.receiverUnit));
+}
+
+async function delegatedAggregateEntries(config, identity, options) {
+  const rows = await delegatedCaseAggregate(config, identity,
+    options.definitionKey === null ? {} : { definitionKey: options.definitionKey });
+  if (!Array.isArray(rows)) throw new HttpError(503, "workflow_unavailable");
+  if (!rows.every(validAggregateRow)) throw new HttpError(503, "workflow_unavailable");
+  const entries = [];
+  for (let start = 0; start < rows.length; start += 8) {
+    const views = await Promise.all(rows.slice(start, start + 8).map(async (row) => {
+      const result = await history(config, identity.tenantId, { processInstanceId: row.executionId }, false);
+      if (!Array.isArray(result?.data) || result.data.length > 1) throw new HttpError(503, "workflow_unavailable");
+      if (result.data.length === 0) return null;
+      const item = result.data[0];
+      if (item?.id !== row.executionId || item.tenantId !== identity.tenantId ||
+          item.processDefinitionId !== row.definitionId) throw new HttpError(503, "workflow_unavailable");
+      return { status: statusOf(item), definitionKey: row.definitionKey, senderUnit: row.senderUnit,
+        receiverUnit: row.receiverUnit, startedAt: aggregateStartedAt(item) };
+    }));
+    entries.push(...views.filter(Boolean));
+  }
+  return entries;
+}
+
+async function tenantAggregateEntries(config, tenantId, options) {
+  const entries = [];
+  let start = 0;
+  let scanned = 0;
+  for (let page = 0; page < MAX_AGGREGATE_TENANT_PAGES; page++) {
+    const query = new URLSearchParams({
+      tenantId, size: "100", start: String(start), sort: "startTime", order: "desc",
+    });
+    if (options.definitionKey !== null) query.set("processDefinitionKey", options.definitionKey);
+    const result = await workflowRequest(config, `history/historic-process-instances?${query}`);
+    const batch = Array.isArray(result?.data) ? result.data : [];
+    scanned += batch.length;
+    for (const item of batch) {
+      if (!item || typeof item.id !== "string" || item.tenantId !== tenantId) continue;
+      const definitionId = safeText(item.processDefinitionId, 256);
+      const key = safeText(item.processDefinitionKey, 128) ?? (definitionId ? definitionParts(item).key : null);
+      if (!key || key === "junctura_c4a_single" || (options.definitionKey !== null && key !== options.definitionKey)) continue;
+      entries.push({ status: statusOf(item), definitionKey: key, senderUnit: null, receiverUnit: null,
+        startedAt: aggregateStartedAt(item) });
+    }
+    const total = Number.isInteger(result?.total) ? result.total : scanned;
+    if (!batch.length || scanned >= total) return entries;
+    if (page + 1 === MAX_AGGREGATE_TENANT_PAGES) throw new HttpError(400, "workflow_aggregate_too_large");
+    start = scanned;
+  }
+  return entries;
+}
+
+function aggregateDay(startedAt) {
+  return startedAt === null ? null : new Date(startedAt).toISOString().slice(0, 10);
+}
+
+function aggregateRowOrder(left, right) {
+  for (let index = 0; index < left.key.length; index++) {
+    if (left.key[index] === right.key[index]) continue;
+    if (left.key[index] === null) return -1;
+    if (right.key[index] === null) return 1;
+    return left.key[index] < right.key[index] ? -1 : 1;
+  }
+  return 0;
+}
+
+async function workflowExecutionAggregate(config, identity, url) {
+  const options = parseAggregateQuery(url);
+  let scope;
+  let entries;
+  if (identity.actor) {
+    scope = "delegated-participant";
+    entries = await delegatedAggregateEntries(config, identity, options);
+  } else {
+    scope = "tenant-management";
+    await requireWorkflowAudit(identity, config);
+    entries = await tenantAggregateEntries(config, identity.tenantId, options);
+  }
+  const matched = entries.filter((entry) => {
+    if (options.status !== null && entry.status !== options.status) return false;
+    if (options.definitionKey !== null && entry.definitionKey !== options.definitionKey) return false;
+    if (options.from !== null && (entry.startedAt === null || entry.startedAt < options.from)) return false;
+    if (options.to !== null && (entry.startedAt === null || entry.startedAt >= options.to)) return false;
+    return true;
+  });
+  const groups = new Map();
+  for (const entry of matched) {
+    const key = options.groupBy.map(field => field === "startDay" ? aggregateDay(entry.startedAt) : entry[field] ?? null);
+    const identityKey = JSON.stringify(key);
+    const group = groups.get(identityKey);
+    if (group) group.count++;
+    else groups.set(identityKey, { key, count: 1 });
+  }
+  if (groups.size > MAX_AGGREGATE_GROUPS) throw new HttpError(400, "invalid_query");
+  const rows = [...groups.values()].sort(aggregateRowOrder).map(({ key, count }) => ({
+    ...Object.fromEntries(options.groupBy.map((field, index) => [field, key[index]])), count,
+  }));
+  return {
+    rows,
+    total: matched.length,
+    source: {
+      resource: "workflow_executions",
+      scope,
+      tenantId: identity.tenantId,
+      appId: scope === "delegated-participant" ? identity.humanAppId ?? null : null,
+      groupBy: options.groupBy,
+      from: options.from === null ? null : new Date(options.from).toISOString(),
+      to: options.to === null ? null : new Date(options.to).toISOString(),
+      status: options.status,
+      definitionKey: options.definitionKey,
+    },
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 async function requireWorkflowAudit(identity, config) {
   if (!config.dataUrl) throw new HttpError(503, "workflow_unavailable");
   if (!identity.clientId) throw new HttpError(403, "verified_client_required");
@@ -485,6 +654,11 @@ export async function handleWorkflow(request, response, identity, config, url) {
     await requireWorkflowAudit(identity, config);
     response.setHeader("Cache-Control", "no-store");
     return json(response, 200, await workflowSummary(config, identity.tenantId));
+  }
+  if (url.pathname === "/v1/workflows/executions:aggregate") {
+    requireMethod(request, response, ["GET"]);
+    response.setHeader("Cache-Control", "no-store");
+    return json(response, 200, await workflowExecutionAggregate(config, identity, url));
   }
   if (url.pathname === "/v1/workflows/executions" && request.method === "GET") {
     if (identity.actor) return json(response, 200, await delegatedCasePage(config, identity, url));

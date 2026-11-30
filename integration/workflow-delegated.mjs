@@ -341,6 +341,44 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
     SELECT core.workflow_delegated_command('list',${q(JSON.stringify({ limit: 2, caseId: senderCase.caseId }))})->'value';`);
   assert.deepEqual(JSON.parse(foreignPage.trim().split(/\r?\n/).at(-1)), []);
 
+  // The aggregate applies the same participant scope before counting. Both
+  // sides see the same rows and total as their case list; excluded callers and
+  // a foreign tenant see nothing even when grouped.
+  const aggregate = async (token, query = "") =>
+    jsonResult(await lookup(`/v1/workflows/executions:aggregate${query}`, token), 200);
+  const groupedQuery = "?groupBy=status&groupBy=definitionKey&groupBy=senderUnit&groupBy=receiverUnit&groupBy=startDay";
+  const senderAggregate = await aggregate(senderToken, groupedQuery);
+  const receiverAggregate = await aggregate(receiverToken, groupedQuery);
+  assert.equal(senderAggregate.total, senderList.items.length, "aggregate total matches the sender list");
+  assert.equal(receiverAggregate.total, receiverList.items.length, "aggregate total matches the receiver list");
+  assert.equal(senderAggregate.rows.reduce((sum, item) => sum + item.count, 0), senderAggregate.total);
+  assert.ok(senderAggregate.rows.every(item => item.status === "running" &&
+    item.definitionKey === key && item.senderUnit === unitA && item.receiverUnit === unitB &&
+    /^\d{4}-\d{2}-\d{2}$/.test(item.startDay)));
+  assert.deepEqual(senderAggregate.source, { resource: "workflow_executions", scope: "delegated-participant",
+    tenantId: tenant, appId: app1.app.appId, groupBy: ["status", "definitionKey", "senderUnit", "receiverUnit", "startDay"],
+    from: null, to: null, status: null, definitionKey: null });
+  assert.ok(Number.isFinite(Date.parse(senderAggregate.generatedAt)));
+  const runningAggregate = await aggregate(senderToken, "?status=running&groupBy=status");
+  assert.equal(runningAggregate.total, senderList.items.filter(item => item.status === "running").length);
+  const completedAggregate = await aggregate(senderToken, "?status=completed&groupBy=status");
+  assert.equal(completedAggregate.total, 0);
+  assert.deepEqual(completedAggregate.rows, []);
+  const keyedAggregate = await aggregate(senderToken, `?definitionKey=${key}&groupBy=definitionKey`);
+  assert.deepEqual(keyedAggregate.rows, [{ definitionKey: key, count: senderList.items.length }]);
+  const futureAggregate = await aggregate(senderToken, "?from=2999-01-01T00:00:00Z&groupBy=status");
+  assert.equal(futureAggregate.total, 0);
+  for (const [label, token] of [["same unit outside group", readerListToken],
+    ["nonparticipant unit", thirdToken], ["other app", otherAppToken]]) {
+    const outside = await aggregate(token, groupedQuery);
+    assert.equal(outside.total, 0, `${label} must not be counted`);
+    assert.deepEqual(outside.rows, [], `${label} must not be counted`);
+  }
+  const foreignAggregate = await sql(`SET ROLE junctura_workflow_api;
+    SELECT set_config('request.jwt.claims',${q(foreignClaims)},false);
+    SELECT core.workflow_delegated_aggregate('{}'::jsonb)->'value';`);
+  assert.deepEqual(JSON.parse(foreignAggregate.trim().split(/\r?\n/).at(-1)), []);
+
   // Exact scoped caseId lookup on the same list route.
   assert.deepEqual((await jsonResult(await lookup(scoped, senderToken), 200)).items.map(item => item.id), [created.id]);
   assert.deepEqual((await jsonResult(await lookup(scoped, receiverToken), 200)).items.map(item => item.id), [created.id]);
