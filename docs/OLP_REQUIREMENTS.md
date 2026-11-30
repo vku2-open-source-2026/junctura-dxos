@@ -28,6 +28,85 @@ Competition requirements, current Junctura coverage and submission checklist.
 - Thời gian: `setup` 0,5 giây; `doctor` 1,4 giây; `local:up` 313 giây; `healthcheck` 1 giây; 10 ca smoke tích hợp 81 giây; hạ stack 14 giây.
 - Kết quả: healthcheck qua, cả 10 ca smoke qua, README của gói không cần sửa bước nào; stack đã hạ và không sửa nội dung `/home/nguyen/junctura-dxos`.
 
+## Diễn tập chuyển tenant (30/11/2026)
+
+**Môi trường.** Worktree `jx-dx-final`, Compose project `jx-dx-final`, Gateway
+`http://127.0.0.1:18080`, tenant nguồn `demo`, tenant đích `demo-moi` (tên hiển thị
+"Đơn vị mới"). Stack thử riêng của worktree; không dùng stack chung và không đụng
+`/home/nguyen/junctura-dxos`.
+
+**Dữ liệu mẫu.** Tạo qua API thật và công cụ có sẵn trên stack cô lập:
+
+- `npm run demo:seed`: 4 ứng dụng, 3 năng lực đã công bố, 5 grant, 21 bản ghi,
+  3 tệp, cùng các sự kiện audit tương ứng.
+- `npm run tenant:rehearsal-seed` (script `scripts/tenant-rehearsal-seed.mjs`,
+  chạy lại được): một người dùng thử có `subjectId` đã xác minh, 1 binding,
+  1 đồng thuận năng lực.
+- Cùng script trên: một quy trình kỹ thuật `junctura_checkpoint` start `201`,
+  complete `200`; Flowable ghi 1 process instance, 1 task instance, 5 activity
+  instance, 1 deployment và 1 process definition.
+- Tổng điều tra nguồn: 18 bảng Core/Postgres có dữ liệu (67 hàng chuyển được,
+  49 sự kiện audit được giữ nguyên), 5 bảng Flowable (9 hàng), 1 nhóm tenant
+  Keycloak. Đích `demo-moi` trống, không xung đột.
+
+**Lệnh và thời gian.**
+
+| Bước | Lệnh | Thời gian | Kết quả |
+| --- | --- | --- | --- |
+| Dựng stack | `flock /tmp/jx-stack.lock bash scripts/dev-stack.sh up` | khoảng 3 phút 42 giây từ lúc tạo `.env` đến healthcheck | PASS |
+| Nạp dữ liệu mẫu | `directory:provision`, `env:provision`, `demo:seed`, `tenant:rehearsal-seed` | `demo:seed` 49,5 giây; rehearsal seed 3,8 giây (lần hai 3,0 giây) | PASS |
+| Preflight | `tenant:preflight --from demo --to demo-moi --name "Đơn vị mới"` | 0,97–1,15 giây | PASS, `conflicts: []` |
+| Lập kế hoạch chuyển | `tenant:transfer-rehearse --from demo --to demo-moi --name "Đơn vị mới" --project jx-dx-final --report …` | 2,64–4,04 giây | Trả mã 2; kế hoạch chỉ đọc, `complete: false` |
+| Hạ stack | `flock /tmp/jx-stack.lock bash scripts/dev-stack.sh down` | 15 giây | PASS |
+
+**Đối chiếu từng hạng mục.**
+
+| Hạng mục | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| Điều tra dữ liệu nguồn | PASS | 21 bản ghi, 3 tệp, 1 consent, 1 workflow, 49 audit; không có xung đột đích |
+| Đăng nhập nguồn | PASS | Phiên chủ sở hữu và người dùng thử đăng nhập được; token không bị in |
+| Quyền nguồn | PASS | Role đọc/ghi cho phép tạo consent, start và complete checkpoint |
+| Chuỗi audit nguồn | PASS | `chainIntact: true`; 49 sự kiện; fingerprint khác giữa các stack do event ID/thời gian |
+| Tệp nguồn | PASS | 3 digest SHA-256 được ghi nhận; không di chuyển byte nguồn |
+| Workflow nguồn | PASS | Start `201`, complete `200`; 9 hàng Flowable được phân loại chuyển được |
+| Đồng thuận nguồn | PASS | Tạo consent `201`; 1 hàng được phân loại chuyển được |
+| Sẵn sàng Gateway | PASS | `/health` và `/ready` trả sẵn sàng qua loopback |
+| Chuyển dữ liệu sang `demo-moi` | FAIL | BLOCKED: công cụ hiện tại chỉ lập kế hoạch đọc; `execution: "not-executed"` |
+| Đăng nhập/quyền tenant đích | FAIL | BLOCKED: tenant đích chưa được tạo; không có bằng chứng Keycloak đích |
+| Đối chiếu dữ liệu đích | FAIL | BLOCKED: không có bản sao đích để so sánh |
+| OpenBao | FAIL | BLOCKED: công cụ không đọc/ghi secret và không có bản sao lưu OpenBao |
+| Tìm kiếm đích | FAIL | BLOCKED: chỉ mục theo tenant do worker dựng lại; không kiểm tra đồng bộ được |
+| Quay lui | FAIL | BLOCKED: chưa có chuyển thực tế để quay lui; cổng khôi phục chưa chạy |
+
+**Kết luận.** Phần trinh sát, tạo dữ liệu mẫu và đối chiếu phía nguồn đạt. Việc
+**chuyển tenant thực tế và quay lui chưa được thực hiện**: `scripts/tenant-transfer.mjs`
+là công cụ chỉ đọc, luôn trả `complete: false` và liệt kê các cổng còn thiếu. Không
+có kết quả chuyển/khôi phục nào được ghi nhận là thành công.
+
+**Công cụ còn thiếu (theo báo cáo).**
+
+1. Dựng bản sao lưu/khôi phục đã xác minh trong sandbox mới và thực thi staging
+   với quay lui cho từng lần ghi.
+2. Thu thập bằng chứng OpenBao và binding/đăng nhập Keycloak trong test cô lập có
+   kiểm soát; hiện không đổi token và không đọc secret.
+3. Chứng minh tương tác guard trên bản ghi lưu trữ và subject binding (dữ liệu mẫu
+   có 1 binding nên `postgresCore` bị chặn).
+4. Kiểm tra cập nhật thuộc tính thành viên/mapper Keycloak và danh tính đích.
+5. Xác nhận chỉ mục tìm kiếm được dựng lại cho tenant đích.
+6. Chạy diễn tập quay lui phối hợp trong sandbox mới và đối chiếu lại mọi kho.
+
+## Hoàn thiện Tầng 1
+
+Các hạng mục đã xong và có bằng chứng trong tài liệu vận hành:
+
+- [x] Sao lưu/khôi phục theo từng ứng dụng: bao phủ bản ghi, tệp, hàng đợi và
+  bằng chứng audit; từ chối trạng thái sống không hỗ trợ trước khi sao lưu/khôi
+  phục (PR #118). Xem [Vận hành](OPERATIONS.md#application-backup-and-restore).
+- [x] Ghi audit tự động cho thao tác dữ liệu đã commit và hoàn thành quy trình
+  (PR #106). Xem [Core API](CORE_API.md#internal-protected-audit-contract).
+- [x] Tương quan request trong sự kiện audit cấp/thu hồi grant và assignment
+  (PR #97, migration 075). Xem [Bảo mật](SECURITY.md#audit).
+
 ## Official references
 
 - [Problem statement](https://vfossa.vn/tin-tuc/de-thi-phan-mem-nguon-mo-olp-2026-798.html): minimum capabilities (§3), technical principles (§4), submission/demo (§§5–6).

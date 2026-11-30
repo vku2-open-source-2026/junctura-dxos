@@ -129,6 +129,15 @@ npm run tenant:transfer-rehearse -- --from old-tenant --to new-tenant \
   --name "New tenant" --project jx-transfer-1 --report transfer-plan.json
 ```
 
+For sample records, files, a consent and a completed technical checkpoint on an
+isolated demo-style stack, run `npm run demo:seed` and then
+`flock /tmp/jx-stack.lock npm run tenant:rehearsal-seed -- --tenant demo`.
+The seed script refuses reserved tenants and non-`jx-` Compose projects, and
+reuses fixed identifiers so a rerun replays instead of duplicating. If the
+Compose volumes were recreated in the same checkout, remove the stale
+`.env.app.<tenant>.*` files written by an earlier seed first; they describe
+clients from the previous identity database.
+
 The report lists the concrete remaining gates: sandbox staging with per-write
 rollback, OpenBao and Keycloak evidence collection in a guarded isolated test,
 guard interactions on archived records and subject bindings, Keycloak
