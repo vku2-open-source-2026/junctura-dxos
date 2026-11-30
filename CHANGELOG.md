@@ -33,6 +33,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ### Changed
 
+- CI runs static checks and three integration shards in parallel behind one required `verify`
+  check, and documentation-only pull requests skip the integration shards.
 - Tenant administrators publish business BPMN for their tenant; Core no longer ships or deploys
   business workflows by default (issue #35), and migrations 039–041 add workflow policies,
   execution state and cancellation recovery.
