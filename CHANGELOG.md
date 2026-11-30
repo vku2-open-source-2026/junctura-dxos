@@ -8,6 +8,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Fixed: re-registering a collection schema no longer drops the indexed-field values of
+  other units' records, so `where[...]` queries keep matching them (migration 080).
 - Fixed: human app users can use the workflow task inbox, claim and release tasks, and
   complete executions with their direct user token.
 - Let an enrolled backend of a partitioned application keep the app-global scope without a

@@ -150,6 +150,7 @@ services:
       - ./infra/postgres/077-delegated-case-list.sql:/migrations/077-delegated-case-list.sql:ro
       - ./infra/postgres/078-delegated-execution-aggregate.sql:/migrations/078-delegated-execution-aggregate.sql:ro
       - ./infra/postgres/079-app-schema-unit.sql:/migrations/079-app-schema-unit.sql:ro
+      - ./infra/postgres/080-record-reindex-units.sql:/migrations/080-record-reindex-units.sql:ro
     depends_on:
       database:
         condition: service_healthy
