@@ -228,14 +228,27 @@ test("application management, provider login, unit isolation, audit, and OIDC ke
   // Re-registering an unchanged indexed schema from the app-global backend
   // scope keeps the indexed values of every unit's records queryable.
   const indexedCollection = `scope_idx_${randomBytes(5).toString("hex")}`;
-  const indexedDefinition = { ...definition, indexed: ["label"] };
+  const indexedDefinition = { ...definition, indexed: ["label"], searchable: ["label"] };
+  const indexedLabel = `unitsearch${randomBytes(6).toString("hex")}`;
   await json(await call(`/v2/data-schemas/${indexedCollection}`, { token: tokenA, method: "PUT", body: indexedDefinition }), 200);
   const indexedA = await json(await call(`/v2/data/${indexedCollection}`, { token: tokenA, method: "POST",
-    body: { data: { label: "A" } }, headers: { "Idempotency-Key": randomUUID() } }), 201);
-  const whereA = `/v2/data/${indexedCollection}?${new URLSearchParams({ "where[label]": `eq:${JSON.stringify("A")}` })}`;
+    body: { data: { label: indexedLabel } }, headers: { "Idempotency-Key": randomUUID() } }), 201);
+  const whereA = `/v2/data/${indexedCollection}?${new URLSearchParams({ "where[label]": `eq:${JSON.stringify(indexedLabel)}` })}`;
+  // The unit record also stays searchable for its unit once the new schema
+  // revision is reindexed (the requeue must see unit rows, migration 081).
+  const searchA = async () => {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const page = await json(await call(`/v1/search?${new URLSearchParams({ q: indexedLabel, limit: "5" })}`, { token: tokenA }), 200);
+      if (page.items.some(item => item.recordRef?.id === indexedA.id)) return true;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    return false;
+  };
+  assert.ok(await searchA(), "the unit record is searchable for its unit");
   assert.deepEqual((await json(await call(whereA, { token: tokenA }), 200)).items.map(item => item.id), [indexedA.id]);
   await json(await call(`/v2/data-schemas/${indexedCollection}`, { token: backendToken, method: "PUT", body: indexedDefinition }), 200);
   assert.deepEqual((await json(await call(whereA, { token: tokenA }), 200)).items.map(item => item.id), [indexedA.id]);
+  assert.ok(await searchA(), "the unit record is still searchable after the schema is re-registered");
 
   // The human app user reads the tenant audit trail with a direct token once
   // the principal holds audit.read for this app; the audit module still owns
