@@ -4617,6 +4617,102 @@
     "successHasBody": true
   },
   {
+    "path": "/v1/workflows/executions:aggregate",
+    "method": "GET",
+    "operationId": "aggregateWorkflowExecutions",
+    "summary": "Group authorized workflow execution counts",
+    "description": "Returns workflow execution counts after live authorization has been applied to every matching row. A delegated application-user token receives only executions of its exact verified application, selected unit and current Directory participation, using the same durable reservation and participant checks as the delegated case list; a caller outside every participating group or another application or tenant receives zero rows and no engine read. A direct management principal with audit.read receives the tenant scope. groupBy may repeat for status, definitionKey, senderUnit, receiverUnit and startDay, at most once per field. status filters the authoritative engine status. definitionKey filters one business process key. from is inclusive and to exclusive over engine start time, normalized to UTC; startDay is the UTC calendar day of that start time. Executions without readable engine history are omitted. source reports the normalized scope and query so the same counts can be re-requested under current access. At most 1,000 groups and 10,000 delegated rows are returned per request.",
+    "tags": [
+      "tenant"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [],
+    "queryParameters": [
+      {
+        "name": "groupBy",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "status",
+              "definitionKey",
+              "senderUnit",
+              "receiverUnit",
+              "startDay"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "description": "Repeat up to once per supported dimension. Without a group dimension the result has one row containing only count."
+      },
+      {
+        "name": "from",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": "Inclusive lower engine start time. Missing start times are excluded when this bound is supplied."
+      },
+      {
+        "name": "to",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": "Exclusive upper engine start time. Missing start times are excluded when this bound is supplied."
+      },
+      {
+        "name": "status",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "running",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "description": ""
+      },
+      {
+        "name": "definitionKey",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$"
+        },
+        "description": ""
+      }
+    ],
+    "headerParameters": [],
+    "successStatus": "200",
+    "successContentType": "application/json",
+    "successHasBody": true
+  },
+  {
     "path": "/v1/workflows/executions/{executionId}",
     "method": "GET",
     "operationId": "getWorkflowWithDeadline",
