@@ -8,21 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
-- Fixed: human app users holding `audit.read` for the app can query, export and verify audit events with their direct user token.
-- Fixed: a new collection schema revision requeues the unit records for search reindexing too,
-  so they stay searchable for their unit (migration 081).
-- Fixed: re-registering a collection schema no longer drops the indexed-field values of
-  other units' records, so `where[...]` queries keep matching them (migration 080).
-- Fixed: human app users can use the workflow task inbox, claim and release tasks, and
-  complete executions with their direct user token.
-- Let an enrolled backend of a partitioned application keep the app-global scope without a
-  unit — schemas, masking and NULL-unit records/objects — while unit rows stay isolated
-  (migration 079).
-- Require production administrators to enroll TOTP before Console access, add a per-client
-  Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
-- Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
-
-## [0.3.0] - 2026-12-05
+## [0.3.0] - 2026-12-01
 
 ### Added
 
@@ -49,6 +35,12 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ### Changed
 
+- Let an enrolled backend of a partitioned application keep the app-global scope without a
+  unit — schemas, masking and NULL-unit records/objects — while unit rows stay isolated
+  (migration 079).
+- Require production administrators to enroll TOTP before Console access, add a per-client
+  Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
+- Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
 - CI runs static checks and three integration shards in parallel behind one required `verify`
   check, and documentation-only pull requests skip the integration shards.
 - Tenant administrators publish business BPMN for their tenant; Core no longer ships or deploys
@@ -68,6 +60,13 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ### Fixed
 
+- Human app users holding `audit.read` for the app can query, export and verify audit events with their direct user token.
+- A new collection schema revision requeues the unit records for search reindexing too,
+  so they stay searchable for their unit (migration 081).
+- Re-registering a collection schema no longer drops the indexed-field values of
+  other units' records, so `where[...]` queries keep matching them (migration 080).
+- Human app users can use the workflow task inbox, claim and release tasks, and
+  complete executions with their direct user token.
 - App-scoped `/v2/objects` uploads accept plain octet-stream clients without `Idempotency-Key`
   again, while a supplied key keeps its replay receipt.
 - Identity review hardening: migration ledger roles, tenant-root membership paths, random
