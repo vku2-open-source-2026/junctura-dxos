@@ -17,7 +17,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect documentation-only pull request
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR_BASE_SHA" ] || ! git cat-file -e "$PR_BASE_SHA^{commit}" 2>/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code=false
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              docs/*|*.md) ;;
+              *) code=true ;;
+            esac
+          done <<< "$(git diff --name-only "$PR_BASE_SHA" "$GITHUB_SHA")"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  static:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -76,6 +110,113 @@ jobs:
         run: npm run test:execution-ledger
       - name: Verify migration checksums, drift detection and concurrent runners
         run: npm run test:migrations
+
+  integration-a:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Validate Compose configuration
+        id: compose-config
+        run: |
+          npm run setup
+          docker compose config --quiet
+      - name: Build and start the local container
+        run: docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml up --build --detach --wait --wait-timeout 900
+      - name: Provision directory and application identity synchronization
+        run: npm run directory:provision
+      - name: Verify registration, guarded capability invocation, resource isolation and Flowable worker
+        run: |
+          npm run test:applications
+          npm run test:capabilities
+          npm run test:compositions
+          npm run test:flowable-worker
+      - name: Collect container diagnostics on failure
+        if: failure() && steps.compose-config.outcome == 'success'
+        run: docker compose logs --no-color
+      - name: Stop test containers
+        if: always() && steps.compose-config.outcome == 'success'
+        run: docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml down
+
+  integration-b:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Validate Compose configuration
+        id: compose-config
+        run: |
+          npm run setup
+          docker compose config --quiet
+      - name: Build and start the local container
+        run: docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml up --build --detach --wait --wait-timeout 900
+      - name: Provision directory and application identity synchronization
+        run: npm run directory:provision
+      - name: Verify record operations through the gateway
+        run: |
+          npm run test:records
+          npm run test:record-queries
+          npm run test:record-archives
+          npm run test:app-backup
+          npm run test:app-group-shares
+      - name: Verify application audit, multipart objects and search
+        run: |
+          npm run test:audit-app
+          npm run test:object-metadata
+          npm run test:search
+      - name: Verify authorized live events with scaled Core
+        run: |
+          docker compose up --detach --no-deps --scale core=2 --wait --wait-timeout 60 core
+          npm run test:events
+      - name: Verify application message queues with scaled Core
+        run: npm run test:message-queue
+      - name: Verify record operations through the gateway in strict mode
+        env:
+          STRICT_RECORD_WRITES: "true"
+        run: |
+          docker compose up --detach --no-deps --scale core=1 --force-recreate --wait --wait-timeout 60 core
+          npm run healthcheck
+          npm run test:records
+          npm run test:record-queries
+          npm run test:record-archives
+          npm run test:app-group-shares
+          npm run test:field-masking
+      - name: Collect container diagnostics on failure
+        if: failure() && steps.compose-config.outcome == 'success'
+        run: docker compose logs --no-color
+      - name: Stop test containers
+        if: always() && steps.compose-config.outcome == 'success'
+        run: docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml down
+
+  integration-c:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       - name: Validate Compose configuration
         id: compose-config
         run: |
@@ -100,13 +241,6 @@ jobs:
         run: npm run test:integration
       - name: Verify administrator TOTP on both Console sign-in flows
         run: npm run test:admin-mfa
-      - name: Verify record operations through the gateway
-        run: |
-          npm run test:records
-          npm run test:record-queries
-          npm run test:record-archives
-          npm run test:app-backup
-          npm run test:app-group-shares
       - name: Verify directory management against the real identity provider
         run: npm run test:directory
       - name: Verify per-reader record field masking
@@ -133,39 +267,12 @@ jobs:
         run: npm run test:workflow-task-output
       - name: Verify delegated cross-unit workflow executions
         run: npm run test:workflow-delegated
-      - name: Verify registration, guarded capability invocation, resource isolation and Flowable worker
-        run: |
-          npm run test:applications
-          npm run test:capabilities
-          npm run test:compositions
-          npm run test:flowable-worker
       - name: Verify isolated backup and restore with tenant RLS
         run: npm run test:recovery
       - name: Verify protected audit boundary, redaction and persistence
         run: npm run test:audit
-      - name: Verify application audit, multipart objects, search and subject access
-        run: |
-          npm run test:audit-app
-          npm run test:object-metadata
-          npm run test:search
-          npm run test:subject-access
-      - name: Verify authorized live events with scaled Core
-        run: |
-          docker compose up --detach --no-deps --scale core=2 --wait --wait-timeout 60 core
-          npm run test:events
-      - name: Verify application message queues with scaled Core
-        run: npm run test:message-queue
-      - name: Verify record operations through the gateway in strict mode
-        env:
-          STRICT_RECORD_WRITES: "true"
-        run: |
-          docker compose up --detach --no-deps --scale core=1 --force-recreate --wait --wait-timeout 60 core
-          npm run healthcheck
-          npm run test:records
-          npm run test:record-queries
-          npm run test:record-archives
-          npm run test:app-group-shares
-          npm run test:field-masking
+      - name: Verify subject access history
+        run: npm run test:subject-access
       - name: Verify Prometheus scraping and Grafana provisioning
         run: |
           docker compose --profile monitoring up --detach --no-deps --wait --wait-timeout 300 prometheus grafana
@@ -176,3 +283,29 @@ jobs:
       - name: Stop test containers
         if: always() && steps.compose-config.outcome == 'success'
         run: docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml down
+
+  verify:
+    needs: [changes, static, integration-a, integration-b, integration-c]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check required job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          STATIC_RESULT: ${{ needs.static.result }}
+          INTEGRATION_A_RESULT: ${{ needs.integration-a.result }}
+          INTEGRATION_B_RESULT: ${{ needs.integration-b.result }}
+          INTEGRATION_C_RESULT: ${{ needs.integration-c.result }}
+        run: |
+          failed=false
+          for result in "$CHANGES_RESULT" "$STATIC_RESULT" "$INTEGRATION_A_RESULT" "$INTEGRATION_B_RESULT" "$INTEGRATION_C_RESULT"; do
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "::error::Required CI job ended as '$result'"
+                failed=true
+                ;;
+            esac
+          done
+          [ "$failed" = false ]

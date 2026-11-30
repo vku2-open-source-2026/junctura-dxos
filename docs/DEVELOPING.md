@@ -178,7 +178,10 @@ npm run check:schema-drift
 Integration suites restart services and change test state. Retain persistent volumes.
 CI runs syntax/boundary/neutral/docs/REUSE checks, Console audit/inventories/tests/build/container
 checks, OpenAPI validation, host/container unit tests, deterministic packaging, provider/ledger/
-migration checks and real Compose integration, authority, worker, recovery and audit suites.
+migration checks in the `static` job, and real Compose integration, authority, worker, recovery and
+audit suites in parallel `integration-a`, `integration-b` and `integration-c` jobs. Pull requests
+that only change documentation skip the integration jobs; pushes to `main` always run them. The
+required `verify` job aggregates the change detection, static and integration results.
 See [CI](../.github/workflows/ci.yml).
 
 ## Database migrations
