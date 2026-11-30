@@ -312,7 +312,10 @@ Schema registration validates existing records and rebuilds their indexed field
 values in one transaction while holding the collection's write lock. The record
 RPC has a 4-second statement timeout and a 2-second lock timeout. A timeout rolls
 back the registration and can return `503 data_unavailable` to it or to writers
-waiting on the collection. Register schemas before bulk loads. For populated
+waiting on the collection. A collection schema belongs to the application, not to
+a data unit: an enrolled backend of a partitioned application can register it
+without selecting a unit, and registration grants no unit data access. Register
+schemas before bulk loads. For populated
 collections, schedule registration during low write traffic and validate its
 duration with representative data before updating large collections.
 
@@ -872,8 +875,11 @@ Keycloak binds the browser and enabled direct-grant flows to a client-specific a
 exact registered redirect URI with S256 PKCE for browser access. Provider roles and unit membership
 come from the verified token, and Core checks them against PostgreSQL on each request. For people with
 eligible assignments in one unit, that unit is selected. People with assignments in multiple units need
-an operator-set `junctura_unit` attribute in Keycloak. A service account of a partitioned app also needs
-this attribute. Keys, body fields and headers supplied by the caller confer no unit authority. Core
+an operator-set `junctura_unit` attribute in Keycloak. A service account of a partitioned app selects a
+unit with that attribute when it must act inside the unit. Without the attribute an enrolled backend is
+confined to the app-global scope — collection schemas, masking and records or objects whose
+`resource_unit` is NULL — and cannot read or write any unit's rows. Keys, body fields and headers
+supplied by the caller confer no unit authority. Core
 restricts deployed-app tokens to identity, records, objects and search. Enrolled owners with
 `applications.register` can also list their registrations and manage their own app metadata,
 assignments and OIDC keys. A principal with `applications.approve` can manage those resources within
