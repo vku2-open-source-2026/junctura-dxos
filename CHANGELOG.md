@@ -6,6 +6,11 @@
 All notable changes to Junctura are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Require production administrators to enroll TOTP before Console access, add a per-client
+  Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

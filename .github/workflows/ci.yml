@@ -247,6 +247,8 @@ jobs:
         run: npm run test:integration
       - name: Verify administrator TOTP on both Console sign-in flows
         run: npm run test:admin-mfa
+      - name: Verify per-client Core rate limiting
+        run: npm run test:rate-limit
       - name: Verify directory management against the real identity provider
         run: npm run test:directory
       - name: Verify per-reader record field masking
