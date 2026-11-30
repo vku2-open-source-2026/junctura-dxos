@@ -249,6 +249,50 @@ test("authorizer carries selected units and current role decisions, including de
   await assert.rejects(authorize(req, true), { status: 403, message: "not_assigned_to_app" });
 });
 
+test("direct app users reach only the human workflow task operations", async () => {
+  const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
+    sub: "subject", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
+    groups: ["/tenant-a/unit-a/reviewers", "/tenant-a/unit-b/reviewers"], junctura_unit: "unit-a",
+    realm_access: { roles: ["core-reader", "core-writer"] }, client_id: "app-x",
+    resource_access: { "app-x": { roles: [`junctura-assignment-${assignmentId}`] } } };
+  const payloads = [];
+  const authorize = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) return jsonResponse(claims);
+    assert.ok(path.endsWith("/rpc/app_access_check"));
+    payloads.push(JSON.parse(options.body).payload);
+    return jsonResponse({ status: 200, value: { appId, unit: "unit-a", roles: ["editor"], human: true } });
+  });
+  for (const [method, url, userRoute, write] of [
+    ["GET", "/v1/workflows/tasks", true, false],
+    ["GET", "/v1/workflows/tasks?limit=10", true, false],
+    ["POST", "/v1/workflows/tasks", false, true],
+    ["POST", "/v1/workflows/tasks/task-1/claim", true, true],
+    ["POST", "/v1/workflows/tasks/task-1/release", true, true],
+    ["POST", "/v1/workflows/executions/run-1/complete", true, true],
+    ["GET", "/v1/workflows/executions/run-1/complete", false, false],
+    ["GET", "/v1/workflows/definitions", false, false],
+    ["POST", "/v1/workflows/definitions", false, true],
+    ["GET", "/v1/workflows/executions/run-1", false, false],
+    ["POST", "/v1/workflows/executions/run-1", false, true],
+    ["DELETE", "/v1/workflows/executions/run-1", false, true],
+  ]) {
+    const identity = await authorize({ method, url, headers: { authorization: "Bearer a.b.c" } }, true);
+    assert.equal(payloads.at(-1).userRoute, userRoute, `${method} ${url}`);
+    assert.equal(payloads.at(-1).write, write, `${method} ${url}`);
+    assert.deepEqual(identity.units, ["unit-a"]);
+    assert.deepEqual(identity.groups, ["/unit-a/reviewers"]);
+  }
+  // A user route never grants a write to a viewer; the access check still decides.
+  const viewer = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) return jsonResponse(claims);
+    const { payload } = JSON.parse(options.body);
+    return jsonResponse(payload.write && payload.userRoute
+      ? { status: 403, error: "capability_not_granted" } : { status: 200, value: null });
+  });
+  await assert.rejects(viewer({ method: "POST", url: "/v1/workflows/tasks/task-1/claim",
+    headers: { authorization: "Bearer a.b.c" } }, true), { status: 403, message: "capability_not_granted" });
+});
+
 test("an unbound backend carries no unit after the access check", async () => {
   const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
     sub: "service-account", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],

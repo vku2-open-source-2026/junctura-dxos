@@ -112,6 +112,7 @@ before(async () => {
   await assign(app1, unitB, receiver, "editor");
   await assign(app1, unitC, third, "editor");
   await assign(app1, unitA, reader, "viewer");
+  await assign(app1, unitA, taskActor, "editor");
   app2 = await fixture.backend("app2", owner, administrator, tenant, true, undefined, redirectUri);
   backends.push(app2);
   const app2Path = appPathFor(app2);
@@ -462,6 +463,22 @@ test("delegated cross-unit workflow start, replay, participant reads and denial 
   })}`);
   const sendTask = runtime.data.find(task => task.taskDefinitionKey === "send");
   assert.ok(sendTask);
+
+  // A direct user token from the human app reaches the same inbox. The app
+  // assignment selects the unit and identity.groups keeps candidates in scope.
+  const taskActorAppToken = await fixture.login(taskActor.username, taskActor.password, app1.clientId, app1.clientSecret);
+  const taskActorInbox = await jsonResult(await lookup("/v1/workflows/tasks?limit=100", taskActorAppToken), 200);
+  assert.ok(taskActorInbox.items.some(item => item.executionId === created.id && item.stepKey === "send"),
+    "the assigned candidate sees the send step");
+  const receiverAppToken = await fixture.login(receiver.username, receiver.password, app1.clientId, app1.clientSecret);
+  const receiverInbox = await jsonResult(await lookup("/v1/workflows/tasks?limit=100", receiverAppToken), 200);
+  assert.ok(!receiverInbox.items.some(item => item.executionId === created.id && item.stepKey === "send"),
+    "a user outside the candidate group does not see the step");
+  const readerAppToken = await fixture.login(reader.username, reader.password, app1.clientId, app1.clientSecret);
+  const viewerClaim = await request(`/v1/workflows/tasks/${encodeURIComponent(sendTask.id)}/claim`, readerAppToken, post({}));
+  assert.equal(viewerClaim.status, 403);
+  assert.equal((await viewerClaim.json()).error, "capability_not_granted");
+
   const completionKey = newKey();
   assert.equal((await request(`${path}/complete`, taskActor,
     post({ taskId: sendTask.id }, completionKey))).status, 202);
