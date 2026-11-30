@@ -225,6 +225,18 @@ test("application management, provider login, unit isolation, audit, and OIDC ke
   assert.deepEqual((await json(await call(recordPath, { token: tokenA }), 200)).items.map(item => item.id), [recordA.id]);
   assert.deepEqual((await json(await call(recordPath, { token: tokenB }), 200)).items.map(item => item.id), [recordB.id]);
 
+  // Re-registering an unchanged indexed schema from the app-global backend
+  // scope keeps the indexed values of every unit's records queryable.
+  const indexedCollection = `scope_idx_${randomBytes(5).toString("hex")}`;
+  const indexedDefinition = { ...definition, indexed: ["label"] };
+  await json(await call(`/v2/data-schemas/${indexedCollection}`, { token: tokenA, method: "PUT", body: indexedDefinition }), 200);
+  const indexedA = await json(await call(`/v2/data/${indexedCollection}`, { token: tokenA, method: "POST",
+    body: { data: { label: "A" } }, headers: { "Idempotency-Key": randomUUID() } }), 201);
+  const whereA = `/v2/data/${indexedCollection}?${new URLSearchParams({ "where[label]": `eq:${JSON.stringify("A")}` })}`;
+  assert.deepEqual((await json(await call(whereA, { token: tokenA }), 200)).items.map(item => item.id), [indexedA.id]);
+  await json(await call(`/v2/data-schemas/${indexedCollection}`, { token: backendToken, method: "PUT", body: indexedDefinition }), 200);
+  assert.deepEqual((await json(await call(whereA, { token: tokenA }), 200)).items.map(item => item.id), [indexedA.id]);
+
   assert.equal((await revoke(subject.assignmentId)).status, 204);
   await denial(await insert(tokenB, "B2"), "capability_not_granted");
   assert.equal((await revoke(a.assignmentId)).status, 204);
