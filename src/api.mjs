@@ -15,6 +15,7 @@ import { handleApprovals, handleCapabilities } from "./modules/capability/regist
 import { handleCompositions } from "./modules/capability/composition/registry.mjs";
 import { readExecutionJson } from "./modules/capability/execution/runtime.mjs";
 import { accessDenialCodes, HttpError, json, readFlatJsonObject, requestIdFor } from "./platform/http/http.mjs";
+import { createClientRateLimiter, DEFAULT_CLIENT_RATE_LIMIT } from "./platform/http/rate-limit.mjs";
 import { handleAppRecords, handleData, handleRecordArchive, handleRecordQuery, presentRecordRequest } from "./modules/data/data.mjs";
 import { handleObjects } from "./modules/objects/objects.mjs";
 import { checkReadiness } from "./bootstrap/readiness.mjs";
@@ -34,9 +35,25 @@ export function createApi(config) {
   const applicationProvider = createApplicationProvider(config);
   const authorizer = createAuthorizer({ ...config, currentConsoleRoles: applicationProvider?.consoleRoles });
   const events = config.eventsRuntime ?? createEventStreams(config);
+  const rateLimit = createClientRateLimiter(config.clientRateLimit ?? DEFAULT_CLIENT_RATE_LIMIT);
+  const responses = new WeakMap();
+  const retryAfterOf = new WeakMap();
+  const charged = new WeakSet();
   const authorize = async (request, withContext = false) => {
     const identity = await authorizer(request, withContext);
     tenantOf.set(request, identity.tenantId);
+    // The gateway's auth subrequest is part of the public request it gates;
+    // charge each public request once, not every reauthorization it performs.
+    const path = request.url?.split("?", 1)[0];
+    if (path !== "/internal/auth" && !charged.has(request)) {
+      charged.add(request);
+      const limited = rateLimit.take(identity.clientId);
+      if (!limited.allowed) {
+        retryAfterOf.set(request, limited.retryAfter);
+        responses.get(request)?.setHeader("Retry-After", String(limited.retryAfter));
+        throw new HttpError(429, "rate_limited");
+      }
+    }
     return identity;
   };
   const route = async (request, response) => {
@@ -393,9 +410,18 @@ export function createApi(config) {
     throw new HttpError(404, "not_found");
   };
   return async (request, response) => {
+    responses.set(request, response);
     try { return await route(request, response); }
     catch (error) {
-      if (!(error instanceof HttpError) || !accessDenialCodes.has(error.message) || response.headersSent) throw error;
+      if (response.headersSent) throw error;
+      if (error instanceof HttpError && error.status === 429 && error.message === "rate_limited") {
+        const requestId = requestIdFor(request);
+        response.setHeader("X-Request-Id", requestId);
+        const retryAfter = retryAfterOf.get(request);
+        if (retryAfter) response.setHeader("Retry-After", String(retryAfter));
+        return json(response, 429, { error: "rate_limited", requestId }, request.method);
+      }
+      if (!(error instanceof HttpError) || !accessDenialCodes.has(error.message)) throw error;
       const requestId = requestIdFor(request);
       response.setHeader("X-Request-Id", requestId);
       return json(response, 403, { error: error.message, requestId }, request.method);

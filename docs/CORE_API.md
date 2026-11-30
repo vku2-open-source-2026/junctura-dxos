@@ -172,7 +172,12 @@ Keycloak imports only into an empty database; edit existing realms through revie
 
 Unknown routes return `404`; invalid/denied credentials return `401/403`. Nginx limits versioned requests per source
 address to 100 requests/second with burst 50 (`429`), body reads to 10 seconds, upstream connect to 3 seconds,
-and upstream send/read to 15 seconds. Upstream URLs are fixed configuration. Auth subrequests and provider ports are unpublished.
+and upstream send/read to 15 seconds. After identity verification, Core also applies an in-process token bucket per
+OIDC `client_id`; the gateway only sees the source address, so Core owns the client dimension after introspection.
+Its defaults are 100 requests/second with burst 1000, overridable with
+`CLIENT_RATE_LIMIT_PER_SECOND` and `CLIENT_RATE_LIMIT_BURST` (positive integers; Compose passes both to Core). A client
+over the limit receives `429` with `error: "rate_limited"` and `Retry-After` seconds. The limit is per Core process and
+is not shared across replicas. Upstream URLs are fixed configuration. Auth subrequests and provider ports are unpublished.
 
 ## Delegated application access
 
@@ -1267,7 +1272,7 @@ Pointer paths into the request and, for NDJSON, one-based line numbers.
 | `idempotency_key_reused` | 422 | An unexpired key is bound to a different logical request | Retry the original request with the same key or use a fresh key for a new operation. |
 | `locked` | 423 | Another caller holds a live record lock | Display `lockedBy` and `lockedUntil`. Refresh the record after release or expiry before retrying the edit. |
 | `precondition_required` | 428 | A replacement or deletion lacks `If-Match` or a required batch `ifMatch` | Fetch the record's ETag and include it in the write. |
-| `rate_limited` | 429 | The gateway or app has reached a temporary request-rate limit | Respect `Retry-After` when present and back off. |
+| `rate_limited` | 429 | The gateway, Core per-client bucket or app has reached a temporary request-rate limit | Respect `Retry-After` when present and back off. |
 | `quota_exceeded` | 429 | The collection record or app file quota would be exceeded | Use the returned `quota` details to free space or request a higher quota. |
 
 ## Limitations

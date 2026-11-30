@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Junctura Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Publishes the Core and Console images to GHCR when a v* release tag is pushed.
+# Local installs keep building from source unless JUNCTURA_IMAGE_PREFIX/TAG are set.
+name: Publish images
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push Core
+        run: |
+          image="ghcr.io/vku2-open-source-2026/junctura-core:${GITHUB_REF_NAME}"
+          docker build --pull --tag "$image" .
+          docker push "$image"
+      - name: Build and push Console
+        run: |
+          image="ghcr.io/vku2-open-source-2026/junctura-console:${GITHUB_REF_NAME}"
+          docker build --pull --file console/Dockerfile --tag "$image" .
+          docker push "$image"

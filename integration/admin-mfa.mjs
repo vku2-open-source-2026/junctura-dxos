@@ -28,17 +28,23 @@ after(async () => {
   assert.ok(results.every(response => response.status === 204), "delete MFA fixture users");
 });
 
-async function account(label, roleName, enrolled = false) {
+async function account(label, roleName, enrolled = false, tenant) {
   const secret = enrolled ? randomBytes(20).toString("base64url") : undefined;
   const credentials = secret ? [{ type: "otp", userLabel: "Fixture authenticator",
     secretData: JSON.stringify({ value: secret }),
     credentialData: JSON.stringify({ subType: "totp", digits: 6, period: 30, algorithm: "HmacSHA1", counter: 0 }),
   }] : [];
-  const user = await createUser(label, { credentials });
+  const user = await createUser(label, { credentials, ...(tenant ? { tenant } : {}) });
+  if (tenant) {
+    const groups = await (await admin(`groups?search=${tenant}&exact=true`)).json();
+    const group = groups.find(value => value.name === tenant);
+    assert.ok(group, `fixture tenant group ${tenant}`);
+    assert.equal((await admin(`users/${user.id}/groups/${group.id}`, undefined, "PUT")).status, 204);
+  }
   const role = await admin(`${clientPath}/roles/${roleName}`);
   assert.equal(role.status, 200);
   assert.equal((await admin(`users/${user.id}/role-mappings/${clientPath}`, [await role.json()], "POST")).status, 204);
-  return { ...user, secret };
+  return { ...user, secret, tenant };
 }
 
 function totp(secret) {
@@ -96,11 +102,11 @@ function browser() {
   return { start, submit };
 }
 
-test("Console direct grant enforces administrator TOTP and preserves optional OTP for viewers", { timeout: 60_000 }, async () => {
-  const unenrolled = await account("direct-unenrolled", "console-admin");
-  const enrolled = await account("direct-enrolled", "console-admin", true);
-  const viewer = await account("viewer", "console-viewer");
-  const enrolledViewer = await account("direct-enrolled-viewer", "console-viewer", true);
+test("Console direct grant enforces production administrator TOTP and preserves optional OTP for demo viewers", { timeout: 60_000 }, async () => {
+  const unenrolled = await account("direct-unenrolled", "console-admin", false, "production");
+  const enrolled = await account("direct-enrolled", "console-admin", true, "production");
+  const viewer = await account("viewer", "console-viewer", false, "demo");
+  const enrolledViewer = await account("direct-enrolled-viewer", "console-viewer", true, "demo");
   assert.equal((await direct(unenrolled)).status, 401, "admin without an authenticator must enroll through SSO");
   for (const otp of [undefined, "invalid"]) {
     const response = await direct(enrolled, otp);
@@ -114,25 +120,28 @@ test("Console direct grant enforces administrator TOTP and preserves optional OT
 });
 
 test("Console browser sign-in requires administrator enrollment even with an existing SSO session", { timeout: 60_000 }, async () => {
-  const user = await account("browser-unenrolled", "console-admin");
-  const session = browser();
-  const login = page => session.submit(page, { username: user.username, password: user.password });
-  const local = await session.start("junctura-local", "http://127.0.0.1:9876/callback");
-  await local.finish(await login(local.page));
   const requireEnrollment = response => {
     assert.equal(response.status, 302);
     assert.equal(new URL(response.headers.get("location"), response.url).searchParams.get("execution"), "CONFIGURE_TOTP");
   };
-  requireEnrollment((await session.start()).page);
+  // Production is the required policy; demo keeps the existing administrator behavior.
+  for (const tenant of ["production", "demo"]) {
+    const user = await account(`browser-unenrolled-${tenant}`, "console-admin", false, tenant);
+    const session = browser();
+    const login = page => session.submit(page, { username: user.username, password: user.password });
+    const local = await session.start("junctura-local", "http://127.0.0.1:9876/callback");
+    await local.finish(await login(local.page));
+    requireEnrollment((await session.start()).page);
 
-  const fresh = browser();
-  const { page } = await fresh.start();
-  requireEnrollment(await fresh.submit(page, { username: user.username, password: user.password }));
+    const fresh = browser();
+    const { page } = await fresh.start();
+    requireEnrollment(await fresh.submit(page, { username: user.username, password: user.password }));
+  }
 });
 
 test("Console browser sign-in validates TOTP when required or already configured", { timeout: 60_000 }, async () => {
-  for (const [role, enrolled] of [["console-admin", true], ["console-viewer", true], ["console-viewer", false]]) {
-    const user = await account(`browser-${role}-${enrolled}`, role, enrolled);
+  for (const [role, enrolled, tenant] of [["console-admin", true, "production"], ["console-viewer", true, "demo"], ["console-viewer", false, "demo"]]) {
+    const user = await account(`browser-${role}-${enrolled}`, role, enrolled, tenant);
     const session = browser();
     const { page, finish } = await session.start();
     const signed = await session.submit(page, { username: user.username, password: user.password });

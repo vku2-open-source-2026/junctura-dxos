@@ -51,6 +51,7 @@
     "example:sdk": "node examples/sdk-foundation.mjs",
     "test:integration": "node --env-file=.env --test integration/core.mjs",
     "test:admin-mfa": "node --env-file=.env --test integration/admin-mfa.mjs",
+    "test:rate-limit": "node --env-file=.env --test integration/rate-limit.mjs",
     "test:malware-scan": "node --env-file=.env --test integration/malware-scan.mjs",
     "test:secrets": "node --env-file=.env --test integration/secrets.mjs",
     "test:app-bootstrap": "node --env-file=.env --test integration/app-bootstrap.mjs",
