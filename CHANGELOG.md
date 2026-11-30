@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Fixed: human app users holding `audit.read` for the app can query, export and verify audit events with their direct user token.
 - Fixed: a new collection schema revision requeues the unit records for search reindexing too,
   so they stay searchable for their unit (migration 081).
 - Fixed: re-registering a collection schema no longer drops the indexed-field values of

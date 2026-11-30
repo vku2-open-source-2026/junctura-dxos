@@ -82,6 +82,14 @@ function humanTaskOperation(path, method) {
   return false;
 }
 
+// A human app user reads and verifies the tenant audit trail with a direct
+// token; the audit module still requires management audit.read. An application
+// token acting for a user (identity.actor) stays on the delegated routes.
+function humanAuditOperation(path, method) {
+  if (path === "/v1/audit-events" || path === "/v1/audit-events:export") return method === "GET";
+  return path === "/v1/audit-events/verify" && method === "POST";
+}
+
 function managementAppId(path, method) {
   if (path === "/v1/applications" && method === "GET") return null;
   const match = /^\/v1\/applications\/([^/]+)(?:\/(assignments|oidc-keys)(?:\/([^/]+))?)?$/.exec(path);
@@ -143,7 +151,8 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
       userRoute: Boolean(exchange) || checkOnly || path === "/v1/identity" || path === "/v1/search" ||
         path === "/v1/capabilities/catalog" || path === "/v1/trust/access-requests" ||
         path?.startsWith("/v1/trust/access-requests/") || scopedRoute.test(path) || consentRequest ||
-        (!identity.actor && humanTaskOperation(path, request.method)) ||
+        (!identity.actor && (humanTaskOperation(path, request.method) ||
+          humanAuditOperation(path, request.method))) ||
         (Boolean(identity.actor) && (delegatedExecutionRoute.test(path) ||
           delegatedWorkflowOperation(path, request.method))),
       managerOnly: write && (path?.startsWith("/v2/data-schemas/") || path?.startsWith("/v2/data-masking/")),
