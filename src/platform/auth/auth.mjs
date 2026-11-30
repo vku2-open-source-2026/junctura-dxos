@@ -59,6 +59,8 @@ export function validateIdentity(claims, issuer, now = Date.now() / 1000) {
 const scopedRoute = /^\/v2\/(?:data(?:[/:-]|$)|objects(?:\/|$))/;
 const delegatedExecutionRoute = /^\/v1\/capability-executions(?:\/[0-9a-f-]{36})?$/;
 const delegatedWorkflowRoute = /^\/v1\/workflows\/executions(?::aggregate|\/[^/]+(?:\/history)?)?$/;
+const humanTaskRoute = /^\/v1\/workflows\/tasks\/[^/]+\/(?:claim|release)$/;
+const humanTaskCompletionRoute = /^\/v1\/workflows\/executions\/[^/]+\/complete$/;
 const consentRequestRoute = /^\/v1\/(?:resource-consent-requests(?:\/[0-9a-f-]+(?:\/cancel)?)?|me\/resource-consent-requests(?:\/[0-9a-f-]+\/(?:accept|decline))?)$/;
 const consoleRoles = ["admin", "manager", "viewer"];
 const consoleRoleTtlMs = 3000;
@@ -68,6 +70,16 @@ function delegatedWorkflowOperation(path, method) {
   if (!delegatedWorkflowRoute.test(path)) return false;
   if (path === "/v1/workflows/executions") return method === "POST" || method === "GET";
   return method === "GET";
+}
+
+// A human app user owns the workflow inbox and task actions; an application
+// token acting for a user (identity.actor) stays on the delegated workflow
+// routes and never inherits these user routes.
+function humanTaskOperation(path, method) {
+  if (path === "/v1/workflows/tasks") return method === "GET";
+  if (humanTaskRoute.test(path)) return method === "POST";
+  if (humanTaskCompletionRoute.test(path)) return method === "POST";
+  return false;
 }
 
 function managementAppId(path, method) {
@@ -131,6 +143,7 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
       userRoute: Boolean(exchange) || checkOnly || path === "/v1/identity" || path === "/v1/search" ||
         path === "/v1/capabilities/catalog" || path === "/v1/trust/access-requests" ||
         path?.startsWith("/v1/trust/access-requests/") || scopedRoute.test(path) || consentRequest ||
+        (!identity.actor && humanTaskOperation(path, request.method)) ||
         (Boolean(identity.actor) && (delegatedExecutionRoute.test(path) ||
           delegatedWorkflowOperation(path, request.method))),
       managerOnly: write && (path?.startsWith("/v2/data-schemas/") || path?.startsWith("/v2/data-masking/")),
