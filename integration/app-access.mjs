@@ -80,8 +80,9 @@ test("application management, provider login, unit isolation, audit, and OIDC ke
   await put(`units/${unitB}/groups/${groupB}`, { name: "Reviewers" });
   await put(`units/${unitA}/members/${userA.id}`, { groups: [] });
   await put(`units/${unitB}/members/${userB.id}`, { groups: [groupB] });
-  const { app: { appId }, clientSecret: secret } = await fixture.backend("browser", owner, administrator,
+  const backend = await fixture.backend("browser", owner, administrator,
     tenant, true, undefined, redirectUri);
+  const { app: { appId }, clientSecret: secret } = backend;
   await fixture.backend("second", owner, administrator);
   const path = `/v1/applications/${appId}`;
   const call = (route, { token = administrator.token, method = "GET", body, headers } = {}) => contractFetch(base + route, {
@@ -187,6 +188,26 @@ test("application management, provider login, unit isolation, audit, and OIDC ke
   const recordA = await json(await insert(tokenA, "A"), 201);
   const recordB = await json(await insert(tokenB, "B"), 201);
   assert.notEqual(recordA.id, recordB.id);
+
+  // The enrolled backend of the partitioned app keeps the app-global scope
+  // without a unit: schemas and NULL-unit records work, unit rows stay invisible.
+  const backendToken = await backend.issueToken();
+  const globalCollection = `app_global_${randomBytes(5).toString("hex")}`;
+  const globalSchema = await json(await call(`/v2/data-schemas/${globalCollection}`, { token: backendToken,
+    method: "PUT", body: definition }), 200);
+  assert.equal(globalSchema.collection, globalCollection);
+  const globalCreated = await json(await call(`/v2/data/${globalCollection}`, { token: backendToken,
+    method: "POST", body: { data: { label: "global" } }, headers: { "Idempotency-Key": randomUUID() } }), 201);
+  assert.deepEqual((await json(await call(`/v2/data/${globalCollection}`, { token: backendToken }), 200))
+    .items.map(item => item.id), [globalCreated.id]);
+  assert.equal((await call(`/v2/data/${collection}/${recordB.id}`, { token: backendToken })).status, 404);
+  const globalDenied = await call(`/v2/data/${globalCollection}/${globalCreated.id}`, { token: tokenA });
+  assert.equal(globalDenied.status, 403);
+  assert.equal((await globalDenied.json()).error, "unit_mismatch");
+  const workflowDenied = await call("/v1/workflows/executions?limit=1", { token: backendToken });
+  assert.equal(workflowDenied.status, 403);
+  assert.equal((await workflowDenied.json()).error, "unit_mismatch");
+
   const auditReasons = [];
   const fixtureSubjects = [userA.id, userB.id];
   const accessDenials = async () => (await json(await call("/v1/audit-events?limit=100"), 200)).items
