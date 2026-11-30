@@ -58,7 +58,7 @@ export function validateIdentity(claims, issuer, now = Date.now() / 1000) {
 
 const scopedRoute = /^\/v2\/(?:data(?:[/:-]|$)|objects(?:\/|$))/;
 const delegatedExecutionRoute = /^\/v1\/capability-executions(?:\/[0-9a-f-]{36})?$/;
-const delegatedWorkflowRoute = /^\/v1\/workflows\/executions(?:\/[^/]+(?:\/history)?)?$/;
+const delegatedWorkflowRoute = /^\/v1\/workflows\/executions(?::aggregate|\/[^/]+(?:\/history)?)?$/;
 const consentRequestRoute = /^\/v1\/(?:resource-consent-requests(?:\/[0-9a-f-]+(?:\/cancel)?)?|me\/resource-consent-requests(?:\/[0-9a-f-]+\/(?:accept|decline))?)$/;
 const consoleRoles = ["admin", "manager", "viewer"];
 const consoleRoleTtlMs = 3000;

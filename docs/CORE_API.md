@@ -499,6 +499,7 @@ reconcile an ambiguous outcome before retrying. No upstream call is blindly retr
 | `/v1/workflows/definitions` | GET | Up to 100 latest tenant definitions with ID, key, version and name. |
 | `/v1/workflows/definitions` | POST | Publish one business BPMN definition with `{"xml": definition}` and a UUID `Idempotency-Key`. Only the verified direct tenant administrator may publish: the boundary is the verified `console-admin` role of the `junctura-console` client plus `core-writer`, with no delegated actor — ordinary application writers, enrolled backends and non-administrator console sessions answer `403 operator_required`, delegated app-actor calls `403 delegation_not_allowed`, tokens without `core-writer` `403 write_forbidden`. The tenant comes from the verified identity and cannot be supplied in the request. The production BPMN safety policy applies before any engine request, including `flowable:candidateGroups` on every user task and the reserved `junctura_*` process ids. Retry contract: reuse the same UUID with byte-identical XML to retry — an identical retry answers `200` with the deployed key and version, also after a lost engine reply (reconciled against the tenant ledger and the deployed engine resource); the same UUID with different content answers `409 idempotency_conflict` and must not be retried under that key; `409 deployment_pending_reconciliation` means another request reserved the key — retry the same UUID after reconciliation, and only a publication that never committed may be retried under a fresh UUID; independent publications always use their own fresh UUID. Publishing the same process id with changed content under a new key deploys a new version. |
 | `/v1/workflows/executions` | POST | Start by exact `definitionId` with optional `input`, `unit`, `taskUnits`, `dueAt` and `taskDueAt`. Requires a UUID `Idempotency-Key`. A delegated application-user token uses only the opt-in delegated path below and cannot start the technical checkpoint. |
+| `/v1/workflows/executions:aggregate` | GET | Participant-scoped or management counts grouped by `status`, `definitionKey`, `senderUnit`, `receiverUnit` and/or `startDay`, with `from`/`to`/`status`/`definitionKey` filters. Returns `{rows,total,source,generatedAt}`. |
 | `/v1/workflows/executions/{executionId}` | GET | `{id,definitionId,status,input,dueAt}`. Status is `running`, `completed` or `cancelled`. If deadline storage is unavailable, `dueAt` is null. Delegated reads additionally require persisted execution participation. |
 | `/v1/workflows/tasks` | GET | `{items,nextCursor}` for waiting tasks in the caller's candidate groups. |
 | `/v1/workflows/tasks/{taskId}/claim` | POST | Optional `{ttlSeconds}`. Returns `{taskId,claimedBy,claimedUntil}`. |
@@ -513,8 +514,9 @@ variables, which are visible within the tenant. Start JSON is limited to 64 KiB 
 
 ### Delegated application-user workflows
 
-An application may use a delegated user token for exactly four operations:
+An application may use a delegated user token for exactly five operations:
 `POST /v1/workflows/executions`, `GET /v1/workflows/executions`,
+`GET /v1/workflows/executions:aggregate`,
 `GET /v1/workflows/executions/{executionId}` and
 `GET /v1/workflows/executions/{executionId}/history`. The same routes for direct
 callers, definition listing and publication, the tenant-wide management
@@ -615,6 +617,24 @@ and stays empty when the caller does not participate. The direct management
 list keeps its closed `limit`/`status` query set and `audit.read` authorization.
 Delegated confirmed starts and their replays carry the same `caseId` in the
 receipt, and a delegated execution detail reports it next to `dueAt`.
+
+`GET /v1/workflows/executions:aggregate` is the action-suffixed counterpart of
+the delegated case list. It repeats `groupBy` for any of `status`,
+`definitionKey`, `senderUnit`, `receiverUnit` and `startDay`, and accepts
+`from` (inclusive), `to` (exclusive), `status` and `definitionKey`. PostgreSQL
+applies the same live application, selected-unit and Directory participation
+checks as the list before any engine read or count; a delegated caller outside
+every participating group receives an empty result, and another application or
+tenant contributes zero. A direct management principal with `audit.read` gets
+the tenant scope instead. Rows carry the requested group fields and `count`;
+`total` is the matched execution count. Engine history remains authoritative for
+`status` and `startDay` (the UTC day of `startedAt`), and executions without
+readable history are omitted, so the total matches the corresponding case list
+under unchanged access. At most 1,000 groups and 10,000 delegated rows are
+returned; narrower filters are required beyond that bound. `source` records the
+resolved scope, tenant, application, grouping, normalized UTC bounds, status and
+definition filter for a repeat query, and `generatedAt` is the response time.
+The query set is closed and the response is `no-store`.
 
 ### Deadlines, task routing and claims
 

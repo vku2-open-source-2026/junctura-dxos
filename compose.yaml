@@ -148,6 +148,7 @@ services:
       - ./infra/postgres/075-audit-request-correlation.sql:/migrations/075-audit-request-correlation.sql:ro
       - ./infra/postgres/076-delegated-workflows.sql:/migrations/076-delegated-workflows.sql:ro
       - ./infra/postgres/077-delegated-case-list.sql:/migrations/077-delegated-case-list.sql:ro
+      - ./infra/postgres/078-delegated-execution-aggregate.sql:/migrations/078-delegated-execution-aggregate.sql:ro
     depends_on:
       database:
         condition: service_healthy
