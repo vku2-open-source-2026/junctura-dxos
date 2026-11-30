@@ -237,6 +237,18 @@ test("application management, provider login, unit isolation, audit, and OIDC ke
   await json(await call(`/v2/data-schemas/${indexedCollection}`, { token: backendToken, method: "PUT", body: indexedDefinition }), 200);
   assert.deepEqual((await json(await call(whereA, { token: tokenA }), 200)).items.map(item => item.id), [indexedA.id]);
 
+  // The human app user reads the tenant audit trail with a direct token once
+  // the principal holds audit.read for this app; the audit module still owns
+  // the permission, so a user without it is denied by the module.
+  await sql(`INSERT INTO app_private.principals(tenant_id,issuer,subject,management_client,permissions)
+    VALUES(${q(tenant)},${q(`${base}/identity/realms/junctura`)},${q(userA.id)},${q(clientId)},ARRAY['audit.read']::text[])
+    ON CONFLICT (tenant_id,issuer,subject,management_client) DO UPDATE SET permissions=EXCLUDED.permissions,enabled=true;`);
+  const auditPage = await json(await call("/v1/audit-events?limit=5", { token: tokenA }), 200);
+  assert.ok(auditPage.items.length > 0);
+  const auditDenied = await call("/v1/audit-events?limit=5", { token: tokenB });
+  assert.equal(auditDenied.status, 403);
+  assert.equal((await auditDenied.json()).error, "audit_permission_required");
+
   assert.equal((await revoke(subject.assignmentId)).status, 204);
   await denial(await insert(tokenB, "B2"), "capability_not_granted");
   assert.equal((await revoke(a.assignmentId)).status, 204);

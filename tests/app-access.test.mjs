@@ -10,6 +10,7 @@ import { handleApplications } from "../src/modules/applications/applications.mjs
 import { accessFlows, consoleAccessRoles, createApplicationProvider } from "../src/modules/applications/keycloak.mjs";
 import { handleApplicationManagement, parseAppList, validateAppMetadata, validateAssignment } from "../src/modules/applications/management.mjs";
 import { createAuthorizer } from "../src/platform/auth/auth.mjs";
+import { delegationTokens } from "../src/platform/auth/delegation.mjs";
 import { DIRECTORY_SYNC_ROLES } from "../scripts/provision-directory.mjs";
 
 const appId = "11111111-1111-4111-8111-111111111111";
@@ -291,6 +292,64 @@ test("direct app users reach only the human workflow task operations", async () 
   });
   await assert.rejects(viewer({ method: "POST", url: "/v1/workflows/tasks/task-1/claim",
     headers: { authorization: "Bearer a.b.c" } }, true), { status: 403, message: "capability_not_granted" });
+});
+
+test("direct app users read audit events while delegated actors keep delegated routes only", async () => {
+  const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
+    sub: "subject", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
+    groups: ["/tenant-a/unit-a/reviewers"], junctura_unit: "unit-a",
+    realm_access: { roles: ["core-reader", "core-writer"] }, client_id: "app-x",
+    resource_access: { "app-x": { roles: [`junctura-assignment-${assignmentId}`] } } };
+  const payloads = [];
+  const authorize = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) return jsonResponse(claims);
+    assert.ok(path.endsWith("/rpc/app_access_check"));
+    payloads.push(JSON.parse(options.body).payload);
+    return jsonResponse({ status: 200, value: { appId, unit: "unit-a", roles: ["editor"], human: true } });
+  });
+  for (const [method, url, userRoute, write] of [
+    ["GET", "/v1/audit-events", true, false],
+    ["GET", "/v1/audit-events?limit=5", true, false],
+    ["GET", "/v1/audit-events:export", true, false],
+    ["GET", "/v1/audit-events:export?limit=5", true, false],
+    ["POST", "/v1/audit-events/verify", true, false],
+    ["GET", "/v1/audit-events/verify", false, false],
+    ["POST", "/v1/audit-events", false, true],
+    ["PUT", "/v1/audit-events", false, true],
+    ["GET", "/v1/audit-events/export", false, false],
+    ["GET", "/v1/audit-events/123", false, false],
+    ["GET", "/v1/applications", false, false],
+  ]) {
+    await authorize({ method, url, headers: { authorization: "Bearer a.b.c" } }, true);
+    assert.equal(payloads.at(-1).userRoute, userRoute, `${method} ${url}`);
+    assert.equal(payloads.at(-1).write, write, `${method} ${url}`);
+  }
+
+  const delegatedToken = delegationTokens(config).issue({ sub: "subject", tenant_id: "tenant-a",
+    act: { sub: "service-account", client_id: "app-x" },
+    exp: Math.floor(Date.now() / 1000) + 120, iat: Math.floor(Date.now() / 1000),
+    unit: "unit-a", groups: ["/unit-a/reviewers"], writer: true, actor_unit: "unit-a",
+    app_roles: [], proof: "proof" });
+  const delegatedPayloads = [];
+  const delegated = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) {
+      assert.equal(options.body.get("token"), "proof");
+      return jsonResponse({ active: true, iss: issuer, aud: "junctura-core", sub: "subject",
+        client_id: "junctura-core", exp: Math.floor(Date.now() / 1000) + 60 });
+    }
+    assert.ok(path.endsWith("/rpc/delegation_access_check"));
+    delegatedPayloads.push(JSON.parse(options.body).payload);
+    return jsonResponse({ status: 200, value: { appId, unit: "unit-a", roles: ["editor"], human: true } });
+  });
+  for (const [method, url] of [
+    ["GET", "/v1/audit-events"],
+    ["GET", "/v1/audit-events?limit=5"],
+    ["GET", "/v1/audit-events:export"],
+    ["POST", "/v1/audit-events/verify"],
+  ]) {
+    await delegated({ method, url, headers: { authorization: `Bearer ${delegatedToken}` } }, true);
+    assert.equal(delegatedPayloads.at(-1).userRoute, false, `${method} ${url}`);
+  }
 });
 
 test("an unbound backend carries no unit after the access check", async () => {
