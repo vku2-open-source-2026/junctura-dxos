@@ -155,7 +155,14 @@ export function buildDisablePrincipalStatement({ issuer, subject }) {
     WHERE tenant_id=${q(JUDGE_ACCOUNT.tenant)} AND issuer=${q(issuer)} AND subject=${q(subject)};`;
 }
 
-export function buildUserUpdate(user, account) {
+// Only production administrators must enroll an authenticator. The demo
+// environment keeps its current Console sign-in behavior.
+export function requiresAdminMfa(tenant, account) {
+  return tenant === "production" && account.readOnly !== true;
+}
+
+export function buildUserUpdate(user, account, { requireMfa = false } = {}) {
+  const requiredActions = Array.isArray(user.requiredActions) ? user.requiredActions : [];
   return {
     ...user,
     enabled: account.enabled !== false,
@@ -164,6 +171,8 @@ export function buildUserUpdate(user, account) {
       tenant_id: [account.tenant],
       ...(account.username === JUDGE_ACCOUNT.username ? { access_expires_at: [account.accessExpiresAt] } : {}),
     },
+    ...(requireMfa && !requiredActions.includes("CONFIGURE_TOTP")
+      ? { requiredActions: [...requiredActions, "CONFIGURE_TOTP"] } : {}),
   };
 }
 
@@ -249,11 +258,12 @@ export async function provisionTenant({ admin, idFrom, group, roles, sql }, { te
   const reset = [];
   for (const account of accounts) {
     if (account.tenant !== tenant) throw new Error("Account does not belong to the selected environment tenant");
+    const mfaRequired = requiresAdminMfa(tenant, account);
     let id = (await findUser(admin, account.username))?.id;
     if (!id) {
       const response = await expectStatus(await admin("users", {
         username: account.username,
-        ...buildUserUpdate({}, account),
+        ...buildUserUpdate({}, account, { requireMfa: mfaRequired }),
         email: `${account.username}@junctura.invalid`,
         emailVerified: true,
         firstName: account.firstName,
@@ -264,7 +274,15 @@ export async function provisionTenant({ admin, idFrom, group, roles, sql }, { te
       created.push(account.username);
     } else {
       const user = await (await expectStatus(await admin(`users/${id}`), [200], `Read ${account.username}`)).json();
-      await expectStatus(await admin(`users/${id}`, buildUserUpdate(user, account), "PUT"), [204], `Update ${account.username}`);
+      let requireMfa = mfaRequired;
+      if (requireMfa) {
+        const credentials = await (await expectStatus(await admin(`users/${id}/credentials`),
+          [200], `Read ${account.username} credentials`)).json();
+        if (!Array.isArray(credentials)) throw new Error(`Read ${account.username} credentials failed`);
+        requireMfa = !credentials.some(credential => credential?.type === "otp");
+      }
+      await expectStatus(await admin(`users/${id}`, buildUserUpdate(user, account, { requireMfa }), "PUT"),
+        [204], `Update ${account.username}`);
       if (!existing.has(account.username) || resetPasswords) {
         await expectStatus(await admin(`users/${id}/reset-password`, {
           type: "password", value: account.password, temporary: false,

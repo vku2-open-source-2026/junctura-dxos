@@ -291,8 +291,8 @@ services:
       start_period: 90s
     networks: [workflow]
   workflow-init:
-    image: junctura-core:local
-    pull_policy: never
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-core:${JUNCTURA_IMAGE_TAG:-local}"
+    pull_policy: "${JUNCTURA_PULL_POLICY:-never}"
     command: [node, scripts/init-workflows.mjs]
     environment:
       WORKFLOW_URL: http://workflow:8080/flowable-rest/service
@@ -307,7 +307,8 @@ services:
     networks: [workflow]
   core:
     build: .
-    image: junctura-core:local
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-core:${JUNCTURA_IMAGE_TAG:-local}"
+    pull_policy: "${JUNCTURA_PULL_POLICY:-build}"
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0
@@ -316,6 +317,8 @@ services:
       IDENTITY_URL: http://identity:8080/identity/realms/junctura
       CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET:?Run npm run setup first}
       WORKFLOW_REMINDER_LEAD_SECONDS: ${WORKFLOW_REMINDER_LEAD_SECONDS:-3600}
+      CLIENT_RATE_LIMIT_PER_SECOND: ${CLIENT_RATE_LIMIT_PER_SECOND:-100}
+      CLIENT_RATE_LIMIT_BURST: ${CLIENT_RATE_LIMIT_BURST:-1000}
       STRICT_RECORD_WRITES: ${STRICT_RECORD_WRITES:-false}
       DATA_URL: http://data:3000
       DATA_JWT_SECRET: ${DATA_JWT_SECRET:?Run npm run setup first}
@@ -383,10 +386,11 @@ services:
     networks: [edge, identity]
   console:
     profiles: ["console"]
-    image: junctura-console:local
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-console:${JUNCTURA_IMAGE_TAG:-local}"
     build:
       context: .
       dockerfile: console/Dockerfile
+    pull_policy: "${JUNCTURA_PULL_POLICY:-build}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:${CONSOLE_PORT:-3000}:3000"

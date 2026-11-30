@@ -375,6 +375,8 @@ Provisioning creates two environment tenants:
   Provisioning restores the Console's `basic` and `roles` scopes on existing realms so Core receives
   the login subject and roles during token introspection.
 - `production`: `admin1`–`admin3` and the read-only judge `giamkhao`; never published.
+  Administrators without an OTP credential receive the `CONFIGURE_TOTP` required action so
+  they enroll before entering the Console.
 
 `tenant-a`/`tenant-b` remain test/CI fixtures and are not environment tenants. Provisioning
 also disables the legacy read-only account and removes moved accounts from the other tenant
