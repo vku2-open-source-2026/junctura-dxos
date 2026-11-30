@@ -291,8 +291,8 @@ services:
       start_period: 90s
     networks: [workflow]
   workflow-init:
-    image: "${JUNCTURA_IMAGE_TAG:+ghcr.io/vku2-open-source-2026/junctura-core:${JUNCTURA_IMAGE_TAG}}${JUNCTURA_IMAGE_TAG:-junctura-core:local}"
-    pull_policy: "${JUNCTURA_IMAGE_TAG:+always}${JUNCTURA_IMAGE_TAG:-never}"
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-core:${JUNCTURA_IMAGE_TAG:-local}"
+    pull_policy: "${JUNCTURA_PULL_POLICY:-never}"
     command: [node, scripts/init-workflows.mjs]
     environment:
       WORKFLOW_URL: http://workflow:8080/flowable-rest/service
@@ -307,8 +307,8 @@ services:
     networks: [workflow]
   core:
     build: .
-    image: "${JUNCTURA_IMAGE_TAG:+ghcr.io/vku2-open-source-2026/junctura-core:${JUNCTURA_IMAGE_TAG}}${JUNCTURA_IMAGE_TAG:-junctura-core:local}"
-    pull_policy: "${JUNCTURA_IMAGE_TAG:+always}${JUNCTURA_IMAGE_TAG:-build}"
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-core:${JUNCTURA_IMAGE_TAG:-local}"
+    pull_policy: "${JUNCTURA_PULL_POLICY:-build}"
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0
@@ -386,11 +386,11 @@ services:
     networks: [edge, identity]
   console:
     profiles: ["console"]
-    image: "${JUNCTURA_IMAGE_TAG:+ghcr.io/vku2-open-source-2026/junctura-console:${JUNCTURA_IMAGE_TAG}}${JUNCTURA_IMAGE_TAG:-junctura-console:local}"
+    image: "${JUNCTURA_IMAGE_PREFIX:-junctura}-console:${JUNCTURA_IMAGE_TAG:-local}"
     build:
       context: .
       dockerfile: console/Dockerfile
-    pull_policy: "${JUNCTURA_IMAGE_TAG:+always}${JUNCTURA_IMAGE_TAG:-build}"
+    pull_policy: "${JUNCTURA_PULL_POLICY:-build}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:${CONSOLE_PORT:-3000}:3000"

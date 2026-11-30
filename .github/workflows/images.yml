@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Junctura Contributors
 # SPDX-License-Identifier: Apache-2.0
 # Publishes the Core and Console images to GHCR when a v* release tag is pushed.
-# Local installs keep building from source unless JUNCTURA_IMAGE_TAG is set.
+# Local installs keep building from source unless JUNCTURA_IMAGE_PREFIX/TAG are set.
 name: Publish images
 
 on:

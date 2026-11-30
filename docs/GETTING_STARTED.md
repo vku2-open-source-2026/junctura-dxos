@@ -36,12 +36,15 @@ Release tags publish `ghcr.io/vku2-open-source-2026/junctura-core` and
 locally:
 
 ```sh
+export JUNCTURA_IMAGE_PREFIX=ghcr.io/vku2-open-source-2026/junctura
 export JUNCTURA_IMAGE_TAG=v0.3.0
+export JUNCTURA_PULL_POLICY=missing
 docker compose --profile console pull
 docker compose --profile console up --detach --wait
 ```
 
-The same `JUNCTURA_IMAGE_TAG` selects both published images. When it is unset,
+`JUNCTURA_IMAGE_PREFIX` and `JUNCTURA_IMAGE_TAG` select both published images, and
+`JUNCTURA_PULL_POLICY=missing` stops Compose from building them. When they are unset,
 Compose builds `junctura-core:local` and `junctura-console:local` from this
 checkout exactly as before. Do not use `npm run local:up` for a tagged install
 because that command requests a local build. The remaining third-party services
