@@ -249,6 +249,23 @@ test("authorizer carries selected units and current role decisions, including de
   await assert.rejects(authorize(req, true), { status: 403, message: "not_assigned_to_app" });
 });
 
+test("an unbound backend carries no unit after the access check", async () => {
+  const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
+    sub: "service-account", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
+    realm_access: { roles: ["core-reader", "core-writer"] }, client_id: "app-x" };
+  let assertion;
+  const authorize = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) return jsonResponse(claims);
+    assertion = JSON.parse(Buffer.from(options.headers.Authorization.split(".")[1], "base64url"));
+    return jsonResponse({ status: 200, value: { appId, unit: null, roles: [], human: false } });
+  });
+  const identity = await authorize({ method: "GET", url: "/v1/identity", headers: { authorization: "Bearer a.b.c" } }, true);
+  assert.equal(assertion.app_unit, undefined);
+  assert.equal(identity.resourceUnit, undefined);
+  assert.deepEqual(identity.units, []);
+  assert.deepEqual(identity.groups, []);
+});
+
 test("rotation reuses the staged secret until both Keycloak and the bundle have been updated", async t => {
   let staged, applied, bundle, failUpdate = true, failPublish = true, committed = false;
   const phases = [];

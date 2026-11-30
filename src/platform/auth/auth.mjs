@@ -144,15 +144,16 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
   if (access.status !== 200) throw new HttpError(503, "app_access_unavailable");
   if (consoleRole) identity.consoleRole = consoleRole;
   if (access.value) {
-    identity.resourceUnit = access.value.unit;
+    const unit = access.value.unit ?? undefined;
+    identity.resourceUnit = unit;
     if (access.value.human) {
       identity.humanAppId = access.value.appId;
       identity.appRoles = identity.delegatedWriter === false ? ["viewer"] : access.value.roles;
       identity.roles = identity.appRoles.some(role => role === "editor" || role === "manager")
         ? ["core-reader", "core-writer"] : ["core-reader"];
     }
-    identity.units = [access.value.unit];
-    identity.groups = identity.groups.filter(group => group.startsWith(`/${access.value.unit}/`));
+    identity.units = unit ? [unit] : [];
+    identity.groups = unit ? identity.groups.filter(group => group.startsWith(`/${unit}/`)) : [];
   }
 }
 

@@ -8,6 +8,9 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Let an enrolled backend of a partitioned application keep the app-global scope without a
+  unit — schemas, masking and NULL-unit records/objects — while unit rows stay isolated
+  (migration 079).
 - Require production administrators to enroll TOTP before Console access, add a per-client
   Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
 - Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
