@@ -6,6 +6,10 @@
 All notable changes to Junctura are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

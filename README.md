@@ -265,6 +265,7 @@ Phiên bản chính xác và giấy phép của từng thành phần: [THIRD-PAR
 | [Kiến trúc](docs/ARCHITECTURE.md) | Ba tầng, dịch vụ, ranh giới tin cậy, quyết định chính |
 | [Mô hình ba tầng](docs/TIER_MODEL.md) | Vai trò từng tầng, repo theo tầng, luật gọi, lưu trữ, ba mức demo |
 | [Core API](docs/CORE_API.md) · [OpenAPI](docs/contracts/foundation-api.openapi.json) | Route, quyền, payload, quy tắc retry, quy trình do ứng dụng cung cấp |
+| [Nâng cấp 0.2.0 → 0.3.0](docs/UPGRADE-0.3.md) | Thay đổi phá vỡ, ví dụ request và checklist smoke test cho ứng dụng Tầng 3 |
 | [Chia sẻ năng lực](docs/CAPABILITIES.md) | Đăng ký ứng dụng, registry, cấp quyền, gọi và ghép năng lực |
 | [Bảo mật](docs/SECURITY.md) | Ranh giới tin cậy, phân quyền tài nguyên, kiểm toán, kết quả quét |
 | [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) | Khởi động, bí mật, quét mã độc, sao lưu, server demo, đóng gói |
