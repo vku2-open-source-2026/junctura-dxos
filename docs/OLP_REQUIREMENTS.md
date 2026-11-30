@@ -20,6 +20,14 @@ Competition requirements, current Junctura coverage and submission checklist.
 | Ít nhất một ứng dụng Tầng 2 trong H-P-D-I | [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) (repo riêng): không gian làm việc dùng chung, trung lập ngành, có giao diện người dùng cuối, thư viện `@junctura/ui`; giao diện end-to-end đang dựng. Các gói ngành và ứng dụng ở repo riêng |
 | Tầng trên đổi nghiệp vụ không ảnh hưởng tầng nền | Lõi trung lập miền: quy trình nghiệp vụ do ứng dụng cấp khi triển khai, Console không ghi cứng tên nghiệp vụ, `npm run check:neutral` chặn từ vựng nghiệp vụ trong CI |
 
+## Bản ứng viên 0.3.0 (30/11/2026)
+
+- Commit gốc: `2167687`; gói nguồn dựng từ cây ứng viên trên nền commit này.
+- Gói `junctura-0.3.0.tar.gz`, SHA-256 `88375fbd6e5d48dbf626b0c5ab29b1da13d9e538ef3e5c3ca7c401f4de7c1a89`; dựng bằng `release:package` và qua `release:verify` với 611 tệp nguồn được phép.
+- Máy: 2 vCPU, 15.6 GiB RAM, Node.js 24.22.2 và Docker Compose; cài trong thư mục tạm mới với tên Compose riêng.
+- Thời gian: `setup` 0,5 giây; `doctor` 1,4 giây; `local:up` 313 giây; `healthcheck` 1 giây; 10 ca smoke tích hợp 81 giây; hạ stack 14 giây.
+- Kết quả: healthcheck qua, cả 10 ca smoke qua, README của gói không cần sửa bước nào; stack đã hạ và không sửa nội dung `/home/nguyen/junctura-dxos`.
+
 ## Official references
 
 - [Problem statement](https://vfossa.vn/tin-tuc/de-thi-phan-mem-nguon-mo-olp-2026-798.html): minimum capabilities (§3), technical principles (§4), submission/demo (§§5–6).
