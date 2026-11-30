@@ -10,7 +10,7 @@
 **Nền tảng lõi nguồn mở để các ứng dụng chia sẻ dữ liệu và năng lực với nhau — có cấp quyền, thu hồi và kiểm chứng.**
 
 [![Foundation checks](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml/badge.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.2.0-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
+[![Release](https://img.shields.io/badge/release-v0.3.0-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
@@ -159,7 +159,7 @@ npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 
 `local:demo` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `demo:seed` và `demo:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
-Hoặc dùng bản phát hành: tải `junctura-0.2.0.tar.gz` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases), kiểm tra bằng `sha256sum -c junctura-0.2.0.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.2.0.tar.gz`), vào thư mục `junctura-0.2.0` rồi chạy ba lệnh trên từ `npm run setup`.
+Hoặc dùng bản phát hành: tải `junctura-0.3.0.tar.gz` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases), kiểm tra bằng `sha256sum -c junctura-0.3.0.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.3.0.tar.gz`), vào thư mục `junctura-0.3.0` rồi chạy ba lệnh trên từ `npm run setup`.
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
@@ -298,11 +298,11 @@ npm run test:integration           # kiểm thử tích hợp
 
 ### Diễn tập cài từ gói nguồn
 
-Gói nguồn `0.3.0-rc.1` từ commit `400437b` được giải nén và cài trên máy Linux
-có 2 vCPU, 15.6 GiB RAM, Node.js 24 và Docker Compose. `setup` hoàn tất
-trong dưới một giây, `doctor` mất 2 giây và `local:up` mất 391 giây đến khi
-Foundation và Console sẵn sàng. `healthcheck` mất 2 giây. Cả 10 ca smoke tích
-hợp qua trong 158 giây. Hạ stack mất 18 giây.
+Gói nguồn `0.3.0` (cây ứng viên trên nền commit `2167687`) được giải nén và cài
+trên máy Linux có 2 vCPU, 15.6 GiB RAM, Node.js 24 và Docker Compose. `setup` mất
+0.5 giây, `doctor` mất 1.4 giây và `local:up` mất 313 giây đến khi Foundation
+và Console sẵn sàng. `healthcheck` mất 1 giây. Cả 10 ca smoke tích hợp qua
+trong 81 giây. Hạ stack mất 14 giây.
 
 Quy trình tái hiện và định dạng báo cáo nằm trong [hướng dẫn phát hành](docs/RELEASE.md#fresh-isolated-installation).
 

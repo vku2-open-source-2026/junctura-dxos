@@ -6,264 +6,61 @@
 All notable changes to Junctura are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- Participant-scoped `GET /v1/workflows/executions:aggregate` counts by status, definition,
+  sender/receiver unit and start day with a reproducible `source` (migration 078).
+- Delegated workflow cases: cross-unit execution with participant-checked detail and history
+  (#114), participant-scoped listing, case lookup and durable relative deadlines (#116), and
+  tenant-scoped BPMN publishing by a verified administrator (#112).
+- Application backup state coverage: unsupported app-owned state is refused before backup or
+  restore, including running workflows, and app audit payloads are archived as evidence.
+- Capability catalog and access requests with audited withdrawal, decline and acceptance (#49);
+  filtered application management, unit/group/person assignments and OIDC client secret rotation
+  through OpenBao (#72).
+- Object metadata, record links, per-app file quotas and tenant search over declared fields and
+  clean files (#67); application audit events, the live event stream and subject data-access
+  reports.
+- Indexed record queries, export snapshots with NDJSON import, record archives and app-group
+  shares (migrations 031, 034, 035).
+- Verified identity, directory management and subject consents (migrations 036–038), a
+  tenant-wide read-only trust graph for auditors and read-only viewer access to every Console
+  page.
+- Audit request correlation in sealed audit entries (#97) and expanded Foundation and Capability
+  API contracts.
+
+### Changed
+
+- Tenant administrators publish business BPMN for their tenant; Core no longer ships or deploys
+  business workflows by default (issue #35), and migrations 039–041 add workflow policies,
+  execution state and cancellation recovery.
+- Workflow tasks bind to directory units and candidate groups, with execution and per-step
+  deadlines, parallel tasks, expiring claims, a completion outbox and a bounded structured
+  `output`.
+- Environments `demo` and `production` with generated, time-limited judge access and simulation
+  seeded through the real API (#48); the Console dependency audit blocks only on advisories in
+  the shipped bundle.
+- Documentation consolidated into current documents (#40), the three-tier model documented
+  (#61), `PUBLIC_URL` migration guidance added (#55) and Layer 1 wording checked as
+  domain-neutral (#38).
+- The Keycloak sign-in page gains a one-click VI/EN language switch (#33), and release tooling
+  gains a read-only tenant preflight, a source rehearsal and a Python 3 fallback (#50).
+
+### Fixed
+
+- App-scoped `/v2/objects` uploads accept plain octet-stream clients without `Idempotency-Key`
+  again, while a supplied key keeps its replay receipt.
+- Identity review hardening: migration ledger roles, tenant-root membership paths, random
+  directory sync secrets, PostgreSQL directory coordination, Keycloak listing and read-back, and
+  verified-subject consent handling (migrations 036–038).
+- Workflow display metadata comes from deployed BPMN metadata, and an unreadable definition
+  leaves only its own metadata empty.
+
 ## 0.3.0-rc.1
 
 - Prepare a repeatable source installation rehearsal with checksum verification and recorded setup timings.
-
-## Unreleased
-
-- Add participant-scoped `GET /v1/workflows/executions:aggregate` counts by status, definition, sender/receiver unit and start day with reproducible `source`, migration 078 and contract/docs coverage.
-- **Application backup state coverage:** classify app-owned state and refuse unsupported kinds with `app_backup_unsupported_state` and counts before backup or restore, including running workflows, and archive app audit payloads as evidence.
-- Delegated callers can list participant-scoped workflow cases, look up a case ID and set a durable relative deadline (#116).
-
-- **Delegated cross-unit workflow executions (issue #114):** migration 076 adds an opt-in
-  operator policy per exact tenant, application client, deployed business definition version and
-  verified sender unit. It introduced delegated access to `POST /v1/workflows/executions`,
-  `GET /v1/workflows/executions/{executionId}` and
-  `GET /v1/workflows/executions/{executionId}/history`; definition publication, listing, summary,
-  tasks, claims, completion and cancellation keep their existing authorization. Starts require the
-  current app assignment, writer state and sender-group membership resolved from Core's verified
-  authorization, all routed units and candidate groups to be operator-allowed confirmed Directory
-  rows, and reject the technical checkpoint. Core persists the trusted app, sender and routed
-  participation on the durable execution reservation, scopes the key to the verified app/client,
-  actor, sender subject and unit, and serializes creation/confirmation so only the reserving
-  request starts the engine. While the policy and sender group remain current, identical retries
-  return the original `201` and ID and divergent payloads conflict; retiring the policy, editing
-  its sender group or losing the original persisted sender group denies replay. Detail and history recheck the persisted ownership against the
-  current app assignment, selected unit and Directory membership, returning `404` before engine
-  data for sibling units, other apps, nonparticipants, stale groups, foreign tenants and legacy
-  rows without delegated ownership. Delegated history uses a dedicated participant-checked RPC,
-  leaving direct task history and operator `audit.read` behavior unchanged; delegated reads fail
-  closed instead of falling back to tenant-only access. The #113 publication path is unchanged.
-
-- **Tenant-scoped BPMN publishing (issue #112):** `POST /v1/workflows/definitions` lets a verified
-  direct tenant administrator publish one business BPMN definition per tenant. Authorization reuses
-  the existing Core operator trust boundary — the verified `console-admin` role of the
-  `junctura-console` client plus `core-writer`, with no delegated app-actor caller; ordinary writers,
-  enrolled backends, non-administrator console sessions and delegated calls answer `403`
-  (`operator_required`, `delegation_not_allowed` or `write_forbidden`) before any ledger or engine
-  activity. The tenant comes from the verified identity, and the production BPMN safety policy —
-  including restricted conditions, `flowable:candidateGroups` on every user task and the reserved
-  `junctura_*` process ids — completes before any engine request. The publish key reserves a row in
-  the tenant `workflow_requests` ledger, so concurrent replicas deploy exactly once without an
-  in-process lock: identical retries replay the recorded key and version (also after a lost engine
-  reply, reconciled against the deployed engine resource), changed content under the same key answers
-  `409 idempotency_conflict`, and a reserved-but-unresolved request answers
-  `409 deployment_pending_reconciliation`. The Foundation contract documents the operation, request
-  and response schemas and policy-rule details for the Workspace pack installer (Workspace #12).
-
-- **Audit request correlation (issue #97):** migration 075 seals an optional server-derived
-  `request_id` into the audit chain for `grant.activated`, `grant.revoked`,
-  `application.assignment_granted` and `application.assignment_revoked`, correlated with the
-  `X-Request-Id` of the initiating HTTP response and preserved across pending provider retries.
-  Historical version 1/2 hashes are unchanged and `reason` keeps its existing semantics;
-  management listing and export expose the correlation as `requestId`.
-
-- **Capability catalog and access requests (issue #49)** adds a cursor-paged catalog of latest
-  visible published versions with caller access status and discover-gated manifests. Migration 061
-  adds tenant-scoped requests with audited withdrawal, decline and acceptance. Acceptance creates
-  a pending direct grant that follows the existing independent approval and activation flow. The
-  Capability API contract and Node SDK expose the new routes.
-
-- **Application management and access (issue #72):** added filtered, paginated application listing,
-  revision-checked metadata and deployment settings, unit/group/person assignments, and OIDC client
-  secret rotation via OpenBao with receipt history. Keycloak checks the client role during user sign-in,
-  and Core checks current access on every request. Migrations 047–049 add tenant-protected management
-  RPCs, unit isolation on records and objects, and reason codes for authorization denials.
-  Console now has separate organization and application connection screens plus the app's access tab.
-
-- **Fix:** app-scoped `/v2/objects` uploads accept plain octet-stream clients again by making the
-  `Idempotency-Key` optional (a supplied key must still be a UUID and keeps the 24-hour replay
-  receipt; a keyless upload records no receipt and a retry publishes a new version, matching the
-  keyless record-create compatibility). A malformed key still answers `400 invalid_request`, and the
-  Foundation contract now marks the header optional on `POST /v2/objects` and `PUT /v2/objects/{id}`.
-- **Object metadata and tenant search (issue #67):** `/v2/objects` uploads now accept
-  `multipart/form-data` with an owned `recordRef` and up to 20 `tags` beside the octet-stream form,
-  accept a UUID `Idempotency-Key` for both create and replace (optional for compatibility, see the
-  fix above), and preserve omitted metadata on
-  replace while explicit `null`/`[]` clears it. The stored link keeps the linked record's incarnation,
-  so a deleted or re-created record never presents a stale link, and record links confer no read
-  access. A per-app file quota charges the bytes of currently published versions under a per-app lock
-  (`429 quota_exceeded` with `appFileBytes`, `limit`, `used`), replacement charges the delta, deletion
-  releases the size, and legacy versions are backfilled from the Filer before charging. `GET /v2/objects`
-  lists authorized metadata by `recordRef` and/or `tag` with a caller-bound cursor. Migration 043 adds
-  the metadata columns, quota table and object command RPC. `GET /v1/search` (migration 044) searches
-  declared record fields and text extracted from clean files (plain, Markdown, CSV, JSON and PDFs with
-  a text layer) in a per-tenant Meilisearch index on a private network; the queue is written in the
-  same transaction as the data change, the worker confirms each index task, and every page is
-  re-authorized in PostgreSQL against the current version and schema with sensitive fields never
-  indexed. Cursors bind to the query, caller and index generation and expire to `400 invalid_cursor`.
-  `npm run setup` generates the Meilisearch master key. Migration 046 completes the privacy block:
-  `GET /v1/me/data-access` merges capability calls and application events declared visible to the
-  caller's bound subject with a caller-bound cursor, `POST /v1/me/data-access/{accessId}/flag` reports
-  a visible entry (same-reason retries replay, changed reasons answer `409`), and
-  `POST /v1/me/emergency-accesses/{executionId}/feedback` collects the subject's own emergency-access
-  feedback. Reports are separate rows keyed by the access event; the audit chain and the management
-  review stay byte-identical, and every flag re-checks the exact history predicate so hidden entries
-  stay hidden.
-- Applications can append declared business events to the tenant audit chain, query their own
-  events and export authorized snapshots as NDJSON. Regulators see entries for assigned units,
-  while management readers receive a structural projection of application events. The verifier
-  covers both historical platform hashes and application payloads. The Node SDK exposes append,
-  query and export.
-- `GET /v1/events` streams live task, record status and consent references. Core rechecks
-  current authority at delivery. Replicas use a short-lived PostgreSQL journal, and the gateway
-  forwards SSE without buffering.
-
-- Business workflows now bind tasks to directory units and candidate groups. The task inbox supports
-  execution and per-step deadlines, parallel tasks, and expiring claims. Workflow completion accepts
-  optional app-owned records with a durable outbox and replays the original `202`, plus an optional
-  business `output` object up to 64 KiB whose keys become process variables beside the primitive
-  `variables` (structured values are stored as JSON strings, key collisions answer `400`). The Flowable worker
-  confirms each task before publishing its actor, decision and reason in history. Migrations 039–041
-  add workflow policies, execution state and cancellation recovery. The SDK requires a caller-provided
-  completion key for safe retries, and the Console API reference covers the new operations.
-- **Identity review hardening (issue #65, round 1):** migrations 036–038 write their ledger under the
-  migration role; tenant membership now names the tenant root group by full path (`/{tenant}`), so a
-  leaf group name can no longer prove membership in another tenant; the directory sync client imports
-  without a fixed guessable secret (Keycloak generates a random one, `directory:provision` rotates it
-  to the configured value) and Core starts with synchronization disabled when no secret is configured
-  instead of refusing to boot. Directory coordination moved from an in-process lock map to PostgreSQL:
-  every command takes a per-tenant advisory lock, deletions stay as tombstones so a generation is never
-  reused across a delete and recreate, and a confirm that updates zero rows reports `409` instead of
-  success. Member writes verify the subject in the tenant before committing desired state, the Keycloak
-  adapter pages every listing, distinguishes `404` from a broken response and reads the whole membership
-  set back. Directory mutations additionally require the `core-writer` role. Legacy consent rows are
-  backfilled one way, from a login subject to its bound subjectId, rows no binding reaches stay
-  quarantined, and the active-consent limit counts under its own per-subject lock; bindings refuse
-  identifiers shared between a subjectId and a login subject. `@junctura/server-client` consent methods
-  now carry the caller's own OIDC token (`client.consent(userToken)`), the Console API reference
-  resolves cross-file Foundation references (required `Idempotency-Key` headers included) and the
-  Console explains `403 verified_subject_required` on the consents screen. Recovery verification now
-  checks the new roles, forced RLS and the binding gate after a restore.
-- **Verified identity, directory management and subject consents (issue #65):** migrations 036–038 add
-  operator-bound subject identifiers per (tenant, issuer), durable directory desired state with per-row
-  generations synced into Keycloak through a dedicated service account, and consent under the verified
-  subject identity. `GET /v1/identity` now reports verified `units`, `/unit/group` paths and a bound
-  `subjectId`; twelve `/v1/directory/*` management operations (unit types, flat units, per-unit groups,
-  unit members) confirm a change only after reading the provider back at the stored generation; consent
-  list/grant/revoke use the canonical verified subject, keep pre-binding consents authorized through the
-  same mapping and return `403 verified_subject_required` without one. The identity provider realm gains
-  organization group and subjectId mappers plus the `junctura-directory-sync` service account
-  (`npm run directory:provision` reapplies them to an existing realm).
-- **Indexed record queries, archives and app-group shares:** migrations 031, 034 and 035 add
-  filtered list and aggregate RPCs, short-lived export snapshots with transactional NDJSON import,
-  and operator-managed app groups whose live membership authorizes one-record read shares.
-  `src/modules/data/query` validates `where[field]` operators, the `sort`/`order` exclusion,
-  aggregate `groupBy` (including UTC `day(...)`, at most two dimensions and 1,000 groups), and
-  signed opaque cursors bound to owner, filters, sort and schema revision. `@junctura/server-client`
-  adds calls for every new record operation, including ETag round-tripping, atomic increments,
-  locks, batches, filtered lists, aggregates, NDJSON export/import and app-group shares.
-- **Docs — three-tier model (issue #61):** Document the three-tier model and its
-  call and storage rules. `junctura-workspace` is the planned Layer 2 workspace.
-  The health pack and five health applications belong to Layer 3. This supersedes
-  the repository mapping in issue #53.
-
-- **Planned Foundation and Capability API contracts** for record storage, workflow tasks, identity, files, events, search, privacy and application audit, including conditional record writes, atomic increments, expiring locks, task claims and idempotent retries.
-
-- **Read-only viewers see every Console page:** migration 029 lets a
-  management principal with `audit.read` list and read every capability
-  (`GET /v1/capabilities`), read any application of its tenant
-  (`GET /v1/applications/{id}`) and list the emergency access review queue
-  (`GET /v1/emergency-accesses`). Writes keep their own permissions; reviewing
-  an emergency access still needs `trust.approve`. The Console renews its session
-  with the refresh token (memory only) and shows a read-only banner, hides write
-  actions and turns a 403 into a calm notice.
-
-- **Read-only trust graph for auditors:** migration 028 lets a
-  management principal with `audit.read` read the whole tenant's
-  `GET /v1/trust/graph` (tenant scope, read-only); `trust.write` keeps its
-  owned-provider scope and `trust.approve` its tenant scope. The response adds
-  `readOnly`: `true` only when the caller holds neither `trust.write` nor
-  `trust.approve`. Principals without any of the three permissions still get
-  `403 trust_permission_required`.
-
-- **Docs — changing `PUBLIC_URL` on a running deployment (issue #55):**
-  `docs/OPERATIONS.md` explains how to move an installation that keeps real data
-  to a new public origin: back up, stop Core, rewrite the issuer of principals,
-  enrollments, applications, grants, executions and subject consents in one
-  transaction (the append-only audit keeps the old issuer as history), set
-  `PUBLIC_URL`, recreate `identity` and `core`, and open the Console client to the
-  public origin. Redirect sign-in needs the public HTTPS origin as issuer.
-
-- **CI dependency audit:** the Console audit now blocks only on advisories in
-  dependencies that ship in the served bundle (`npm audit --omit=dev`). The full
-  audit, including Vite and Vitest build and test tooling, still runs and prints
-  its report without failing the job, so an advisory with no upstream fix (such
-  as GHSA-fc5q-39xc-vjpf in `picomatch`) no longer turns `main` red.
-- **Environments demo / production (issue #48):** `npm run env:provision`
-  (with `demo:provision` as an alias) now creates two environment tenants.
-  Tenant `demo` has one read-only account `demo`, the only account in public
-  login hints. Tenant `production` has `admin1`–`admin3` and the read-only judge
-  `giamkhao`, whose expiry defaults to 2026-12-15 (`--judge-expires`) and is
-  applied only when provisioning runs; `--disable-judge` locks it immediately.
-  Passwords are generated at run time, never printed, and stored in
-  `.junctura/demo-accounts.json` (0600); the legacy read-only account is disabled
-  and moved accounts leave the other tenant groups. `npm run demo:seed` writes
-  simulated data through the real API and refuses `production`, `tenant-a` and
-  `tenant-b`; `npm run local:demo` chains setup (when needed), startup,
-  provisioning, seeding and the Console build. `WORKFLOW_TENANTS` now includes
-  `demo,production`. `GET /v1/applications/stats` returns tenant-scoped counts
-  and timestamps under `audit.read`, and the Console adds an environment banner,
-  the Hệ sinh thái (Ecosystem) page and an application activity card; malformed
-  data shows an error state, never zeros.
-
-- **Consolidated documentation (issue #40):** `docs/` now holds eleven current
-  documents (getting started, architecture, Core API, capabilities, security,
-  operations, Console, developing, release, OLP requirements, English README),
-  rewritten against the code and free of dated audit statuses. The new
-  `docs/CAPABILITIES.md` and `docs/SECURITY.md` merge the former per-feature
-  capability, registration, audit, resource-authorization and security-review
-  documents. Earlier working notes, reviews, backlogs and the merged sources
-  moved unchanged to `docs/archive/`, whose README marks them as historical.
-
-- **Layer 1 domain-neutral and accurately worded (issue #38):** the Console
-  shows collection names exactly as applications supply them (no hard-coded
-  business collection labels); Console wording matches its scope — it views
-  workflows and decides platform access only, runs are "lượt chạy"/executions,
-  statuses follow the API (running, completed, cancelled), consent screens
-  speak of users. The trust demo uses neutral organisation-wide apps (Danh bạ,
-  Văn bản, Lịch họp, Thông báo); examples in README, SDK, contracts and
-  integration fixtures are neutral; the workflow executions OpenAPI text
-  matches #35. `npm run check:neutral` (part of `npm run check`) blocks sector
-  vocabulary and business BPMN in Layer 1, and CI verifies the generated
-  Console API reference. Build requirements name Docker Engine; Docker Desktop
-  stays optional. Architecture docs describe the three layers and the two kinds
-  of approval (platform access in Layer 1, business decisions in Layers 2/3).
-
-- **Breaking — application-supplied business workflows (issue #35):** Core no
-  longer ships or deploys business BPMN by default. Set
-  `WORKFLOW_DEFINITIONS_DIR` to an operator-provided application directory;
-  empty/unset uses the empty `infra/workflows/` directory. Configure deployment
-  tenants with `WORKFLOW_TENANTS` (default `tenant-a,tenant-b`). Every business
-  file must pass the strict safety policy before any deployment. Changed XML
-  now redeploys an existing key; identical XML is skipped. The samples
-  temporarily live in `examples/workflows/` pending a move to Layer 2. See
-  [workflow deployment](docs/archive/WORKFLOW.md#business-workflow-definitions-supplied-by-applications).
-
-- **Workflow display metadata (issue #35):** summary owners and step labels now
-  come from deployed BPMN process metadata (`junctura:owner` / `junctura:group`)
-  and named user tasks. Core caches metadata by definition ID; an unreadable
-  resource leaves only that definition's metadata empty. Case titles now use
-  the definition name and valid `input.reference` only; other input fields are
-  ignored. The temporary samples include their owner and group declarations.
-
-- **One-click language switch on the sign-in page (issue #33):** the language drop-down on the
-  Keycloak sign-in page is now a single button showing the flag and code of the current
-  language (VI or EN); one click switches to the other. It has an accessible name and a visible
-  keyboard focus, and the standard drop-down still works if the small script cannot run.
-
-- **Read-only tenant evidence report (issue #50):** `npm run
-  tenant:transfer-rehearse` runs a guarded, reproducible rehearsal on an
-  isolated `jx-` Compose project, re-verifying the sealed audit chain and
-  inventorying Core/Postgres and object digests, then drafts a transfer plan —
-  strictly read-only: no tenant data mutation, object staging, token exchange
-  or secret probing. OpenBao and Keycloak binding evidence stay blocked until
-  a guarded isolated test exists; no production cutover is authorized.
-
-- **Python 3 fallback:** `npm run release:rehearse` exports `PYTHON=python3`
-  when `PYTHON` is unset and no `python` binary exists, fixing
-  `spawn python ENOENT` on Python3-only hosts; an explicit `PYTHON` still wins.
 
 ## 0.2.0 — Console on live APIs (2026-11-11)
 
