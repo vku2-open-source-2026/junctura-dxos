@@ -139,6 +139,8 @@ test("pg_dump/pg_restore preserves real data and tenant RLS in an isolated tempo
         has_function_privilege('junctura_workflow_api','core.workflow_task_command(text,jsonb)','EXECUTE'),
         has_function_privilege('junctura_workflow_api','core.workflow_delegated_command(text,jsonb)','EXECUTE'),
         has_function_privilege('junctura_api','core.workflow_delegated_command(text,jsonb)','EXECUTE'),
+        has_function_privilege('junctura_workflow_api','core.workflow_delegated_aggregate(jsonb)','EXECUTE'),
+        has_function_privilege('junctura_api','core.workflow_delegated_aggregate(jsonb)','EXECUTE'),
         has_table_privilege('junctura_workflow_api','app_private.workflow_delegated_policies','SELECT'),
         has_function_privilege('junctura_workflow_worker','core.workflow_worker_command(text,jsonb)','EXECUTE'),
         has_function_privilege('junctura_workflow_api','core.workflow_worker_command(text,jsonb)','EXECUTE'),
@@ -150,7 +152,7 @@ test("pg_dump/pg_restore preserves real data and tenant RLS in an isolated tempo
           'app_private.workflow_delegated_policies'::regclass,
           'app_private.workflow_executions'::regclass, 'app_private.workflow_task_claims'::regclass,
           'app_private.workflow_completion_outbox'::regclass);`]);
-    assert.equal(workflowAcl.stdout.trim(), "t|t|t|f|f|t|f|f|f|f|5|t",
+    assert.equal(workflowAcl.stdout.trim(), "t|t|t|f|t|f|f|t|f|f|f|f|5|t",
       "Restore preserves workflow RPC grants, private ACLs and forced tenant RLS");
     for (const [tenant, expected] of [["tenant-a", "1"], ["tenant-b", "0"]]) {
       const guarded = await docker(["exec", target, "psql", "-U", "junctura_admin", "-d", "recovered", "-Atc",

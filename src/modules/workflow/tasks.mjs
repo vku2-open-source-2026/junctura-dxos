@@ -13,10 +13,10 @@ const variableName = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const markerName = "__junctura_completion";
 const post = (body) => ({ method: "POST", body: JSON.stringify(body) });
 
-async function workflowCommand(config, identity, rpc, operation, payload) {
+async function workflowRpc(config, identity, functionName, role, body) {
   if (!config.dataUrl) throw new HttpError(503, "workflow_unavailable");
   const claims = {
-    role: rpc === "worker" ? "junctura_workflow_worker" : "junctura_workflow_api",
+    role,
     tenant_id: identity.tenantId, iss: identity.issuer, sub: identity.subject,
     client_id: identity.clientId, subject_id: identity.subjectId, display_name: identity.preferredUsername,
     resource_writer: identity.roles?.includes("core-writer"), workflow_router: identity.workflowRouter === true, groups: identity.groups, units: identity.units,
@@ -26,8 +26,8 @@ async function workflowCommand(config, identity, rpc, operation, payload) {
     aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 30,
   };
   try {
-    const response = await fetch(`${config.dataUrl}/rpc/workflow_${rpc}_command`, {
-      ...post({ operation, payload }),
+    const response = await fetch(`${config.dataUrl}/rpc/${functionName}`, {
+      ...post(body),
       headers: { Authorization: `Bearer ${signInternalToken(config.dataSecret, claims)}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(5000),
       redirect: "error",
@@ -37,6 +37,11 @@ async function workflowCommand(config, identity, rpc, operation, payload) {
     if (!Number.isInteger(result?.status) || result.status < 200 || result.status > 499) throw new Error();
     return result;
   } catch { throw new HttpError(503, "workflow_unavailable"); }
+}
+
+async function workflowCommand(config, identity, rpc, operation, payload) {
+  return workflowRpc(config, identity, `workflow_${rpc}_command`,
+    rpc === "worker" ? "junctura_workflow_worker" : "junctura_workflow_api", { operation, payload });
 }
 
 function rpcValue(result) {
@@ -116,6 +121,11 @@ export async function requireDelegatedExecution(config, identity, executionId) {
 
 export async function delegatedCaseList(config, identity, payload) {
   return rpcValue(await workflowCommand(config, identity, "delegated", "list", payload));
+}
+
+export async function delegatedCaseAggregate(config, identity, payload) {
+  return rpcValue(await workflowRpc(config, identity, "workflow_delegated_aggregate",
+    "junctura_workflow_api", { payload }));
 }
 
 function taskIdentity(task, tenant) {
