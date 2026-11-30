@@ -10,6 +10,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 - Require production administrators to enroll TOTP before Console access, add a per-client
   Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
+- Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
 
 ## [0.3.0] - 2026-12-05
 
