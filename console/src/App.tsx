@@ -25,6 +25,7 @@ import { RecordsScreen } from "./components/screens/RecordsScreen";
 import { FilesScreen } from "./components/screens/FilesScreen";
 import { WorkflowsScreen } from "./components/screens/workflows";
 import { SecurityActivityScreen } from "./components/screens/SecurityActivityScreen";
+import { LineageScreen } from "./components/screens/lineage";
 import { ConsentsScreen } from "./components/screens/ConsentsScreen";
 import { EmergencyScreen } from "./components/screens/EmergencyScreen";
 import { PlatformSettingsScreen } from "./components/screens/PlatformSettingsScreen";
@@ -76,6 +77,7 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [currentScreen]);
 
   useEffect(() => {
+    if (identityState.status === "loading") return;
     if (hasSession && isPublic) {
       setCurrentScreen("dashboard");
       window.history.replaceState(null, "", "#/dashboard");
@@ -85,7 +87,7 @@ const AppContent: React.FC<AppContentProps> = ({
       setCurrentScreen("login");
       window.history.replaceState(null, "", "#/login");
     }
-  }, [hasSession, isPublic]);
+  }, [currentScreen, hasSession, isPublic, identityState.status]);
 
   const handleNavigate = (screen: ScreenId) => {
     setCurrentScreen(screen);
@@ -150,6 +152,8 @@ const AppContent: React.FC<AppContentProps> = ({
         return <ConsentsScreen />;
       case "emergency":
         return <EmergencyScreen />;
+      case "lineage":
+        return <LineageScreen />;
       case "platform":
         return (
           <PlatformScreen

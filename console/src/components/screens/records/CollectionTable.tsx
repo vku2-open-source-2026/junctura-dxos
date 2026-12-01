@@ -64,6 +64,9 @@ export const CollectionTable: React.FC<CollectionTableProps> = ({
             <th scope="col" className="px-2 py-2 font-semibold">
               {r.colShare}
             </th>
+            <th scope="col" className="px-2 py-2 font-semibold">
+              {r.colLineage}
+            </th>
           </tr>
         </thead>
         {applications.map((app) => {
@@ -74,7 +77,7 @@ export const CollectionTable: React.FC<CollectionTableProps> = ({
           return (
             <tbody key={app.id}>
               <tr className="border-b border-[var(--border)] bg-slate-50/70 dark:bg-[#1B303B]/40">
-                <th scope="rowgroup" colSpan={4} className="px-2 py-2.5 text-left">
+                <th scope="rowgroup" colSpan={5} className="px-2 py-2.5 text-left">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-[var(--text)]">
                       {app.name}
@@ -147,6 +150,19 @@ export const CollectionTable: React.FC<CollectionTableProps> = ({
                           {percent}%
                         </span>
                       </div>
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-2">
+                      <a
+                        href={`#/lineage?${new URLSearchParams({
+                          ownerAppId: app.id,
+                          collection: collection.name,
+                        })}`}
+                        aria-label={r.lineageAction.replace("{name}", label)}
+                        title={r.lineageHint.replace("{name}", label)}
+                        className="rounded px-1.5 py-0.5 text-xs font-medium text-[var(--accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                      >
+                        {r.colLineage}
+                      </a>
                     </td>
                   </tr>
                 );

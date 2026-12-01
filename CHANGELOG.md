@@ -14,6 +14,7 @@ All notable changes to Junctura are recorded here. Versions follow
 ### Added
 
 - Add read-only record lineage metadata for management callers with `audit.read` (migration 082).
+- Add a Console data-lineage screen to view one record's origin, shares, consents and access history.
 
 ## [0.3.0] - 2026-12-01
 

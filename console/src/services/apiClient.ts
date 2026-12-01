@@ -211,6 +211,61 @@ export class ApiError extends Error {
   }
 }
 
+export interface RecordLineageRecord {
+  id: string;
+  collection: string;
+  ownerAppId: string;
+  ownerAppName: string | null;
+  resourceUnit: string | null;
+  createdAt: string;
+  version: number;
+  archivedAt: string | null;
+  hasConsentSubject: boolean;
+}
+
+export interface RecordLineageShare {
+  shareId: string;
+  granteeAppId: string | null;
+  granteeAppName: string | null;
+  action: string;
+  expiresAt: string;
+  createdAt: string | null;
+}
+
+export interface RecordLineageConsentBase {
+  consentId: string;
+  capabilityId: string | null;
+  status: "active" | "revoked" | "expired";
+  grantedAt: string;
+  revokedAt: string | null;
+}
+
+export type RecordLineageConsent = RecordLineageConsentBase &
+  (
+    | { consumerAppId: string; recipientUnit?: never }
+    | { recipientUnit: string; consumerAppId?: never }
+  );
+
+export interface RecordLineageAccess {
+  at: string;
+  action: string;
+  actorAppId: string | null;
+  actorAppName: string | null;
+  unit: string | null;
+  outcome: string;
+  auditId: string;
+  revision: number;
+}
+
+export interface RecordLineage {
+  record: RecordLineageRecord;
+  shares: RecordLineageShare[];
+  consents: RecordLineageConsent[];
+  accesses: RecordLineageAccess[];
+  audit: { verifyHint: string };
+  generatedAt: string;
+}
+
 export class ApiClient {
   private baseUrl: string;
   private token: string | null;
@@ -1001,6 +1056,20 @@ export class ApiClient {
     if (!res.ok) await this.fail(res, "recent_requests_unavailable");
     const data = (await res.json()) as { items?: RecentRequest[] };
     return Array.isArray(data.items) ? data.items : [];
+  }
+
+  public async getRecordLineage(params: {
+    collection: string;
+    id: string;
+    ownerAppId: string;
+  }): Promise<RecordLineage> {
+    const query = new URLSearchParams({ ownerAppId: params.ownerAppId });
+    const res = await this.send(
+      `/v1/lineage/records/${encodeURIComponent(params.collection)}/${encodeURIComponent(params.id)}?${query.toString()}`,
+      { signal: AbortSignal.timeout(12000) }
+    );
+    if (!res.ok) await this.fail(res, "record_lineage_unavailable");
+    return (await res.json()) as RecordLineage;
   }
 
   public async getDirectoryPrincipals(): Promise<DirectoryPrincipalsPage> {
