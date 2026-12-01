@@ -35,7 +35,8 @@ jobs:
           JUNCTURA_VERSION: ${{ github.ref_name }}
         run: curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/install.sh" | bash
       - name: Console answers
-        run: curl -fsS -o /dev/null -H 'Accept: text/html' http://127.0.0.1:3000/
+        run: |
+          curl -fsS -o /dev/null -H 'Accept: text/html' http://127.0.0.1:3000/
       - name: Container diagnostics
         if: failure()
         run: |
