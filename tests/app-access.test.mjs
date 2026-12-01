@@ -323,6 +323,12 @@ test("capability discovery, invocation and ticket introspection are marked for t
   assert.match(migration, /requested_unit IS NULL AND \(coalesce\(\(payload->>'userRoute'\)::boolean,false\)\s+OR coalesce\(\(payload->>'providerRoute'\)::boolean,false\)\)/);
 });
 
+test("execution liveness rebuilds the initiator's claims without null keys", () => {
+  const migration = readFileSync(new URL("../infra/postgres/084-execution-live-claims.sql", import.meta.url), "utf8");
+  assert.match(migration, /jsonb_strip_nulls\(jsonb_build_object\('tenant_id',e\.tenant_id,/);
+  assert.match(migration, /THEN e\.consumer_app_id END\)\)::text,true\);/);
+});
+
 test("direct app users read audit events while delegated actors keep delegated routes only", async () => {
   const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
     sub: "subject", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
