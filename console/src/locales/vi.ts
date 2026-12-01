@@ -508,7 +508,7 @@ export const vi = {
   "common": {
     "appName": "Junctura Console",
     "appSubtitle": "Trung tâm điều khiển Junctura DX-OS",
-    "tagline": "Một nền tảng. Nhiều ứng dụng. Chức năng kết nối.",
+    "tagline": "Một nền tảng. Nhiều ứng dụng. Kết nối có kiểm soát.",
     "layer1Notice": "Nền tảng dùng chung cho mọi ứng dụng",
     "liveMode": "KẾT NỐI TRỰC TIẾP",
     "liveModeTooltip": "Đang truy vấn cổng kết nối Junctura đã cấu hình. Dữ liệu mẫu không được dùng.",
@@ -976,10 +976,10 @@ export const vi = {
     "loading": "Đang kiểm tra định danh...",
     "authenticated": "Đã xác thực",
     "missing": "Chưa nhập mã truy cập",
-    "rejected": "Mã truy cập bị từ chối",
+    "rejected": "Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại.",
     "forbidden": "Bị từ chối truy cập",
-    "unavailable": "Dịch vụ định danh không khả dụng",
-    "timeout": "Yêu cầu định danh quá thời gian",
+    "unavailable": "Máy chủ đăng nhập đang không phản hồi. Hãy thử lại sau ít phút.",
+    "timeout": "Máy chủ đăng nhập phản hồi quá lâu. Hãy thử lại.",
     "verified": "Danh tính đã xác thực"
   },
   "queue": {
@@ -3201,6 +3201,11 @@ export const vi = {
     "heroTitle": "Nối các ứng dụng, vẫn giữ quyền kiểm soát dữ liệu",
     "heroLead": "Junctura là nền tảng nguồn mở để các phần mềm trong cùng một tổ chức dùng chung đăng nhập, dữ liệu và chức năng của nhau. Mỗi lần chia sẻ đều được duyệt, có hạn dùng và được ghi lại.",
     "heroNote": "Miễn phí, giấy phép Apache-2.0. Bạn tự triển khai trên máy chủ của mình.",
+    "heroCards": [
+      { "title": "Duyệt ứng dụng và chia sẻ", "desc": "Quyết định ứng dụng nào được kết nối và được dùng chức năng nào." },
+      { "title": "Biết dữ liệu nằm ở đâu, đi đâu", "desc": "Xem dữ liệu được chia sẻ cho ai, vì việc gì, đến khi nào." },
+      { "title": "Xem lại mọi thao tác", "desc": "Lịch sử được niêm phong, không ai sửa lén được." }
+    ],
     "benefitsTitle": "Vì sao các tổ chức chọn Junctura",
     "benefitsLead": "Mỗi phòng ban giữ phần mềm và dữ liệu của mình. Junctura chỉ là mối nối dùng chung, có kiểm soát.",
     "benefits": [
@@ -3242,8 +3247,8 @@ export const vi = {
   "login": {
     "usernameLabel": "Tên đăng nhập",
     "usernamePlaceholder": "Nhập tên đăng nhập",
-    "title": "Đăng nhập",
-    "subtitle": "Đăng nhập để quản trị nền tảng",
+    "title": "Đăng nhập Junctura Console",
+    "subtitle": "Dành cho người quản trị nền tảng của tổ chức.",
     "brandSubtitle": "Trung tâm điều khiển Junctura DX-OS",
     "passwordLabel": "Mật khẩu",
     "passwordPlaceholder": "Nhập mật khẩu",
