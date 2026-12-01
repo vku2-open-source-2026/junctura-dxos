@@ -35,13 +35,11 @@ export type PermId =
   | "core-writer";
 
 export const MODULE_GROUPS = [
-  { id: "overview" },
-  { id: "connect" },
+  { id: "home" },
+  { id: "apps" },
   { id: "data" },
-  { id: "process" },
-  { id: "access" },
-  { id: "security" },
-  { id: "system" },
+  { id: "people" },
+  { id: "monitoring" },
 ] as const;
 
 export type ModuleGroupId = (typeof MODULE_GROUPS)[number]["id"];
@@ -55,32 +53,30 @@ export interface ModuleDef {
 }
 
 export const MODULES = [
-  { id: "dashboard", group: "overview", icon: Home },
+  { id: "dashboard", group: "home", icon: Home },
+  { id: "queue", group: "home", icon: Inbox, badgeKey: "pending" },
   {
     id: "ecosystem",
-    group: "overview",
+    group: "home",
     icon: Boxes,
     perm: "audit.read",
   },
-  { id: "traffic", group: "overview", icon: Activity },
-  { id: "requests", group: "overview", icon: List },
-  { id: "queue", group: "overview", icon: Inbox, badgeKey: "pending" },
-  { id: "apps", group: "connect", icon: AppWindow },
-  { id: "connect-map", group: "connect", icon: Network },
-  { id: "caps", group: "connect", icon: Plug },
+  { id: "apps", group: "apps", icon: AppWindow },
+  { id: "connect-map", group: "apps", icon: Network },
+  { id: "caps", group: "apps", icon: Plug },
   {
     id: "catalog",
-    group: "connect",
+    group: "apps",
     icon: LayoutGrid,
     perm: "core-reader",
   },
   {
     id: "access-requests",
-    group: "connect",
+    group: "apps",
     icon: ArrowLeftRight,
     perm: "core-reader",
   },
-  { id: "grants", group: "connect", icon: Link2 },
+  { id: "grants", group: "apps", icon: Link2 },
   { id: "records", group: "data", icon: Table2, perm: "audit.read" },
   {
     id: "files",
@@ -88,29 +84,31 @@ export const MODULES = [
     icon: FolderArchive,
     perm: "audit.read",
   },
-  { id: "workflows", group: "process", icon: GitBranch },
-  { id: "users", group: "access", icon: Users, perm: "audit.read" },
-  { id: "orgs", group: "access", icon: Building2, perm: "audit.read" },
-  { id: "audit", group: "security", icon: ScrollText, perm: "audit.read" },
+  {
+    id: "lineage",
+    group: "data",
+    icon: ListTree,
+    perm: "audit.read",
+  },
+  { id: "users", group: "people", icon: Users, perm: "audit.read" },
+  { id: "orgs", group: "people", icon: Building2, perm: "audit.read" },
   {
     id: "consents",
-    group: "security",
+    group: "people",
     icon: CheckCircle2,
     perm: "audit.read",
   },
   {
     id: "emergency",
-    group: "security",
+    group: "people",
     icon: AlertTriangle,
     perm: "audit.read",
   },
-  {
-    id: "lineage",
-    group: "security",
-    icon: ListTree,
-    perm: "audit.read",
-  },
-  { id: "settings", group: "system", icon: Settings },
+  { id: "audit", group: "monitoring", icon: ScrollText, perm: "audit.read" },
+  { id: "workflows", group: "monitoring", icon: GitBranch },
+  { id: "traffic", group: "monitoring", icon: Activity },
+  { id: "requests", group: "monitoring", icon: List },
+  { id: "settings", group: "monitoring", icon: Settings },
 ] as const satisfies readonly ModuleDef[];
 
 export type ModuleId = (typeof MODULES)[number]["id"];
@@ -127,42 +125,30 @@ export const MODULE_IDS: ModuleId[] = MODULES.map((module) => module.id);
 
 export const SIDEBAR_ITEM_IDS = [
   "dashboard",
-  "ecosystem",
   "queue",
+  "ecosystem",
   "apps",
+  "connect-map",
   "caps",
   "catalog",
   "access-requests",
+  "grants",
+  "records",
+  "files",
+  "lineage",
   "users",
   "orgs",
+  "consents",
+  "emergency",
   "audit",
+  "workflows",
+  "traffic",
+  "requests",
+  "settings",
 ] as const satisfies readonly ModuleId[];
 
 export type SidebarItemId = (typeof SIDEBAR_ITEM_IDS)[number];
 
-export const SIDEBAR_SCREEN_MAP: Partial<Record<ScreenId, ModuleId>> = {
-  dashboard: "dashboard",
-  ecosystem: "ecosystem",
-  traffic: "dashboard",
-  requests: "dashboard",
-  queue: "queue",
-  apps: "apps",
-  caps: "caps",
-  catalog: "catalog",
-  "access-requests": "access-requests",
-  "connect-map": "caps",
-  grants: "caps",
-  records: "records",
-  files: "files",
-  workflows: "workflows",
-  users: "users",
-  orgs: "orgs",
-  audit: "audit",
-  consents: "audit",
-  emergency: "audit",
-  lineage: "audit",
-  settings: "settings",
-};
 
 export const SYSTEM_SCREEN_IDS: ScreenId[] = ["settings"];
 

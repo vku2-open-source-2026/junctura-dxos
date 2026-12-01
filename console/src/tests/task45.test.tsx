@@ -349,9 +349,14 @@ describe("Task 45 — read-only oversight pages", () => {
     expect(
       screen.getByText(viStrings.emergency.readOnlyNote)
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /hậu kiểm|review/i })
-    ).toBeNull();
+    const main = screen.getByRole("main");
+    const navButtons = within(main)
+      .queryAllByRole("navigation")
+      .flatMap((nav) => within(nav).queryAllByRole("button"));
+    const reviewActions = within(main)
+      .queryAllByRole("button", { name: /hậu kiểm|review/i })
+      .filter((button) => !navButtons.includes(button));
+    expect(reviewActions).toEqual([]);
   });
 
   it("limits the approval queue to applications and grant proposals", async () => {

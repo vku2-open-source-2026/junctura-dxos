@@ -8,9 +8,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  MODULE_GROUPS,
   SIDEBAR_ITEM_IDS,
-  SIDEBAR_SCREEN_MAP,
   getModule,
+  isModuleId,
   type ModuleId,
   type ScreenId,
 } from "../../constants/modules";
@@ -49,7 +50,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? "docs"
       : currentScreen === "platform" && activeFunction
         ? PLATFORM_SIDEBAR_ITEM[activeFunction] ?? null
-        : (SIDEBAR_SCREEN_MAP[currentScreen] ?? null);
+        : isModuleId(currentScreen)
+          ? currentScreen
+          : null;
 
   const canSee = (id: ScreenId): boolean => {
     const module = getModule(id);
@@ -154,37 +157,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2">
-        <div className="space-y-0.5">
-          {SIDEBAR_ITEM_IDS.filter(canSee).map((id) => {
+        {MODULE_GROUPS.map((group) => {
+          const groupItems = SIDEBAR_ITEM_IDS.filter((id) => {
             const module = getModule(id);
-            if (!module) return null;
-            const count = module.badgeKey === "pending" ? pendingItems.length : 0;
-            return renderItem(id, t.modules[id].label, module.icon, count);
-          })}
-        </div>
+            return module?.group === group.id && canSee(id);
+          });
+          if (groupItems.length === 0) return null;
+          return (
+            <div key={group.id} data-testid="sidebar-group" className="pb-2">
+              {!rail && (
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                  {t.moduleGroups[group.id]}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {groupItems.map((id) => {
+                  const module = getModule(id);
+                  if (!module) return null;
+                  const count =
+                    module.badgeKey === "pending" ? pendingItems.length : 0;
+                  return renderItem(id, t.modules[id].label, module.icon, count);
+                })}
+              </div>
+            </div>
+          );
+        })}
 
         <div className="mt-auto space-y-0.5 border-t border-[var(--border)] pt-2">
           {renderDocsItem()}
-          {canSee("settings") && (
-            <button
-              type="button"
-              onClick={() => onNavigate("settings")}
-              aria-label={rail ? t.modules.settings.label : undefined}
-              aria-current={activeItem === "settings" ? "page" : undefined}
-              title={rail ? t.modules.settings.label : undefined}
-              className={itemClass(activeItem === "settings")}
-            >
-              {React.createElement(getModule("settings")?.icon ?? Code2, {
-                className: "h-[18px] w-[18px] flex-shrink-0",
-                "aria-hidden": true,
-              })}
-              {!rail && (
-                <span className="min-w-0 flex-1 truncate text-left">
-                  {t.modules.settings.label}
-                </span>
-              )}
-            </button>
-          )}
         </div>
       </nav>
 

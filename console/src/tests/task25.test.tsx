@@ -57,69 +57,77 @@ function sidebarLabels(): string[] {
     .map((button) => button.textContent?.trim() ?? "");
 }
 
-describe("Task 25 — flat sidebar", () => {
+const SIDEBAR_LABELS = [
+  "dashboard",
+  "queue",
+  "ecosystem",
+  "apps",
+  "connect-map",
+  "caps",
+  "catalog",
+  "access-requests",
+  "grants",
+  "records",
+  "files",
+  "lineage",
+  "users",
+  "orgs",
+  "consents",
+  "emergency",
+  "audit",
+  "workflows",
+  "traffic",
+  "requests",
+  "settings",
+] as const;
+
+describe("Task 25 — grouped sidebar", () => {
   beforeEach(resetState);
 
-  it("lists one flat level of navigation and a separate system group", async () => {
+  it("lists every screen grouped under five areas plus a docs footer item", async () => {
     await openScreen("dashboard", viStrings.dashboard.title);
     expect(sidebarLabels()).toEqual([
-      viStrings.modules.dashboard.label,
-      viStrings.modules.ecosystem.label,
-      viStrings.modules.queue.label,
-      viStrings.modules.apps.label,
-      viStrings.modules.caps.label,
-      viStrings.modules.catalog.label,
-      viStrings.modules["access-requests"].label,
-      viStrings.modules.users.label,
-      viStrings.modules.orgs.label,
-      viStrings.modules.audit.label,
+      ...SIDEBAR_LABELS.map((id) => viStrings.modules[id].label),
       viStrings.platform.docsApi,
-      viStrings.modules.settings.label,
     ]);
     expect(within(sidebar()).queryByText(/OLP|Lõi|Mở rộng/)).toBeNull();
   });
 
-  it("highlights Năng lực while a capability-sharing page is open", async () => {
+  it("highlights the grants item while the grants page is open", async () => {
     await openScreen("grants", viStrings.grants.title);
     expect(
       within(sidebarNav()).getByRole("button", {
-        name: viStrings.modules.caps.label,
+        name: viStrings.modules.grants.label,
       })
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("highlights Nhật ký kiểm toán while a security page is open", async () => {
+  it("highlights the consents item while the consents page is open", async () => {
     await openScreen("consents", viStrings.consents.title);
     expect(
       within(sidebarNav()).getByRole("button", {
-        name: viStrings.modules.audit.label,
+        name: viStrings.modules.consents.label,
       })
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps the same icons accessible when the sidebar is collapsed", async () => {
+  it("keeps the same items accessible when the sidebar is collapsed", async () => {
     await openScreen("dashboard", viStrings.dashboard.title);
     fireEvent.click(
       screen.getByRole("button", { name: viStrings.session.collapseSidebar })
     );
-    for (const label of [
-      viStrings.modules.dashboard.label,
-      viStrings.modules.ecosystem.label,
-      viStrings.modules.queue.label,
-      viStrings.modules.apps.label,
-      viStrings.modules.caps.label,
-      viStrings.modules.catalog.label,
-      viStrings.modules["access-requests"].label,
-      viStrings.modules.users.label,
-      viStrings.modules.orgs.label,
-      viStrings.modules.audit.label,
-      viStrings.platform.docsApi,
-      viStrings.modules.settings.label,
-    ]) {
+    for (const id of SIDEBAR_LABELS) {
       expect(
-        within(sidebarNav()).getByRole("button", { name: label })
+        within(sidebarNav()).getByRole("button", {
+          name: viStrings.modules[id].label,
+        })
       ).toBeInTheDocument();
     }
+    expect(
+      within(sidebarNav()).getByRole("button", {
+        name: viStrings.platform.docsApi,
+      })
+    ).toBeInTheDocument();
   });
 });
 
