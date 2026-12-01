@@ -73,7 +73,7 @@ test("pg_dump/pg_restore preserves real data and tenant RLS in an isolated tempo
       "CREATE ROLE junctura_event_api NOLOGIN NOBYPASSRLS; CREATE ROLE junctura_event_observer NOLOGIN NOBYPASSRLS; " +
       "CREATE ROLE junctura_search_worker NOLOGIN NOBYPASSRLS; CREATE ROLE junctura_objects_worker NOLOGIN NOBYPASSRLS; " +
       "CREATE ROLE junctura_app_access_api NOLOGIN NOBYPASSRLS; " +
-      "CREATE ROLE junctura_consent_lookup NOLOGIN NOBYPASSRLS; CREATE ROLE junctura_queue_api NOLOGIN NOBYPASSRLS;"]);
+      "CREATE ROLE junctura_consent_lookup NOLOGIN NOBYPASSRLS; CREATE ROLE junctura_queue_api NOLOGIN NOBYPASSRLS; CREATE ROLE junctura_lineage_api NOLOGIN NOBYPASSRLS;"]);
     await sourceSql(`INSERT INTO app_private.subject_bindings(tenant_id,issuer,subject_id,login_subject)
       VALUES('tenant-a','https://recovery.example.invalid','subject-${id}','recovery-${id}');`);
     bindingSeeded = true;
@@ -314,6 +314,48 @@ test("pg_dump/pg_restore preserves real data and tenant RLS in an isolated tempo
     const auditQuery=await docker(['exec',target,'psql','-U','junctura_admin','-d','recovered','-v','ON_ERROR_STOP=1','-Atc',
       `SET ROLE junctura_audit_api; SELECT set_config('request.jwt.claims','${auditClaims}',false); SELECT EXISTS(SELECT 1 FROM jsonb_array_elements(core.audit_query('{"limit":100}'::jsonb)->'value'->'items') item WHERE item->>'resourceId'='${id}');`]);
     assert.equal(auditQuery.stdout.trim().split(/\r?\n/).at(-1),'t','Restored protected audit query returns the event');
+
+    const lineageSql = async (sql) => (await docker(["exec", target, "psql", "-U", "junctura_admin",
+      "-d", "recovered", "-v", "ON_ERROR_STOP=1", "-Atc", sql])).stdout.trim().split(/\r?\n/).at(-1);
+    assert.equal(await lineageSql(
+      "SELECT has_function_privilege('junctura_lineage_api','core.record_lineage(jsonb)','EXECUTE')," +
+      "has_function_privilege('junctura_audit_api','core.record_lineage(jsonb)','EXECUTE')," +
+      "has_table_privilege('junctura_lineage_api','core.app_records','SELECT');"), "t|f|f");
+    const shareId = randomUUID();
+    const consentId = randomUUID();
+    await lineageSql(`INSERT INTO app_private.resource_shares
+      (tenant_id,share_id,owner_app_id,grantee_app_id,resource_type,resource_id,action,expires_at)
+      VALUES ('tenant-a','${shareId}','${id}','${otherApp}','record','${id}','read',now()-interval '1 day'),
+        ('tenant-a','${randomUUID()}','${otherApp}','${id}','record','${id}','read',now()+interval '1 day');
+      INSERT INTO app_private.principals(tenant_id,issuer,subject,management_client,permissions)
+      VALUES ('tenant-b','https://recovery.example.invalid','recovery-${id}','restore-${id}',ARRAY['audit.read']::text[]);
+      UPDATE core.app_records SET consent_subject='recovery-${id}',resource_unit='unit-a'
+      WHERE tenant_id='tenant-a' AND id='${id}';
+      INSERT INTO app_private.resource_consents
+        (tenant_id,consent_id,issuer,subject_id,login_subject,recipient_unit,resource_type,resource_id,record_incarnation,purpose,expires_at)
+      SELECT tenant_id,'${consentId}','https://recovery.example.invalid','subject-${id}',consent_subject,
+        'unit-a','record',id,incarnation,'recovery',now()-interval '1 day'
+      FROM core.app_records WHERE tenant_id='tenant-a' AND id='${id}';`);
+    const readLineage = async (claims, ownerAppId = id) => JSON.parse(await lineageSql(
+      `SET ROLE junctura_lineage_api;
+      SELECT set_config('request.jwt.claims','${JSON.stringify(claims)}',false);
+      SELECT core.record_lineage('${JSON.stringify({ collection: "recovery_fixture", id, ownerAppId })}'::jsonb);`));
+    const lineageClaims = JSON.parse(auditClaims);
+    const lineage = await readLineage(lineageClaims);
+    assert.equal(lineage.status, 200);
+    assert.equal(lineage.value.record.id, id);
+    assert.equal(lineage.value.record.resourceUnit, "unit-a");
+    assert.equal(lineage.value.record.hasConsentSubject, true);
+    assert.equal(Object.hasOwn(lineage.value.record, "data"), false);
+    assert.deepEqual(lineage.value.shares.map((share) => share.shareId), [shareId]);
+    assert.deepEqual(lineage.value.consents.map(({ consentId, status }) => [consentId, status]), [[consentId, "expired"]]);
+    const access = lineage.value.accesses.find((event) => event.action === "application.recovery_fixture");
+    assert.ok(access);
+    assert.equal(Object.hasOwn(access, "subject"), false);
+    assert.equal(JSON.stringify(lineage.value).includes(`subject-${id}`), false);
+    assert.equal((await readLineage({ ...lineageClaims, client_id: "unverified" })).status, 403);
+    assert.equal((await readLineage({ ...lineageClaims, tenant_id: "tenant-b" })).status, 404);
+    assert.equal((await readLineage(lineageClaims, otherApp)).status, 404);
   } finally {
     if (target && /^[0-9a-f]{64}$/.test(target)) await docker(["stop", target]);
     if (bindingSeeded) await sourceSql(`BEGIN;
