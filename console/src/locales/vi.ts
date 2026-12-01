@@ -508,7 +508,7 @@ export const vi = {
   "common": {
     "appName": "Junctura Console",
     "appSubtitle": "Trung tâm điều khiển Junctura DX-OS",
-    "tagline": "Một nền tảng. Nhiều ứng dụng. Năng lực kết nối.",
+    "tagline": "Một nền tảng. Nhiều ứng dụng. Chức năng kết nối.",
     "layer1Notice": "Control Plane Vận hành Layer-1 (Headless PaaS)",
     "liveMode": "KẾT NỐI TRỰC TIẾP",
     "liveModeTooltip": "Đang truy vấn cổng API Junctura đã cấu hình. Dữ liệu mẫu không được dùng.",
@@ -659,121 +659,119 @@ export const vi = {
     "theme": "Giao diện"
   },
   "moduleGroups": {
-    "overview": "Tổng quan",
-    "connect": "Ứng dụng và kết nối",
-    "data": "Dữ liệu",
-    "process": "Tự động hóa",
-    "access": "Quản lý truy cập",
-    "security": "An toàn và kiểm toán",
-    "system": "Hệ thống"
+    "home": "Trang chủ",
+    "apps": "Ứng dụng",
+    "data": "Dữ liệu & tệp",
+    "people": "Người dùng & quyền",
+    "monitoring": "Giám sát & an toàn"
   },
   "pageTabs": {
     "label": "Trang trong chức năng"
   },
   "modules": {
     "dashboard": {
-      "label": "Tổng quan",
-      "desc": "Số liệu vận hành, biểu đồ lưu lượng và nhật ký lệnh gọi."
+      "label": "Hôm nay",
+      "desc": "Những việc cần biết và việc cần duyệt trong hôm nay."
     },
     "ecosystem": {
-      "label": "Hệ sinh thái",
-      "desc": "Tổng quan ứng dụng, mức hoạt động và kết nối trong môi trường."
+      "label": "Toàn cảnh hệ thống",
+      "desc": "Các ứng dụng, mức hoạt động và kết nối trong hệ thống."
     },
     "traffic": {
-      "label": "Lưu lượng",
+      "label": "Lưu lượng truy cập",
       "desc": "Số lệnh gọi, lỗi và độ trễ theo từng phút."
     },
     "requests": {
-      "label": "Nhật ký request",
-      "desc": "Các lệnh gọi gần nhất đi qua lõi và mã kết quả trả về."
+      "label": "Lượt gọi gần đây",
+      "desc": "Các lệnh gọi gần nhất và kết quả trả về."
     },
     "queue": {
       "label": "Việc cần duyệt",
-      "desc": "Yêu cầu chờ người thứ hai quyết định."
+      "desc": "Các yêu cầu đang chờ một người khác quyết định."
     },
     "apps": {
       "label": "Ứng dụng",
-      "desc": "Đăng ký, duyệt, tạm ngưng ứng dụng của các đơn vị."
+      "desc": "Đăng ký, duyệt và tạm ngưng ứng dụng của các đơn vị."
     },
     "connect-map": {
-      "label": "Kết nối giữa ứng dụng",
-      "desc": "Ai đang dùng năng lực của ai, theo trạng thái và hạn dùng."
+      "label": "Sơ đồ kết nối",
+      "desc": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào."
     },
     "caps": {
-      "label": "Năng lực",
-      "desc": "Chức năng ứng dụng công bố cho ứng dụng khác gọi."
+      "label": "Chức năng chia sẻ",
+      "desc": "Các chức năng ứng dụng công bố cho ứng dụng khác dùng."
     },
     "catalog": {
-      "label": "Danh mục",
-      "desc": "Các chức năng đã công bố và trạng thái quyền của ứng dụng bạn."
+      "label": "Danh mục chức năng",
+      "desc": "Các chức năng đã công bố và quyền của ứng dụng bạn."
     },
     "access-requests": {
-      "label": "Yêu cầu truy cập",
-      "desc": "Yêu cầu xin dùng chức năng gửi đến ứng dụng của bạn và các yêu cầu đã gửi."
+      "label": "Yêu cầu dùng chức năng",
+      "desc": "Yêu cầu xin dùng chức năng gửi đến và đi từ ứng dụng của bạn."
     },
     "grants": {
-      "label": "Quyền truy cập",
-      "desc": "Ai được gọi năng lực nào, mục đích gì, đến khi nào."
+      "label": "Quyền đã cấp",
+      "desc": "Xem ứng dụng nào đang được dùng chức năng của ứng dụng khác và thu hồi khi cần."
     },
     "executions": {
-      "label": "Lượt gọi năng lực",
-      "desc": "Các lần ứng dụng gọi năng lực của nhau và kết quả."
+      "label": "Lượt gọi chức năng chia sẻ",
+      "desc": "Các lần ứng dụng gọi chức năng chia sẻ của nhau và kết quả."
     },
     "compositions": {
-      "label": "Ghép năng lực",
-      "desc": "Chuỗi nhiều năng lực chạy nối tiếp thành một việc."
+      "label": "Kết hợp chức năng",
+      "desc": "Chuỗi nhiều chức năng chia sẻ chạy nối tiếp thành một việc."
     },
     "records": {
       "label": "Dữ liệu",
-      "desc": "Tổng quan dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng."
+      "desc": "Dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng."
     },
     "files": {
       "label": "Tệp",
-      "desc": "Tệp và tài liệu, quét mã độc khi nhận."
+      "desc": "Tệp và tài liệu, được quét mã độc khi nhận."
     },
     "shares": {
       "label": "Chia sẻ",
       "desc": "Bản ghi hoặc tệp chia sẻ chỉ đọc, có hạn dùng."
     },
     "workflows": {
-      "label": "Quy trình",
-      "desc": "Định nghĩa quy trình và lượt chạy."
+      "label": "Quy trình tự động",
+      "desc": "Các quy trình và lượt chạy tự động."
     },
     "users": {
       "label": "Người dùng",
-      "desc": "Tài khoản, vai trò, phiên đăng nhập."
+      "desc": "Tài khoản, vai trò và phiên đăng nhập."
     },
     "roles": {
       "label": "Vai trò",
       "desc": "Nhóm quyền gán cho người dùng."
     },
     "orgs": {
-      "label": "Tổ chức",
-      "desc": "Các tổ chức và đơn vị trực thuộc."
+      "label": "Đơn vị",
+      "desc": "Các đơn vị và phòng ban trực thuộc."
     },
     "audit": {
-      "label": "Nhật ký kiểm toán",
-      "desc": "Mọi thao tác quan trọng, niêm phong bằng chuỗi băm."
+      "label": "Lịch sử thao tác",
+      "desc": "Mọi thao tác quan trọng, được niêm phong chống sửa (hash chain)."
     },
     "consents": {
-      "label": "Đồng ý của người dùng",
+      "label": "Đồng ý của chủ dữ liệu",
       "desc": "Ai đồng ý cho ứng dụng nào dùng dữ liệu của mình."
     },
     "emergency": {
-      "label": "Truy cập ngoại lệ (break-glass)",
-      "desc": "Lượt xem dữ liệu không có đồng ý, cần hậu kiểm."
+      "label": "Truy cập ngoại lệ cần hậu kiểm",
+      "desc": "Các lượt xem dữ liệu chưa có đồng ý và cần được hậu kiểm."
     },
     "lineage": {
-      "label": "Phả hệ dữ liệu",
-      "desc": "Nguồn gốc, chia sẻ, đồng thuận và lượt truy cập của một bản ghi."
+      "label": "Dữ liệu này từ đâu?",
+      "desc": "Xem nguồn gốc, chia sẻ, đồng ý và lượt truy cập của một bản ghi."
     },
     "quarantine": {
       "label": "Tệp bị chặn",
       "desc": "Tệp bị bộ quét mã độc từ chối vì chứa mã độc."
     },
     "secrets": {
-      "label": "Bí mật",
-      "desc": "Khóa và mật khẩu ứng dụng lưu trong kho bí mật."
+      "label": "Khoá bí mật",
+      "desc": "Khoá và mật khẩu ứng dụng lưu trong kho bí mật."
     },
     "services": {
       "label": "Dịch vụ nền tảng",
@@ -785,7 +783,7 @@ export const vi = {
     },
     "settings": {
       "label": "Cài đặt",
-      "desc": "Tên tổ chức, ngôn ngữ, phiên đăng nhập."
+      "desc": "Kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện."
     }
   },
   "environment": {
@@ -794,8 +792,8 @@ export const vi = {
     "tenant": "Tenant: {tenant}"
   },
   "ecosystem": {
-    "title": "Hệ sinh thái",
-    "subtitle": "Tổng quan các ứng dụng đã đăng ký, mức hoạt động và kết nối trong môi trường này.",
+    "title": "Toàn cảnh hệ thống",
+    "subtitle": "Các ứng dụng đã đăng ký, mức hoạt động và kết nối trong hệ thống.",
     "loading": "Đang tải số liệu hệ sinh thái...",
     "loadErrorTitle": "Không tải được số liệu hệ sinh thái",
     "loadErrorDesc": "Cổng API chưa trả về số liệu. Hãy thử lại; không có số liệu ước lượng nào được hiển thị.",
@@ -986,7 +984,7 @@ export const vi = {
   },
   "queue": {
     "title": "Việc cần duyệt",
-    "subtitle": "Ai đề xuất thì người khác duyệt. Đây là những yêu cầu đang chờ quyết định.",
+    "subtitle": "Những yêu cầu đang chờ một người khác quyết định.",
     "filterLabel": "Loại yêu cầu",
     "filterAll": "Tất cả",
     "filterApplications": "Ứng dụng",
@@ -1053,8 +1051,8 @@ export const vi = {
     "capabilities": "Chia sẻ năng lực"
   },
   "dashboard": {
-    "title": "Tổng quan",
-    "subtitle": "Lưu lượng, lỗi và độ trễ của lõi trong 60 phút gần nhất.",
+    "title": "Hôm nay",
+    "subtitle": "Việc cần biết và việc cần duyệt của hệ thống trong hôm nay.",
     "tabUsage": "Sử dụng & Lệnh gọi",
     "tabSystem": "Hệ thống & Sức khỏe",
     "tabOverview": "Tổng quan",
@@ -1318,8 +1316,8 @@ export const vi = {
     "recentError": "Không tải được request gần đây.",
     "viewMore": "Xem thêm",
     "viewAllRequests": "Mở nhật ký request",
-    "trafficTitle": "Lưu lượng",
-    "trafficSubtitle": "Số lượt gọi, lỗi và độ trễ theo từng tính năng trong 60 phút gần nhất.",
+    "trafficTitle": "Lưu lượng truy cập",
+    "trafficSubtitle": "Số lệnh gọi, lỗi và độ trễ theo từng phút.",
     "featureTableTitle": "Lượt gọi theo tính năng",
     "featureTableDesc": "Số lượt gọi, lỗi và độ trễ của từng tính năng trong 60 phút gần nhất, xếp theo lượt gọi giảm dần.",
     "featureEmptyTitle": "Chưa có lưu lượng theo tính năng",
@@ -1346,8 +1344,8 @@ export const vi = {
     },
     "featureSparklineAria": "Lượt gọi mỗi phút của {name}",
     "featureBarAria": "Tỷ lệ lượt gọi của {name} so với tính năng cao nhất",
-    "logsTitle": "Nhật ký request",
-    "logsSubtitle": "Tối đa 100 lệnh gọi gần nhất, lọc theo mã trạng thái và phương thức.",
+    "logsTitle": "Lượt gọi gần đây",
+    "logsSubtitle": "Các lệnh gọi gần nhất và kết quả trả về.",
     "logsFilterStatus": "Mã trạng thái",
     "logsFilterMethod": "Phương thức",
     "logsAllStatuses": "Mọi mã trạng thái",
@@ -1678,7 +1676,7 @@ export const vi = {
     "providerOriginLabel": "Nguồn gốc nhà cung cấp",
     "oauthClientLabel": "Mã OAuth client",
     "title": "Ứng dụng",
-    "subtitle": "Phần mềm của từng đơn vị kết nối vào Junctura. Mỗi ứng dụng có danh tính và dữ liệu riêng.",
+    "subtitle": "Đăng ký, duyệt và tạm ngưng ứng dụng của các đơn vị.",
     "selfRegistrationNotice": "Ứng dụng tự đăng ký qua API. Quản trị viên chỉ xem, duyệt, từ chối hoặc thu hồi; không tạo ứng dụng từ Console.",
     "detailOwnerUnit": "Đơn vị sở hữu",
     "detailRegisteredAt": "Ngày đăng ký",
@@ -1863,7 +1861,7 @@ export const vi = {
   },
   "records": {
     "title": "Dữ liệu",
-    "subtitle": "Tổng quan dữ liệu có cấu trúc của từng ứng dụng, theo bộ dữ liệu và lần cập nhật gần nhất.",
+    "subtitle": "Dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng.",
     "privacyNote": "Nội dung dữ liệu thuộc về từng ứng dụng; quản trị viên chỉ xem tổng hợp.",
     "statApplications": "Ứng dụng có dữ liệu",
     "statApplicationsHint": "ứng dụng đang lưu bản ghi",
@@ -1922,8 +1920,8 @@ export const vi = {
     "permissionDeniedDesc": "Tài khoản cần quyền audit.read để xem số liệu tổng hợp của các ứng dụng."
   },
   "files": {
-    "title": "Kho tệp",
-    "subtitle": "Tổng quan tệp của các ứng dụng: số lượng, dung lượng và tệp đang cách ly. Tên tệp và nội dung không hiển thị ở đây.",
+    "title": "Tệp",
+    "subtitle": "Tệp và tài liệu của các ứng dụng, được quét mã độc khi nhận.",
     "statFiles": "Số tệp",
     "statFilesHint": "tệp đang lưu trong kho",
     "statStorage": "Dung lượng",
@@ -2095,8 +2093,8 @@ export const vi = {
     "writerRequired": "Cần quyền core-writer để thao tác chia sẻ."
   },
   "workflows": {
-    "title": "Quy trình",
-    "subtitle": "Tổng quan định nghĩa và lượt chạy. Quản trị viên chỉ xem; các bước do ứng dụng xử lý.",
+    "title": "Quy trình tự động",
+    "subtitle": "Xem các quy trình tự động và các lượt chạy của chúng.",
     "readOnlyNote": "Quản trị viên chỉ xem; lượt chạy được xử lý trong ứng dụng đã bắt đầu nó.",
     "statDefinitions": "Quy trình",
     "statRunning": "Đang chạy",
@@ -2183,8 +2181,8 @@ export const vi = {
     "capabilityNotice": "Lưu ý: Trình tra cứu này chỉ liệt kê các chức năng của API nền tảng đã chạy thật. Bản nháp API năng lực v1 nằm riêng ở mục Năng lực mở rộng."
   },
   "audit": {
-    "title": "Nhật ký kiểm toán",
-    "subtitle": "Mọi thao tác quan trọng được ghi lại và không thể sửa hay xóa.",
+    "title": "Lịch sử thao tác",
+    "subtitle": "Xem mọi thao tác quan trọng; nhật ký được niêm phong chống sửa.",
     "exportCsv": "Xuất CSV",
     "exported": "Đã xuất {n} sự kiện ra tệp CSV.",
     "exportEmpty": "Không có sự kiện nào để xuất.",
@@ -2239,8 +2237,8 @@ export const vi = {
     "tableCaption": "Danh sách sự kiện kiểm toán"
   },
   "consents": {
-    "title": "Đồng ý của người dùng",
-    "subtitle": "Khi lời gọi liên quan tới một người, người đó phải đồng ý trước. Người dùng tự cấp và rút lại đồng ý.",
+    "title": "Đồng ý của chủ dữ liệu",
+    "subtitle": "Xem ai đồng ý cho ứng dụng nào dùng dữ liệu của mình.",
     "verifiedHint": "Tài khoản này chưa có subjectId do operator gán. Operator cần gán subjectId của bạn trong nhà cung cấp danh tính; trước đó danh sách và việc cấp đồng ý của bạn bị từ chối.",
     "readOnlyNote": "Quản trị viên chỉ xem; việc rút lại đồng ý do người dùng thực hiện trong ứng dụng.",
     "searchPlaceholder": "Tìm theo người, ứng dụng hoặc phạm vi dữ liệu…",
@@ -2269,8 +2267,8 @@ export const vi = {
     "permissionHint": "Cần quyền audit.read để xem đồng ý của người dùng."
   },
   "emergency": {
-    "title": "Truy cập ngoại lệ (break-glass)",
-    "subtitle": "Số liệu tổng hợp và trạng thái hậu kiểm các lượt truy cập ngoại lệ.",
+    "title": "Truy cập ngoại lệ cần hậu kiểm",
+    "subtitle": "Xem các lượt xem dữ liệu chưa có đồng ý và cần được hậu kiểm.",
     "readOnlyNote": "Quản trị viên chỉ xem; việc xử lý truy cập ngoại lệ do ứng dụng/đơn vị thực hiện.",
     "listTitle": "Danh sách lượt truy cập",
     "searchPlaceholder": "Tìm theo ứng dụng, người dùng hoặc nội dung…",
@@ -2311,8 +2309,8 @@ export const vi = {
     "tableCaption": "Danh sách lượt truy cập ngoại lệ"
   },
   "lineage": {
-    "title": "Phả hệ dữ liệu",
-    "subtitle": "Xem nguồn gốc, chia sẻ, đồng thuận và lịch sử truy cập của một bản ghi. Không hiển thị nội dung bản ghi.",
+    "title": "Dữ liệu này từ đâu?",
+    "subtitle": "Xem nguồn gốc, chia sẻ, đồng ý và lượt truy cập của một bản ghi.",
     "ownerApp": "Ứng dụng sở hữu",
     "ownerAppPlaceholder": "Chọn ứng dụng",
     "applicationsError": "Không tải được danh sách ứng dụng",
@@ -2397,8 +2395,8 @@ export const vi = {
     "reason_head_mismatch": "đầu chuỗi không khớp"
   },
   "settings": {
-    "title": "Cài đặt & Tùy chọn hệ thống",
-    "subtitle": "Cấu hình kết nối cổng API, tổ chức, phiên đăng nhập, chính sách mật khẩu, ngôn ngữ và giao diện.",
+    "title": "Cài đặt",
+    "subtitle": "Điều chỉnh kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện.",
     "gatewaySectionTitle": "Cổng Gateway & Kết nối",
     "gatewaySectionDesc": "Console chỉ kết nối tới cùng nguồn gốc hoặc địa chỉ loopback đã được duyệt.",
     "gatewayUrlLabel": "Địa chỉ Junctura Gateway URL",
@@ -2476,7 +2474,7 @@ export const vi = {
   },
   "users": {
     "title": "Người dùng",
-    "subtitle": "Tài khoản người trong tổ chức. Đăng nhập qua hệ thống đăng nhập; vai trò quyết định họ thấy và làm được gì.",
+    "subtitle": "Xem tài khoản, vai trò và phiên đăng nhập của người dùng.",
     "invite": "Mời người dùng",
     "searchPlaceholder": "Tìm theo tên hoặc đơn vị...",
     "filterRole": "Vai trò",
@@ -2693,8 +2691,8 @@ export const vi = {
     "noUnitApps": "Chưa có ứng dụng triển khai."
   },
   "orgs": {
-    "title": "Tổ chức",
-    "subtitle": "Mỗi tổ chức là một không gian riêng: người dùng, ứng dụng và dữ liệu không lẫn với tổ chức khác.",
+    "title": "Đơn vị",
+    "subtitle": "Xem các đơn vị và phòng ban trực thuộc trong hệ thống.",
     "searchPlaceholder": "Tìm tổ chức...",
     "count": "{n} tổ chức",
     "treeTitle": "Cây tổ chức",
@@ -2808,8 +2806,8 @@ export const vi = {
   },
   "capabilities": {
     "state_deprecated": "Ngừng dùng",
-    "title": "Chia sẻ năng lực giữa các ứng dụng",
-    "subtitle": "Ứng dụng công bố chức năng, được cấp quyền có thời hạn, Junctura kiểm tra từng lần gọi và chủ sở hữu thu hồi bất cứ lúc nào.",
+    "title": "Chức năng chia sẻ",
+    "subtitle": "Các chức năng ứng dụng công bố cho ứng dụng khác dùng, kèm mức nhạy cảm và số ứng dụng đang được dùng.",
     "statusBadge": "Đã triển khai",
     "notice": "Danh mục năng lực, quan hệ tin cậy, kiểm toán và sơ đồ tin cậy luôn bật. Gọi chức năng (C4A) và ghép quy trình (C4B) đã triển khai nhưng tắt mặc định, bật bằng cấu hình khi cần. Ủy quyền thay người dùng chưa được hỗ trợ.",
     "modulesTitle": "Các mô-đun năng lực",
@@ -2912,7 +2910,7 @@ export const vi = {
   },
   "catalog": {
     "title": "Danh mục chức năng",
-    "subtitle": "Các chức năng đã công bố mà ứng dụng của bạn nhìn thấy, kèm trạng thái quyền hiện tại.",
+    "subtitle": "Các chức năng đã công bố và quyền hiện tại của ứng dụng bạn.",
     "colName": "Chức năng",
     "colProvider": "Ứng dụng cung cấp",
     "colVersion": "Phiên bản",
@@ -2946,8 +2944,8 @@ export const vi = {
     "requestDone": "Đã gửi yêu cầu xin dùng."
   },
   "accessRequests": {
-    "title": "Yêu cầu truy cập chức năng",
-    "subtitle": "Yêu cầu xin dùng chức năng gửi đến ứng dụng của bạn và các yêu cầu ứng dụng của bạn đã gửi.",
+    "title": "Yêu cầu dùng chức năng",
+    "subtitle": "Yêu cầu xin dùng chức năng gửi đến và đi từ ứng dụng của bạn.",
     "tabsLabel": "Hướng của yêu cầu",
     "tabIncoming": "Đến ứng dụng của bạn",
     "tabOutgoing": "Ứng dụng của bạn đã gửi",
@@ -2989,8 +2987,8 @@ export const vi = {
     "nextPage": "Trang kế"
   },
   "grants": {
-    "title": "Quyền truy cập",
-    "subtitle": "Ứng dụng đề xuất chia sẻ quyền; quản trị viên duyệt, từ chối hoặc thu hồi. Mỗi dòng là một quan hệ chia sẻ giữa hai ứng dụng.",
+    "title": "Quyền đã cấp",
+    "subtitle": "Xem ứng dụng nào đang được dùng chức năng của ứng dụng khác và thu hồi khi cần.",
     "lifecycleNote": "Ứng dụng đề xuất → Quản trị viên duyệt → Hiệu lực → (Thu hồi/Hết hạn)",
     "tabsLabel": "Trạng thái chia sẻ",
     "tabAll": "Tất cả",
@@ -3080,8 +3078,8 @@ export const vi = {
     "never": "—"
   },
   "connect": {
-    "title": "Kết nối giữa ứng dụng",
-    "subtitle": "Ứng dụng cung cấp ở bên trái, ứng dụng được dùng ở bên phải. Mỗi đường nối là một năng lực được chia sẻ, kèm trạng thái và hạn dùng.",
+    "title": "Sơ đồ kết nối",
+    "subtitle": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào, kèm trạng thái và hạn dùng.",
     "mapTitle": "Ai đang dùng năng lực của ai",
     "mapHint": "Rê hoặc dùng bàn phím tới một đường để xem chi tiết. Bấm một ứng dụng để làm nổi các kết nối của nó.",
     "ariaLabel": "Sơ đồ chia sẻ năng lực giữa các ứng dụng",

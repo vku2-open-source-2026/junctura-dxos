@@ -654,73 +654,71 @@ export const en: typeof vi = {
     "theme": "Theme"
   },
   "moduleGroups": {
-    "overview": "Overview",
-    "connect": "Applications & connections",
-    "data": "Data",
-    "process": "Automation",
-    "access": "Access management",
-    "security": "Safety & audit",
-    "system": "System"
+    "home": "Home",
+    "apps": "Apps",
+    "data": "Data & files",
+    "people": "People & access",
+    "monitoring": "Monitoring & safety"
   },
   "pageTabs": {
     "label": "Pages in this function"
   },
   "modules": {
     "dashboard": {
-      "label": "Overview",
-      "desc": "Operational numbers, traffic chart and request log."
+      "label": "Today",
+      "desc": "What you need to know and approve today."
     },
     "ecosystem": {
-      "label": "Ecosystem",
-      "desc": "Overview of applications, activity and connections in this environment."
+      "label": "System overview",
+      "desc": "Applications, activity and connections across the system."
     },
     "traffic": {
       "label": "Traffic",
-      "desc": "Requests, errors and latency per minute."
+      "desc": "Calls, errors and latency per minute."
     },
     "requests": {
-      "label": "Request log",
-      "desc": "Recent requests through the core and their status codes."
+      "label": "Recent calls",
+      "desc": "The most recent calls and their results."
     },
     "queue": {
       "label": "Approval queue",
-      "desc": "Requests waiting for a second person to decide."
+      "desc": "Requests waiting for another person to decide."
     },
     "apps": {
-      "label": "Applications",
+      "label": "Apps",
       "desc": "Register, approve and suspend applications across units."
     },
     "connect-map": {
-      "label": "Connections between applications",
-      "desc": "Who is using whose capabilities, by status and expiry."
+      "label": "Connection map",
+      "desc": "See which application is using whose functions."
     },
     "caps": {
-      "label": "Capabilities",
-      "desc": "Functions applications publish for other applications to call."
+      "label": "Shared functions",
+      "desc": "Functions an application publishes for other applications to use."
     },
     "catalog": {
-      "label": "Catalog",
-      "desc": "Published functions and the access state of your application."
+      "label": "Function catalogue",
+      "desc": "Published functions and your application's access."
     },
     "access-requests": {
-      "label": "Access requests",
-      "desc": "Access requests sent to your application and the ones you sent."
+      "label": "Function access requests",
+      "desc": "Function requests sent to and from your application."
     },
     "grants": {
-      "label": "Access grants",
-      "desc": "Who may call which capability, for what purpose, until when."
+      "label": "Granted access",
+      "desc": "See which applications may use another's functions and revoke when needed."
     },
     "executions": {
-      "label": "Capability calls",
-      "desc": "Each time an application calls another application's capability."
+      "label": "Shared function calls",
+      "desc": "Each time an application calls another application's shared function."
     },
     "compositions": {
-      "label": "Capability compositions",
-      "desc": "Several capabilities chained in sequence into one job."
+      "label": "Function combinations",
+      "desc": "Several shared functions chained in sequence into one job."
     },
     "records": {
       "label": "Data",
-      "desc": "Structured data overview by each application's datasets."
+      "desc": "Structured data by each application's datasets."
     },
     "files": {
       "label": "Files",
@@ -731,7 +729,7 @@ export const en: typeof vi = {
       "desc": "Read-only records or files shared with an expiry."
     },
     "workflows": {
-      "label": "Workflows",
+      "label": "Automated workflows",
       "desc": "Workflow definitions and executions."
     },
     "users": {
@@ -743,32 +741,32 @@ export const en: typeof vi = {
       "desc": "Permission groups assigned to users."
     },
     "orgs": {
-      "label": "Organisations",
-      "desc": "Organizations and their sub-units."
+      "label": "Units",
+      "desc": "Units and their sub-departments."
     },
     "audit": {
-      "label": "Audit log",
-      "desc": "Every important action, sealed in a hash chain."
+      "label": "Activity history",
+      "desc": "Every important action, sealed against tampering (hash chain)."
     },
     "consents": {
-      "label": "User consents",
+      "label": "Data owner consent",
       "desc": "Who allows which application to use their data."
     },
     "emergency": {
-      "label": "Break-glass access",
+      "label": "Exception access needing review",
       "desc": "Data views without consent that need review."
     },
     "lineage": {
-      "label": "Data lineage",
-      "desc": "Origin, shares, consents and access history of one record."
+      "label": "Where did this data come from?",
+      "desc": "See the origin, shares, consent and access history of one record."
     },
     "quarantine": {
       "label": "Blocked files",
       "desc": "Files rejected by malware scanner because they contain malware."
     },
     "secrets": {
-      "label": "Secrets",
-      "desc": "Application keys and passwords stored in secrets vault."
+      "label": "Secret keys",
+      "desc": "Application keys and passwords stored in the secret vault."
     },
     "services": {
       "label": "Platform services",
@@ -780,7 +778,7 @@ export const en: typeof vi = {
     },
     "settings": {
       "label": "Settings",
-      "desc": "Organisation name, language and sign-in sessions."
+      "desc": "Connection, organisation, sign-in, language and display."
     }
   },
   "environment": {
