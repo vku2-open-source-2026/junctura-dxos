@@ -155,8 +155,10 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
           humanAuditOperation(path, request.method))) ||
         (Boolean(identity.actor) && (delegatedExecutionRoute.test(path) ||
           delegatedWorkflowOperation(path, request.method))),
-      // A provider backend redeems capability tickets outside any unit.
-      providerRoute: !identity.actor && path === "/v1/capability-authorizations/introspect" ? true : undefined,
+      // App-level capability routes a backend uses without a unit: discovering the
+      // capabilities granted to the app and, as a provider, redeeming tickets.
+      providerRoute: !identity.actor && (path === "/v1/capability-authorizations/introspect" ||
+        (path === "/v1/capabilities" && request.method === "GET")) ? true : undefined,
       managerOnly: write && (path?.startsWith("/v2/data-schemas/") || path?.startsWith("/v2/data-masking/")),
       sourceClient: exchange ? claims.client_id : undefined,
       delegationEvent: exchange === "issue" ? "exchanged" : identity.actor && !exchange && !checkOnly ? "authorized" : undefined,

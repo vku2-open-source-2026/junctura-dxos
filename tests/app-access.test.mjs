@@ -294,7 +294,7 @@ test("direct app users reach only the human workflow task operations", async () 
     headers: { authorization: "Bearer a.b.c" } }, true), { status: 403, message: "capability_not_granted" });
 });
 
-test("provider ticket introspection is marked for the app-global backend scope only", async () => {
+test("capability discovery and ticket introspection are marked for the app-global backend scope only", async () => {
   const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
     sub: "service-account", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
     realm_access: { roles: ["core-reader", "core-writer"] }, client_id: "app-x" };
@@ -307,6 +307,9 @@ test("provider ticket introspection is marked for the app-global backend scope o
   });
   for (const [method, url, providerRoute] of [
     ["POST", "/v1/capability-authorizations/introspect", true],
+    ["GET", "/v1/capabilities", true],
+    ["GET", "/v1/capabilities?limit=10", true],
+    ["POST", "/v1/capabilities", undefined],
     ["POST", "/v1/capability-executions", undefined],
     ["GET", "/v2/data/records", undefined],
   ]) {

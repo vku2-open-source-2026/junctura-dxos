@@ -879,9 +879,9 @@ eligible assignments in one unit, that unit is selected. People with assignments
 an operator-set `junctura_unit` attribute in Keycloak. A service account of a partitioned app selects a
 unit with that attribute when it must act inside the unit. Without the attribute an enrolled backend is
 confined to the app-global scope — collection schemas, masking and records or objects whose
-`resource_unit` is NULL — and cannot read or write any unit's rows. A partitioned provider app's backend
-redeems capability tickets at `POST /v1/capability-authorizations/introspect` in that app-global scope;
-it needs no unit attribute for this. Keys, body fields and headers
+`resource_unit` is NULL — and cannot read or write any unit's rows. A partitioned app's backend
+discovers its granted capabilities with `GET /v1/capabilities` and, as a provider, redeems tickets at
+`POST /v1/capability-authorizations/introspect` in that app-global scope; it needs no unit attribute for these. Keys, body fields and headers
 supplied by the caller confer no unit authority. Core
 restricts deployed-app tokens to identity, records, objects and search. Enrolled owners with
 `applications.register` can also list their registrations and manage their own app metadata,
