@@ -9,6 +9,7 @@ All notable changes to Junctura are recorded here. Versions follow
 ## Unreleased
 
 - Let a partitioned provider app's backend redeem capability tickets without selecting a unit (migration 083).
+- Let a partitioned app's backend discover its granted capabilities without selecting a unit.
 - Accept delegated logins from an application's browser client when its audience names the backend client.
 - Retry Flowable completion conflicts without losing authorized capability results, and log redacted token exchange denials.
 
