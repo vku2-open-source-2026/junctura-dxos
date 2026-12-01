@@ -8,6 +8,10 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+### Added
+
+- Add read-only record lineage metadata for management callers with `audit.read` (migration 082).
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

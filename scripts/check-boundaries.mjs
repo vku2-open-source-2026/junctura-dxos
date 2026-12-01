@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   "modules/applications/keycloak.mjs",
   "modules/queues/queues.mjs",
   "modules/audit/audit.mjs",
+  "modules/audit/lineage.mjs",
   "modules/events/events.mjs",
   "modules/directory/directory.mjs",
   "modules/directory/keycloak.mjs",
