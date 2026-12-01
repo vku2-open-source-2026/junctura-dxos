@@ -147,11 +147,20 @@ sequenceDiagram
 
 ## Bắt đầu nhanh
 
-**Yêu cầu:** Git, Node.js 24, Docker Engine với Linux container (hoặc Docker Desktop) cùng Docker Compose ≥ 2.20. Khuyến nghị RAM 16 GB (dành ≥ 8 GB cho Docker).
+**Yêu cầu:** Docker Engine (hoặc Docker Desktop) với Docker Compose ≥ 2.20. Khuyến nghị RAM 16 GB (dành ≥ 8 GB cho Docker). Không cần cài sẵn Node.js.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
+```
+
+Một lệnh này tải bản phát hành mới nhất vào thư mục `junctura`, dùng Node.js 24 có sẵn hoặc tự tải một bản riêng đã kiểm checksum, dùng image Core và Console dựng sẵn khi có, tạo `.env` với mật khẩu ngẫu nhiên, khởi động, tạo tài khoản và dữ liệu mô phỏng, kiểm tra sức khoẻ rồi in địa chỉ Console. Đổi cổng: `JUNCTURA_PORT=18080 JUNCTURA_CONSOLE_PORT=13000` đặt trước `bash`. Trên Windows, chạy trong WSL2.
+
+Cài từ bản clone, hoặc chạy từng bước bằng npm khi đã có Node.js 24:
 
 ```sh
 git clone https://github.com/vku2-open-source-2026/junctura-dxos.git
 cd junctura-dxos
+bash install.sh      # hoặc từng bước:
 npm run setup        # tạo .env với mật khẩu ngẫu nhiên
 npm run local:demo   # build, khởi động, tạo tài khoản và dữ liệu mô phỏng
 npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng

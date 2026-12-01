@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Junctura Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Installs Junctura on a fresh runner with the one-line installer and records how long it takes.
+name: Clean install
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["install.sh", "compose.yaml", ".github/workflows/install.yml"]
+  push:
+    branches: [main]
+    paths: ["install.sh"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - name: Install from this checkout with a downloaded Node.js
+        if: github.event_name == 'pull_request'
+        env:
+          JUNCTURA_NODE: portable
+        run: bash install.sh
+      - name: Install with the published one-line command
+        if: github.event_name != 'pull_request'
+        env:
+          JUNCTURA_VERSION: ${{ github.ref_name }}
+        run: curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/install.sh" | bash
+      - name: Console answers
+        run: |
+          curl -fsS -o /dev/null -H 'Accept: text/html' http://127.0.0.1:3000/
+      - name: Container diagnostics
+        if: failure()
+        run: |
+          dir=.; [ -f compose.yaml ] || dir=junctura
+          cd "$dir" && docker compose --profile console ps && docker compose --profile console logs --tail 80
