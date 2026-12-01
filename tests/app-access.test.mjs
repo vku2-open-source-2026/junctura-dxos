@@ -294,6 +294,29 @@ test("direct app users reach only the human workflow task operations", async () 
     headers: { authorization: "Bearer a.b.c" } }, true), { status: 403, message: "capability_not_granted" });
 });
 
+test("provider ticket introspection is marked for the app-global backend scope only", async () => {
+  const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
+    sub: "service-account", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
+    realm_access: { roles: ["core-reader", "core-writer"] }, client_id: "app-x" };
+  const payloads = [];
+  const authorize = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
+    if (path.endsWith("/introspect")) return jsonResponse(claims);
+    assert.ok(path.endsWith("/rpc/app_access_check"));
+    payloads.push(JSON.parse(options.body).payload);
+    return jsonResponse({ status: 200, value: { appId, unit: null, roles: [], human: false } });
+  });
+  for (const [method, url, providerRoute] of [
+    ["POST", "/v1/capability-authorizations/introspect", true],
+    ["POST", "/v1/capability-executions", undefined],
+    ["GET", "/v2/data/records", undefined],
+  ]) {
+    await authorize({ method, url, headers: { authorization: "Bearer a.b.c" } }, true);
+    assert.equal(payloads.at(-1).providerRoute, providerRoute, `${method} ${url}`);
+  }
+  const migration = readFileSync(new URL("../infra/postgres/083-provider-introspect-scope.sql", import.meta.url), "utf8");
+  assert.match(migration, /requested_unit IS NULL AND \(coalesce\(\(payload->>'userRoute'\)::boolean,false\)\s+OR coalesce\(\(payload->>'providerRoute'\)::boolean,false\)\)/);
+});
+
 test("direct app users read audit events while delegated actors keep delegated routes only", async () => {
   const claims = { active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
     sub: "subject", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
