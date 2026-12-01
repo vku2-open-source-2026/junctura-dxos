@@ -7,6 +7,7 @@ import {
   DIRECTORY_SYNC_CLIENT,
   DIRECTORY_SYNC_ROLES,
   bindingStatement,
+  consoleOriginPatch,
   driftedMappers,
   mapperPatch,
   main,
@@ -163,4 +164,16 @@ test("provisioning creates the sync client, aligns old clients and removes exces
   assert.equal(sync.enabled, false);
   assert.equal(rotatedSecretInvalidated, true);
   assert.deepEqual(assigned, roles);
+});
+
+test("the Console client gains the public origin once and keeps loopback entries", () => {
+  const client = { id: "c1", clientId: "junctura-console", redirectUris: ["http://127.0.0.1:3000/*"],
+    webOrigins: ["http://127.0.0.1:3000"], attributes: { "post.logout.redirect.uris": "http://127.0.0.1:3000/*", keep: "yes" } };
+  const patched = consoleOriginPatch(client, "https://junctura.studio/");
+  assert.deepEqual(patched.redirectUris, ["http://127.0.0.1:3000/*", "https://junctura.studio/*"]);
+  assert.deepEqual(patched.webOrigins, ["http://127.0.0.1:3000", "https://junctura.studio"]);
+  assert.equal(patched.attributes["post.logout.redirect.uris"], "http://127.0.0.1:3000/*##https://junctura.studio/*");
+  assert.equal(patched.attributes.keep, "yes");
+  assert.equal(consoleOriginPatch(patched, "https://junctura.studio"), null, "a second run changes nothing");
+  assert.equal(consoleOriginPatch(client, "http://127.0.0.1:3000"), null, "loopback stacks are already allowed");
 });
