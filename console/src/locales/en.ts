@@ -1046,6 +1046,33 @@ export const en: typeof vi = {
     "capabilities": "Capability sharing"
   },
   "dashboard": {
+    "today": {
+      "greeting": "Hello {name}.",
+      "greetingAnon": "Hello there.",
+      "statusReady": "All services are running normally.",
+      "statusDegraded": "Some services are slow or not ready yet. You can still view data.",
+      "statusError": "The platform is having trouble. Please try refreshing in a few minutes.",
+      "statusUnknown": "Checking service status…",
+      "startTitle": "Start here",
+      "startHide": "Hide",
+      "startSteps": [
+        { "title": "See the connected applications", "action": "Open Applications" },
+        { "title": "Approve a request waiting for you", "action": "Open Approvals" },
+        { "title": "See which application is using which application's functions", "action": "Open Grants" },
+        { "title": "Check the action history and the tamper-proof seal", "action": "Open Audit log" }
+      ],
+      "pendingTitle": "Approvals waiting for you",
+      "pendingApp": "Application registration: {name}",
+      "pendingGrant": "Function usage request",
+      "pendingViewAll": "View all",
+      "pendingEmptyTitle": "Nothing waiting",
+      "pendingEmptyDesc": "You can still view the connected applications.",
+      "pendingEmptyAction": "View applications",
+      "justNow": "just now",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n} h ago",
+      "daysAgo": "{n} d ago"
+    },
     "title": "Overview",
     "subtitle": "Core traffic, errors and latency over the last 60 minutes.",
     "tabUsage": "Usage & Requests",
