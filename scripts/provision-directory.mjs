@@ -93,6 +93,24 @@ export function subjectIdProfilePatch(current) {
   return profile;
 }
 
+// The Console signs in from the public gateway origin. The imported realm
+// lists loopback origins only, so a deployment behind a real domain needs its
+// PUBLIC_URL origin allowed as a redirect, web origin and logout target.
+// Returns null when the client already allows it.
+export function consoleOriginPatch(client, base) {
+  const origin = new URL(base).origin;
+  const redirect = `${origin}/*`;
+  const redirectUris = client.redirectUris ?? [];
+  const webOrigins = client.webOrigins ?? [];
+  const logout = (client.attributes?.["post.logout.redirect.uris"] ?? "").split("##").filter(Boolean);
+  if (redirectUris.includes(redirect) && webOrigins.includes(origin) && logout.includes(redirect)) return null;
+  return { ...client,
+    redirectUris: redirectUris.includes(redirect) ? redirectUris : [...redirectUris, redirect],
+    webOrigins: webOrigins.includes(origin) ? webOrigins : [...webOrigins, origin],
+    attributes: { ...client.attributes,
+      "post.logout.redirect.uris": (logout.includes(redirect) ? logout : [...logout, redirect]).join("##") } };
+}
+
 function baseOf(publicUrl) {
   return (publicUrl ?? "http://127.0.0.1:8080").trim().replace(/\/+$/, "");
 }
@@ -232,6 +250,14 @@ export async function main(args = process.argv.slice(2), {
       }
     }
     log(`• client ${clientId}: organization mappers aligned`);
+  }
+
+  const consoleClient = clients.find(client => client.clientId === "junctura-console");
+  if (consoleClient) {
+    const consolePath = `clients/${consoleClient.id}`;
+    const patch = consoleOriginPatch(await read(consolePath, "Read junctura-console"), base);
+    if (patch) await expect(await admin(consolePath, patch), [204], "Allow the public Console origin");
+    log(`• client junctura-console: ${new URL(base).origin} allowed`);
   }
 
   // The subjectId attribute is managed: declared in the user profile, edited

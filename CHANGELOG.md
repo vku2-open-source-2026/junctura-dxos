@@ -429,3 +429,7 @@ expiring, revocable and audited permission.
 
 Earlier implementation history and exact verification checkpoints remain in
 [the engineering history](docs/archive/architecture/ENGINEERING_HISTORY.md) and Git.
+
+### Fixed
+
+- `npm run directory:provision` now allows the `PUBLIC_URL` origin on the `junctura-console` client, so the Console can sign in behind a real domain instead of failing with `invalid_origin`.
