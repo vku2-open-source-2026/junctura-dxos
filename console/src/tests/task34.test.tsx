@@ -117,10 +117,10 @@ function principalsFixture() {
   };
 }
 
-describe("Task 34 — flat sidebar", () => {
+describe("Task 34 — grouped sidebar", () => {
   beforeEach(resetState);
 
-  it("shows exactly ten top-level items and two footer items", async () => {
+  it("shows all screens grouped and a docs footer item", async () => {
     installApiFetch();
     renderAt("dashboard");
     await screen.findByRole("heading", {
@@ -137,17 +137,27 @@ describe("Task 34 — flat sidebar", () => {
       .map((button) => button.textContent?.trim());
     expect(labels).toEqual([
       viStrings.modules.dashboard.label,
-      viStrings.modules.ecosystem.label,
       viStrings.modules.queue.label,
+      viStrings.modules.ecosystem.label,
       viStrings.modules.apps.label,
+      viStrings.modules["connect-map"].label,
       viStrings.modules.caps.label,
       viStrings.modules.catalog.label,
       viStrings.modules["access-requests"].label,
+      viStrings.modules.grants.label,
+      viStrings.modules.records.label,
+      viStrings.modules.files.label,
+      viStrings.modules.lineage.label,
       viStrings.modules.users.label,
       viStrings.modules.orgs.label,
+      viStrings.modules.consents.label,
+      viStrings.modules.emergency.label,
       viStrings.modules.audit.label,
-      viStrings.platform.docsApi,
+      viStrings.modules.workflows.label,
+      viStrings.modules.traffic.label,
+      viStrings.modules.requests.label,
       viStrings.modules.settings.label,
+      viStrings.platform.docsApi,
     ]);
   });
 });

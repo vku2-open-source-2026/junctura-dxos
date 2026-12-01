@@ -503,7 +503,7 @@ export const en: typeof vi = {
   "common": {
     "appName": "Junctura Console",
     "appSubtitle": "The Control Center for Junctura DX-OS",
-    "tagline": "One platform. Many applications. Connected capabilities.",
+    "tagline": "One platform. Many applications. Governed connections.",
     "layer1Notice": "Layer-1 Operational Control Plane (Headless PaaS)",
     "liveMode": "LIVE CONNECTED",
     "liveModeTooltip": "Querying the configured Junctura API gateway. Sample data is not used.",
@@ -654,73 +654,71 @@ export const en: typeof vi = {
     "theme": "Theme"
   },
   "moduleGroups": {
-    "overview": "Overview",
-    "connect": "Applications & connections",
-    "data": "Data",
-    "process": "Automation",
-    "access": "Access management",
-    "security": "Safety & audit",
-    "system": "System"
+    "home": "Home",
+    "apps": "Apps",
+    "data": "Data & files",
+    "people": "People & access",
+    "monitoring": "Monitoring & safety"
   },
   "pageTabs": {
     "label": "Pages in this function"
   },
   "modules": {
     "dashboard": {
-      "label": "Overview",
-      "desc": "Operational numbers, traffic chart and request log."
+      "label": "Today",
+      "desc": "What you need to know and approve today."
     },
     "ecosystem": {
-      "label": "Ecosystem",
-      "desc": "Overview of applications, activity and connections in this environment."
+      "label": "System overview",
+      "desc": "Applications, activity and connections across the system."
     },
     "traffic": {
       "label": "Traffic",
-      "desc": "Requests, errors and latency per minute."
+      "desc": "Calls, errors and latency per minute."
     },
     "requests": {
-      "label": "Request log",
-      "desc": "Recent requests through the core and their status codes."
+      "label": "Recent calls",
+      "desc": "The most recent calls and their results."
     },
     "queue": {
       "label": "Approval queue",
-      "desc": "Requests waiting for a second person to decide."
+      "desc": "Requests waiting for another person to decide."
     },
     "apps": {
-      "label": "Applications",
+      "label": "Apps",
       "desc": "Register, approve and suspend applications across units."
     },
     "connect-map": {
-      "label": "Connections between applications",
-      "desc": "Who is using whose capabilities, by status and expiry."
+      "label": "Connection map",
+      "desc": "See which application is using whose functions."
     },
     "caps": {
-      "label": "Capabilities",
-      "desc": "Functions applications publish for other applications to call."
+      "label": "Shared functions",
+      "desc": "Functions an application publishes for other applications to use."
     },
     "catalog": {
-      "label": "Catalog",
-      "desc": "Published functions and the access state of your application."
+      "label": "Function catalogue",
+      "desc": "Published functions and your application's access."
     },
     "access-requests": {
-      "label": "Access requests",
-      "desc": "Access requests sent to your application and the ones you sent."
+      "label": "Function access requests",
+      "desc": "Function requests sent to and from your application."
     },
     "grants": {
-      "label": "Access grants",
-      "desc": "Who may call which capability, for what purpose, until when."
+      "label": "Granted access",
+      "desc": "See which applications may use another's functions and revoke when needed."
     },
     "executions": {
-      "label": "Capability calls",
-      "desc": "Each time an application calls another application's capability."
+      "label": "Shared function calls",
+      "desc": "Each time an application calls another application's shared function."
     },
     "compositions": {
-      "label": "Capability compositions",
-      "desc": "Several capabilities chained in sequence into one job."
+      "label": "Function combinations",
+      "desc": "Several shared functions chained in sequence into one job."
     },
     "records": {
       "label": "Data",
-      "desc": "Structured data overview by each application's datasets."
+      "desc": "Structured data by each application's datasets."
     },
     "files": {
       "label": "Files",
@@ -731,7 +729,7 @@ export const en: typeof vi = {
       "desc": "Read-only records or files shared with an expiry."
     },
     "workflows": {
-      "label": "Workflows",
+      "label": "Automated workflows",
       "desc": "Workflow definitions and executions."
     },
     "users": {
@@ -743,32 +741,32 @@ export const en: typeof vi = {
       "desc": "Permission groups assigned to users."
     },
     "orgs": {
-      "label": "Organisations",
-      "desc": "Organizations and their sub-units."
+      "label": "Units",
+      "desc": "Units and their sub-departments."
     },
     "audit": {
-      "label": "Audit log",
-      "desc": "Every important action, sealed in a hash chain."
+      "label": "Activity history",
+      "desc": "Every important action, sealed against tampering (hash chain)."
     },
     "consents": {
-      "label": "User consents",
+      "label": "Data owner consent",
       "desc": "Who allows which application to use their data."
     },
     "emergency": {
-      "label": "Break-glass access",
+      "label": "Exception access needing review",
       "desc": "Data views without consent that need review."
     },
     "lineage": {
-      "label": "Data lineage",
-      "desc": "Origin, shares, consents and access history of one record."
+      "label": "Where did this data come from?",
+      "desc": "See the origin, shares, consent and access history of one record."
     },
     "quarantine": {
       "label": "Blocked files",
       "desc": "Files rejected by malware scanner because they contain malware."
     },
     "secrets": {
-      "label": "Secrets",
-      "desc": "Application keys and passwords stored in secrets vault."
+      "label": "Secret keys",
+      "desc": "Application keys and passwords stored in the secret vault."
     },
     "services": {
       "label": "Platform services",
@@ -780,7 +778,7 @@ export const en: typeof vi = {
     },
     "settings": {
       "label": "Settings",
-      "desc": "Organisation name, language and sign-in sessions."
+      "desc": "Connection, organisation, sign-in, language and display."
     }
   },
   "environment": {
@@ -973,10 +971,10 @@ export const en: typeof vi = {
     "loading": "Checking identity...",
     "authenticated": "Authenticated",
     "missing": "No access token entered",
-    "rejected": "Access token rejected",
+    "rejected": "Your session is no longer valid. Please sign in again.",
     "forbidden": "Access forbidden",
-    "unavailable": "Identity API unavailable",
-    "timeout": "Identity request timed out",
+    "unavailable": "The sign-in server is not responding. Please try again in a few minutes.",
+    "timeout": "The sign-in server took too long to respond. Please try again.",
     "verified": "Verified identity"
   },
   "queue": {
@@ -1048,6 +1046,33 @@ export const en: typeof vi = {
     "capabilities": "Capability sharing"
   },
   "dashboard": {
+    "today": {
+      "greeting": "Hello {name}.",
+      "greetingAnon": "Hello there.",
+      "statusReady": "All services are running normally.",
+      "statusDegraded": "Some services are slow or not ready yet. You can still view data.",
+      "statusError": "The platform is having trouble. Please try refreshing in a few minutes.",
+      "statusUnknown": "Checking service status…",
+      "startTitle": "Start here",
+      "startHide": "Hide",
+      "startSteps": [
+        { "title": "See the connected applications", "action": "Open Applications" },
+        { "title": "Approve a request waiting for you", "action": "Open Approvals" },
+        { "title": "See which application is using which application's functions", "action": "Open Grants" },
+        { "title": "Check the action history and the tamper-proof seal", "action": "Open Audit log" }
+      ],
+      "pendingTitle": "Approvals waiting for you",
+      "pendingApp": "Application registration: {name}",
+      "pendingGrant": "Function usage request",
+      "pendingViewAll": "View all",
+      "pendingEmptyTitle": "Nothing waiting",
+      "pendingEmptyDesc": "You can still view the connected applications.",
+      "pendingEmptyAction": "View applications",
+      "justNow": "just now",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n} h ago",
+      "daysAgo": "{n} d ago"
+    },
     "title": "Overview",
     "subtitle": "Core traffic, errors and latency over the last 60 minutes.",
     "tabUsage": "Usage & Requests",
@@ -3171,6 +3196,11 @@ export const en: typeof vi = {
     "heroTitle": "Connect your applications while keeping control of your data",
     "heroLead": "Junctura is an open-source platform that lets software inside one organisation share sign-in, data and functions. Every share is approved, time-bounded and recorded.",
     "heroNote": "Free, Apache-2.0 licensed. You run it on your own servers.",
+    "heroCards": [
+      { "title": "Approve apps and sharing", "desc": "Decide which applications may connect and which functions they may use." },
+      { "title": "Know where data lives and goes", "desc": "See what data is shared, with whom, for what purpose and until when." },
+      { "title": "Review every action", "desc": "History is sealed, so no one can tamper with it." }
+    ],
     "benefitsTitle": "Why organisations choose Junctura",
     "benefitsLead": "Each unit keeps its own software and data. Junctura is only the shared, governed connection.",
     "benefits": [
@@ -3212,8 +3242,8 @@ export const en: typeof vi = {
   "login": {
     "usernameLabel": "Username",
     "usernamePlaceholder": "Enter your username",
-    "title": "Sign in",
-    "subtitle": "Sign in to administer the platform",
+    "title": "Sign in to Junctura Console",
+    "subtitle": "For administrators of your organisation's platform.",
     "brandSubtitle": "The Junctura DX-OS control centre",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter your password",

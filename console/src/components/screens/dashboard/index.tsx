@@ -24,6 +24,9 @@ import { EmptyState } from "../../common/EmptyState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { TrafficChart } from "./TrafficChart";
+import { StatusLine } from "./StatusLine";
+import { GettingStarted } from "./GettingStarted";
+import { PendingPanel } from "./PendingPanel";
 import { formatClock, statusClass } from "./metrics";
 import { useRecentRequests, useTrafficSeries } from "./useMetrics";
 
@@ -113,6 +116,10 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
           </Button>
         }
       />
+
+      <StatusLine />
+      <GettingStarted onNavigate={onNavigate} />
+      <PendingPanel onNavigate={onNavigate} />
 
       {traffic.error ? (
         traffic.error === "forbidden" ? (
