@@ -19,11 +19,7 @@ A minimal server-side Node SDK is available in `sdk/node/`. There is no public d
 **Start here:** [What works today](ARCHITECTURE.md) · [Quickstart](#quickstart) · [First API request](#core-api-usage) · [Developer onboarding](GETTING_STARTED.md) · [Extension guide](DEVELOPING.md) · [Architecture](#three-tier-model) · [Roadmap](#development-roadmap)
 
 ```sh
-git clone https://github.com/vku2-open-source-2026/junctura-dxos.git
-cd junctura-dxos
-npm run setup
-npm run local:demo
-npm run healthcheck
+curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
 ```
 
 [Architecture](#three-tier-model) · [Quickstart](#quickstart) · [API usage](#core-api-usage) · [Status](#implementation-status) · [Roadmap](#development-roadmap) · [Documentation](#documentation-and-self-hosting)
@@ -151,6 +147,14 @@ This example is illustrative. Neither business application is included. Foundati
 | VPS/public-domain deployment | Future operational work. | Approve a target and verify TLS, secrets, backups and rollback. No public demo is configured. |
 
 ## Quickstart
+
+Only Docker with Compose 2.20 or newer is required:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
+```
+
+The installer fetches the latest release into `junctura`, uses Node.js 24 when present or downloads a checksum-verified copy, prefers the published images, starts the stack, seeds the read-only demo and prints the Console address. From a clone, run `bash install.sh`; on Windows, use WSL2. The manual steps follow.
 
 ### Prerequisites
 
