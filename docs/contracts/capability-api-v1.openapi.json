@@ -6616,6 +6616,96 @@
         ]
       }
     },
+    "/v1/lineage/records/{collection}/{id}": {
+      "get": {
+        "operationId": "getRecordLineage",
+        "summary": "Read the lineage metadata of one application record",
+        "description": "Implemented. Returns the owning application, record sharing history, the subject's record consents and consents for capabilities supplied by the record owner, and up to 200 audit events, newest first. Requires management audit.read with a verified issuer and client ID in the caller's tenant. Record content and consent subject identifiers are withheld. Unknown or repeated query parameters and a missing or malformed ownerAppId are rejected.",
+        "tags": [
+          "audit-events"
+        ],
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "ownerAppId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Record lineage metadata",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "./foundation-api.openapi.json#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordLineage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-junctura-required-permissions": [
+          "audit.read"
+        ],
+        "x-junctura-status": "implemented-record-lineage",
+        "x-junctura-source": "src/modules/audit/lineage.mjs",
+        "x-junctura-test-suite": "lineage",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-query-policy": "closed"
+      }
+    },
     "/v1/storage/summary": {
       "get": {
         "operationId": "getStorageSummary",
@@ -11550,6 +11640,275 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "RecordLineage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "shares",
+          "consents",
+          "accesses",
+          "audit",
+          "generatedAt"
+        ],
+        "properties": {
+          "record": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "collection",
+              "ownerAppId",
+              "ownerAppName",
+              "resourceUnit",
+              "createdAt",
+              "version",
+              "archivedAt",
+              "hasConsentSubject"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+              },
+              "collection": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "ownerAppId": {
+                "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+              },
+              "ownerAppName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "resourceUnit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-z][a-z0-9-]{1,63}$"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "archivedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "hasConsentSubject": {
+                "type": "boolean"
+              }
+            }
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordLineageShare"
+            }
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordLineageConsent"
+            }
+          },
+          "accesses": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/RecordLineageAccess"
+            }
+          },
+          "audit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "verifyHint"
+            ],
+            "properties": {
+              "verifyHint": {
+                "const": "POST /v1/audit-events/verify"
+              }
+            }
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordLineageShare": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shareId",
+          "granteeAppId",
+          "granteeAppName",
+          "action",
+          "expiresAt",
+          "createdAt"
+        ],
+        "properties": {
+          "shareId": {
+            "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+          },
+          "granteeAppId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "granteeAppName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "action": {
+            "const": "read"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordLineageConsent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "consentId",
+          "capabilityId",
+          "status",
+          "grantedAt",
+          "revokedAt"
+        ],
+        "oneOf": [
+          {
+            "required": ["consumerAppId"]
+          },
+          {
+            "required": ["recipientUnit"]
+          }
+        ],
+        "properties": {
+          "consentId": {
+            "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+          },
+          "consumerAppId": {
+            "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+          },
+          "recipientUnit": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,63}$"
+          },
+          "capabilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ]
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordLineageAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "action",
+          "actorAppId",
+          "actorAppName",
+          "unit",
+          "outcome",
+          "auditId",
+          "revision"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string"
+          },
+          "actorAppId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "actorAppName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9-]{1,63}$"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "denied",
+              "failed",
+              "unknown"
+            ]
+          },
+          "auditId": {
+            "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

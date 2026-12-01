@@ -4,6 +4,7 @@ import { createApplicationProvider } from "./modules/applications/keycloak.mjs";
 import { handleApplications } from "./modules/applications/applications.mjs";
 import { APPLICATION_STATS_PATH, handleApplicationStats } from "./modules/applications/stats.mjs";
 import { AUDIT_EVENTS_PATH, AUDIT_EXPORT_PATH, AUDIT_VERIFY_PATH, handleAudit, handleAuditEvents } from "./modules/audit/audit.mjs";
+import { handleRecordLineage, isLineagePath } from "./modules/audit/lineage.mjs";
 import { DIRECTORY_MANAGEMENT_PATH, DIRECTORY_ORGANIZATIONS_PATH, DIRECTORY_PRINCIPALS_PATH, handleDirectory } from "./modules/directory/directory.mjs";
 import { createEventStreams, EVENTS_PATH } from "./modules/events/events.mjs";
 import { handleIdentity, verifiedSubjectBinding } from "./modules/identity/identity.mjs";
@@ -267,6 +268,17 @@ export function createApi(config) {
       } catch (error) {
         return json(response, error instanceof HttpError ? error.status : 503,
           { error: error instanceof HttpError ? error.message : "events_unavailable", requestId });
+      }
+    }
+    if (isLineagePath(path)) {
+      const requestId = requestIdFor(request);
+      response.setHeader("X-Request-Id", requestId);
+      response.setHeader("Cache-Control", "no-store");
+      try {
+        return await handleRecordLineage(request, response, await authorize(request, true), config, new URL(request.url, "http://core"));
+      } catch (error) {
+        return json(response, error instanceof HttpError ? error.status : 503,
+          { error: error instanceof HttpError ? error.message : "lineage_unavailable", requestId });
       }
     }
     if (path === AUDIT_VERIFY_PATH) {

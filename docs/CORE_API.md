@@ -124,6 +124,7 @@ Methods are included with each family; action suffixes are described in the link
 | `/v1/events` (GET) | Live task, record status and consent references over SSE | Bearer with `core-reader` and current resource authorization | Live events below |
 | `/v1/queues/{queue}` and its message, lease and dead-letter routes | Deliver background jobs across applications | Active enrolled backend with queue access | Message queues below |
 | `/v1/audit-events` (GET, POST), `/v1/audit-events:export` (GET), `/v1/audit-events/verify` (POST) | Append, query, export and verify the tenant audit chain | Active app writer for append. App self, assigned regulator or management `audit.read` for reads. Management `audit.read` for verify. | Application audit log below and [SECURITY.md](SECURITY.md) |
+| `/v1/lineage/records/{collection}/{id}` (GET) | Owner, sharing, consent and audit history of one record | Management `audit.read` with a verified issuer and client ID | Record lineage below |
 | `/v1/metrics/traffic`, `/requests`, `/features` (GET) | Per-tenant, process-local traffic observations | Management `audit.read`; verified client ID | Traffic metrics below |
 | `/v1/directory/principals`, `/organizations` (GET) | Tenant principal/application directory | Management `audit.read` | Tenant directory below |
 | `/v1/directory/unit-types`, `/units`, `/units/{unit}/groups`, `/units/{unit}/members` (GET), item PUT/DELETE | Directory management desired state | Management `directory.write`; writer for mutations. Console roles can list units, groups and members. | Tenant directory below |
@@ -981,6 +982,19 @@ The summary aggregates at most 100 pages of 100 entries and discovers up to 100 
 technical keys `junctura_checkpoint` and `junctura_c4a_single`. Counts distinguish running/completed/cancelled only.
 Summary returns no variables, case references or task IDs and cannot mutate executions. Labels, cache/failure handling and
 case-title rules are defined once under Workflow display metadata above. Permission/provider failures retain their errors, including `503`.
+
+## Record lineage
+
+`GET /v1/lineage/records/{collection}/{id}?ownerAppId=<uuid>` returns the lineage metadata of one `core.app_records`
+record owned by `ownerAppId`. It requires management `audit.read` with a verified issuer and client ID, sends `no-store` and accepts no
+other query parameters; a malformed collection, ID or ownerAppId returns `400`, a missing record `404`, and a missing
+permission `403`. The body carries `record` (`id`, `collection`, `ownerAppId`, `ownerAppName`, `resourceUnit`, `createdAt`,
+`version`, `archivedAt`, `hasConsentSubject`), `shares` (record sharing history with the grantee name and the creation time
+when available), `consents` (resource consents for this record and the subject's consents for capabilities supplied by the
+record owner, with `consumerAppId` or `recipientUnit` and `status`), `accesses` (up to 200 newest audit events whose
+`resourceId` is the record, in the management structural projection), `audit` (`verifyHint`) and `generatedAt`.
+The function never returns record `data` or the consent subject identifier, and SQL enforces tenant/permission through the
+private `junctura_lineage_api` role. Core signs an internal token with the verified caller's identity and tenant.
 
 ## Internal protected audit contract
 
