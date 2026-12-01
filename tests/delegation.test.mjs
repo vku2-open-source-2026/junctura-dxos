@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { createApi } from "../src/api.mjs";
 import { createAuthorizer } from "../src/platform/auth/auth.mjs";
-import { tokenClaims } from "../src/platform/auth/delegation.mjs";
+import { exchangeProviderToken, tokenClaims } from "../src/platform/auth/delegation.mjs";
 import { requestIdFor } from "../src/platform/http/http.mjs";
 
 const issuer = "https://identity.example.invalid/realms/junctura";
@@ -16,7 +16,8 @@ const reader = ["core-reader"], writer = [...reader, "core-writer"];
 const accessType = "urn:ietf:params:oauth:token-type:access_token";
 const request = (token, url = "/v1/identity", method = "GET") => ({ method, url, headers: { authorization: `Bearer ${token}` } });
 
-function fixture(t, { userRoles = writer, actorRoles = writer, userTenant = "tenant-a", actorExpiry = 120, userExpiry = 120 } = {}) {
+function fixture(t, { userRoles = writer, actorRoles = writer, userTenant = "tenant-a", actorExpiry = 120, userExpiry = 120,
+  userClient = clientId, userAudience = ["junctura-core"] } = {}) {
   let now = 10_000;
   t.mock.method(Date, "now", () => now * 1000);
   const config = { issuer, identityUrl: issuer, clientSecret: "client-secret", dataUrl: "https://data.example.invalid",
@@ -27,7 +28,8 @@ function fixture(t, { userRoles = writer, actorRoles = writer, userTenant = "ten
     realm_access: { roles }, resource_access: { [clientId]: { roles: [assignment] } } });
   const keycloakToken = claims => `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`;
   const actorClaims = original("service-account", "tenant-a", actorRoles, actorExpiry);
-  const userClaims = { ...original("login-subject", userTenant, userRoles, userExpiry), junctura_unit: "unit-a" };
+  const userClaims = { ...original("login-subject", userTenant, userRoles, userExpiry), junctura_unit: "unit-a",
+    azp: userClient, aud: userAudience };
   const actor = keycloakToken(actorClaims), user = keycloakToken(userClaims);
   const proof = "keycloak.access.proof";
   const permitted = { status: 200, value: { appId, unit: "unit-a", roles: ["manager"], human: true } };
@@ -35,7 +37,7 @@ function fixture(t, { userRoles = writer, actorRoles = writer, userTenant = "ten
   const entries = [];
   const introspection = new Map([
     [actor, { ...actorClaims, active: true, client_id: clientId, realm_access: { roles: writer } }],
-    [user, { ...userClaims, active: true, client_id: clientId, realm_access: { roles: writer } }],
+    [user, { ...userClaims, active: true, client_id: userClient, realm_access: { roles: writer } }],
   ]);
   const fetcher = async (target, options) => {
     const path = new URL(target).pathname;
@@ -206,4 +208,46 @@ test("exchange stops before Keycloak exchange across tenants or without an assig
   unassigned.revoke();
   await assert.rejects(unassigned.exchange(), { status: 403, message: "not_assigned_to_app" });
   assert.deepEqual(unassigned.entries.map(entry => entry.path), ["/rpc/delegation_access_check"]);
+});
+
+test("a refused Keycloak exchange logs only the error and description without tokens", async t => {
+  const secret = "[SECRET_9d1f3c07]";
+  const subject = "synthetic-user.access.token";
+  const returnedToken = "synthetic-opaque-token";
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  const description = `${subject} rejected for ${secret}; ${encodeURIComponent(secret)}; ${returnedToken}\n` + "x".repeat(400);
+  const fetcher = async () => Response.json({ error: "invalid_token", error_description: description,
+    access_token: returnedToken }, { status: 400 });
+  await assert.rejects(exchangeProviderToken({ identityUrl: issuer, clientSecret: secret }, fetcher, subject),
+    { status: 403, message: "delegation_not_allowed" });
+  assert.equal(warnings.length, 1);
+  const logged = JSON.parse(warnings[0]);
+  assert.equal(logged.error, "invalid_token");
+  assert.equal(logged.error_description.length, 200, "description is truncated to 200 characters");
+  assert.deepEqual(Object.keys(logged), ["error", "error_description"]);
+  for (const credential of [subject, secret, encodeURIComponent(secret), returnedToken]) {
+    assert.equal(warnings[0].includes(credential), false, "the credential never appears");
+  }
+  assert.equal(warnings[0].includes("\n"), false);
+});
+
+test("an unrecognized Keycloak error value is logged as unknown", async t => {
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  const fetcher = async () => Response.json({ error: "Invalid Request!" }, { status: 403 });
+  await assert.rejects(exchangeProviderToken({ identityUrl: issuer, clientSecret: "[SECRET_d2168e44]" }, fetcher, "token"),
+    { status: 403, message: "delegation_not_allowed" });
+  assert.deepEqual(JSON.parse(warnings[0]), { error: "unknown" });
+});
+
+test("a login from the app's web client delegates only when its audience names the backend client", async t => {
+  const web = fixture(t, { userClient: "app-x-web", userAudience: ["junctura-core", clientId] });
+  await web.exchange();
+  const checked = web.entries.find(entry => entry.path === "/rpc/delegation_access_check");
+  assert.equal(checked.payload.sourceClient, clientId);
+
+  const other = fixture(t, { userClient: "app-x-web" });
+  await other.exchange();
+  assert.equal(other.entries.find(entry => entry.path === "/rpc/delegation_access_check").payload.sourceClient, "app-x-web");
 });
