@@ -503,7 +503,7 @@ export const en: typeof vi = {
   "common": {
     "appName": "Junctura Console",
     "appSubtitle": "The Control Center for Junctura DX-OS",
-    "tagline": "One platform. Many applications. Connected capabilities.",
+    "tagline": "One platform. Many applications. Governed connections.",
     "layer1Notice": "Layer-1 Operational Control Plane (Headless PaaS)",
     "liveMode": "LIVE CONNECTED",
     "liveModeTooltip": "Querying the configured Junctura API gateway. Sample data is not used.",
@@ -971,10 +971,10 @@ export const en: typeof vi = {
     "loading": "Checking identity...",
     "authenticated": "Authenticated",
     "missing": "No access token entered",
-    "rejected": "Access token rejected",
+    "rejected": "Your session is no longer valid. Please sign in again.",
     "forbidden": "Access forbidden",
-    "unavailable": "Identity API unavailable",
-    "timeout": "Identity request timed out",
+    "unavailable": "The sign-in server is not responding. Please try again in a few minutes.",
+    "timeout": "The sign-in server took too long to respond. Please try again.",
     "verified": "Verified identity"
   },
   "queue": {
@@ -3196,6 +3196,11 @@ export const en: typeof vi = {
     "heroTitle": "Connect your applications while keeping control of your data",
     "heroLead": "Junctura is an open-source platform that lets software inside one organisation share sign-in, data and functions. Every share is approved, time-bounded and recorded.",
     "heroNote": "Free, Apache-2.0 licensed. You run it on your own servers.",
+    "heroCards": [
+      { "title": "Approve apps and sharing", "desc": "Decide which applications may connect and which functions they may use." },
+      { "title": "Know where data lives and goes", "desc": "See what data is shared, with whom, for what purpose and until when." },
+      { "title": "Review every action", "desc": "History is sealed, so no one can tamper with it." }
+    ],
     "benefitsTitle": "Why organisations choose Junctura",
     "benefitsLead": "Each unit keeps its own software and data. Junctura is only the shared, governed connection.",
     "benefits": [
@@ -3237,8 +3242,8 @@ export const en: typeof vi = {
   "login": {
     "usernameLabel": "Username",
     "usernamePlaceholder": "Enter your username",
-    "title": "Sign in",
-    "subtitle": "Sign in to administer the platform",
+    "title": "Sign in to Junctura Console",
+    "subtitle": "For administrators of your organisation's platform.",
     "brandSubtitle": "The Junctura DX-OS control centre",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter your password",

@@ -3,7 +3,10 @@
 import React from "react";
 import {
   ArrowRight,
+  CheckCircle2,
+  History,
   Link2,
+  MapPin,
   ScrollText,
   ShieldCheck,
   Sparkles,
@@ -22,6 +25,7 @@ interface LandingScreenProps {
 }
 
 const BENEFIT_ICONS: LucideIcon[] = [ShieldCheck, Link2, ScrollText];
+const HERO_CARD_ICONS: LucideIcon[] = [CheckCircle2, MapPin, History];
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
   const { t } = useI18n();
@@ -111,8 +115,28 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          <div className="rounded-md border border-slate-200/80 bg-white p-6 shadow-lg dark:border-[#243843] dark:bg-[#13242D]">
-            <PlatformLayersDiagram />
+          <div className="space-y-3">
+            {t.landing.heroCards.map((card, index) => {
+              const Icon = HERO_CARD_ICONS[index] ?? CheckCircle2;
+              return (
+                <div
+                  key={card.title}
+                  className="flex items-start gap-3 rounded-md border border-slate-200/80 bg-white p-4 shadow-lg dark:border-[#243843] dark:bg-[#13242D]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-stone-ink dark:text-slate-100">
+                      {card.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {card.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
