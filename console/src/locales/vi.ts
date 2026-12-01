@@ -48,7 +48,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       },
       {
         "kind": "paragraph",
-        "text": "Cổng API ở http://127.0.0.1:8080, bảng điều khiển ở http://127.0.0.1:3000. Lần chạy đầu cần tải bộ nhận diện mã độc nên có thể mất vài phút."
+        "text": "Cổng kết nối ở http://127.0.0.1:8080, bảng điều khiển ở http://127.0.0.1:3000. Lần chạy đầu cần tải bộ nhận diện mã độc nên có thể mất vài phút."
       },
       {
         "kind": "callout",
@@ -83,7 +83,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       },
       {
         "kind": "paragraph",
-        "text": "Ví dụ chỉ gọi cổng API công khai. Ví dụ lần lượt: xác nhận danh tính, tạo và đọc bản ghi riêng, tải tệp lên và tải xuống, chạy một quy trình thử, chia sẻ quyền đọc có thời hạn, và cho thấy ứng dụng khác bị từ chối khi chưa được chia sẻ."
+        "text": "Ví dụ chỉ gọi cổng kết nối công khai. Ví dụ lần lượt: xác nhận danh tính, tạo và đọc bản ghi riêng, tải tệp lên và tải xuống, chạy một quy trình thử, chia sẻ quyền đọc có thời hạn, và cho thấy ứng dụng khác bị từ chối khi chưa được chia sẻ."
       },
       {
         "kind": "heading",
@@ -126,7 +126,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
             "path": "/blob/main/docs/GETTING_STARTED.md"
           },
           {
-            "label": "Gọi năng lực",
+            "label": "Gọi chức năng",
             "path": "/blob/main/docs/CAPABILITIES.md#capability-execution"
           },
           {
@@ -164,7 +164,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       {
         "kind": "list",
         "items": [
-          "Duyệt hoặc từ chối yêu cầu đăng ký ứng dụng, công bố năng lực và cấp quyền.",
+          "Duyệt hoặc từ chối yêu cầu đăng ký ứng dụng, công bố chức năng và cấp quyền.",
           "Quản lý người dùng, vai trò, đơn vị và tổ chức.",
           "Hậu kiểm truy cập ngoại lệ và xử lý tệp bị chặn.",
           "Theo dõi nhật ký kiểm toán, cấu hình hệ thống, bí mật và sao lưu."
@@ -206,7 +206,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
   },
   "roleAppManager": {
     "title": "Quản lý ứng dụng",
-    "intro": "Bạn đại diện cho một ứng dụng: đăng ký ứng dụng, công bố năng lực và xin quyền cho đơn vị mình.",
+    "intro": "Bạn đại diện cho một ứng dụng: đăng ký ứng dụng, công bố chức năng và xin quyền cho đơn vị mình.",
     "blocks": [
       {
         "kind": "heading",
@@ -224,11 +224,11 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       },
       {
         "kind": "heading",
-        "text": "Công bố năng lực"
+        "text": "Công bố chức năng"
       },
       {
         "kind": "paragraph",
-        "text": "Năng lực là một chức năng cụ thể bạn cho ứng dụng khác gọi, ví dụ Tra cứu thông tin liên hệ. Hãy khai báo đầu vào, đầu ra và phiên bản trước khi công bố. Phiên bản đã công bố không sửa được."
+        "text": "Chức năng chia sẻ là một việc cụ thể bạn cho ứng dụng khác gọi, ví dụ Tra cứu thông tin liên hệ. Hãy khai báo đầu vào, đầu ra và phiên bản trước khi công bố. Phiên bản đã công bố không sửa được."
       },
       {
         "kind": "heading",
@@ -236,7 +236,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       },
       {
         "kind": "paragraph",
-        "text": "Chọn ứng dụng được dùng, năng lực, mục đích và ngày hết hạn. Quyền chỉ chạy sau khi một quản trị viên khác kích hoạt."
+        "text": "Chọn ứng dụng được dùng, chức năng, mục đích và ngày hết hạn. Quyền chỉ chạy sau khi một quản trị viên khác kích hoạt."
       },
       {
         "kind": "callout",
@@ -260,7 +260,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       },
       {
         "kind": "heading",
-        "text": "Kiểm tra toàn vẹn chuỗi băm"
+        "text": "Kiểm tra toàn vẹn dấu niêm phong"
       },
       {
         "kind": "paragraph",
@@ -302,19 +302,19 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
     ]
   },
   "conceptCapability": {
-    "title": "Năng lực",
+    "title": "Chức năng",
     "intro": "Một chức năng ứng dụng cho ứng dụng khác gọi, có phiên bản và hợp đồng đầu vào, đầu ra.",
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "Ví dụ Tra cứu thông tin liên hệ hoặc Kiểm tra lịch trống. Ứng dụng cung cấp công bố năng lực; ứng dụng khác chỉ thấy những gì được công bố, không thấy toàn bộ cơ sở dữ liệu."
+        "text": "Ví dụ Tra cứu thông tin liên hệ hoặc Kiểm tra lịch trống. Ứng dụng cung cấp công bố chức năng; ứng dụng khác chỉ thấy những gì được công bố, không thấy toàn bộ cơ sở dữ liệu."
       },
       {
         "kind": "list",
         "items": [
           "Phiên bản nháp có thể sửa; phiên bản đã công bố không sửa được.",
           "Hợp đồng mô tả đầu vào và đầu ra để hai bên hiểu nhau.",
-          "Năng lực có thể được ngừng khuyến nghị hoặc thu hồi.",
+          "Chức năng có thể được ngừng khuyến nghị hoặc thu hồi.",
           "Mỗi lượt gọi đều được kiểm tra quyền, hạn dùng và đồng ý nếu có."
         ]
       }
@@ -322,7 +322,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
   },
   "conceptPermission": {
     "title": "Quyền",
-    "intro": "Cho một ứng dụng gọi một năng lực, vì một mục đích và đến một ngày cụ thể.",
+    "intro": "Cho một ứng dụng gọi một chức năng, vì một mục đích và đến một ngày cụ thể.",
     "blocks": [
       {
         "kind": "paragraph",
@@ -345,7 +345,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "Quy tắc này áp dụng cho đăng ký ứng dụng, công bố năng lực, cấp quyền và các phê duyệt quan trọng khác. Mục đích là ngăn một tài khoản bị lộ tự thay đổi toàn bộ hệ thống."
+        "text": "Quy tắc này áp dụng cho đăng ký ứng dụng, công bố chức năng, cấp quyền và các phê duyệt quan trọng khác. Mục đích là ngăn một tài khoản bị lộ tự thay đổi toàn bộ hệ thống."
       },
       {
         "kind": "list",
@@ -378,7 +378,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
     ]
   },
   "conceptEmergency": {
-    "title": "Truy cập ngoại lệ (break-glass)",
+    "title": "Truy cập ngoại lệ",
     "intro": "Trong tình huống khẩn cấp, ứng dụng có thể truy cập khi chưa có đồng ý nếu khai báo lý do.",
     "blocks": [
       {
@@ -397,7 +397,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
     ]
   },
   "conceptHashChain": {
-    "title": "Chuỗi băm",
+    "title": "Dấu niêm phong",
     "intro": "Nhật ký kiểm toán được niêm phong bằng chuỗi mã băm SHA-256 nối tiếp nhau.",
     "blocks": [
       {
@@ -427,7 +427,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
       {
         "kind": "callout",
         "title": "Chế độ Trực tiếp",
-        "text": "Khi đang ở chế độ Trực tiếp, dải màu vàng dưới thanh trên nhắc rằng bạn đang xem dữ liệu trực tiếp. Bật Trực tiếp trên thanh trên khi đã kết nối cổng API thật."
+        "text": "Khi đang ở chế độ Trực tiếp, dải màu vàng dưới thanh trên nhắc rằng bạn đang xem dữ liệu trực tiếp. Bật Trực tiếp trên thanh trên khi đã kết nối cổng kết nối thật."
       },
       {
         "kind": "heading",
@@ -454,7 +454,7 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
         "items": [
           "Thao tác trên dữ liệu trực tiếp chỉ đổi trong bộ nhớ phiên và mất khi tải lại trang.",
           "Không có dữ liệu trực tiếp nào được ghi vào localStorage.",
-          "Chức năng đã có API thật vẫn gọi qua cổng API ở cả hai chế độ."
+          "Chức năng đã có API thật vẫn gọi qua cổng kết nối ở cả hai chế độ."
         ]
       }
     ]
@@ -480,15 +480,15 @@ const docsSectionsVi: Record<DocsSectionId, DocSection> = {
           },
           {
             "question": "Ứng dụng khác có đọc được toàn bộ dữ liệu của tôi không?",
-            "answer": "Không. Ứng dụng khác chỉ gọi được năng lực đã công bố và chỉ trong phạm vi quyền hoặc chia sẻ được cấp. Dữ liệu còn lại vẫn riêng của ứng dụng sở hữu."
+            "answer": "Không. Ứng dụng khác chỉ gọi được chức năng đã công bố và chỉ trong phạm vi quyền hoặc chia sẻ được cấp. Dữ liệu còn lại vẫn riêng của ứng dụng sở hữu."
           },
           {
             "question": "Làm sao biết nhật ký không bị sửa?",
             "answer": "Mở Nhật ký kiểm toán và bấm Kiểm tra toàn vẹn. Kết quả cho biết chuỗi còn nguyên vẹn hoặc chỉ ra vị trí bắt đầu bị can thiệp."
           },
           {
-            "question": "Truy cập ngoại lệ (break-glass) khác đồng ý ở chỗ nào?",
-            "answer": "Truy cập ngoại lệ (break-glass) không cần đồng ý trước nhưng phải khai báo lý do, được niêm phong và bắt buộc hậu kiểm. Đồng ý là sự cho phép chủ động của người dùng và có thể rút lại."
+            "question": "Truy cập ngoại lệ khác đồng ý ở chỗ nào?",
+            "answer": "Truy cập ngoại lệ không cần đồng ý trước nhưng phải khai báo lý do, được niêm phong và bắt buộc hậu kiểm. Đồng ý là sự cho phép chủ động của người dùng và có thể rút lại."
           },
           {
             "question": "Tôi nên bắt đầu với bí mật ứng dụng ở đâu?",
@@ -508,10 +508,10 @@ export const vi = {
   "common": {
     "appName": "Junctura Console",
     "appSubtitle": "Trung tâm điều khiển Junctura DX-OS",
-    "tagline": "Một nền tảng. Nhiều ứng dụng. Năng lực kết nối.",
-    "layer1Notice": "Control Plane Vận hành Layer-1 (Headless PaaS)",
+    "tagline": "Một nền tảng. Nhiều ứng dụng. Kết nối có kiểm soát.",
+    "layer1Notice": "Nền tảng dùng chung cho mọi ứng dụng",
     "liveMode": "KẾT NỐI TRỰC TIẾP",
-    "liveModeTooltip": "Đang truy vấn cổng API Junctura đã cấu hình. Dữ liệu mẫu không được dùng.",
+    "liveModeTooltip": "Đang truy vấn cổng kết nối Junctura đã cấu hình. Dữ liệu mẫu không được dùng.",
     "switchMode": "Chuyển chế độ",
     "refresh": "Làm mới",
     "save": "Lưu",
@@ -557,27 +557,27 @@ export const vi = {
   },
   "glossary": {
     "capability": {
-      "label": "Năng lực",
+      "label": "Chức năng",
       "description": "Một chức năng ứng dụng công bố để ứng dụng khác gọi, kèm phiên bản và giới hạn."
     },
     "permission": {
       "label": "Quyền",
-      "description": "Sự cho phép một ứng dụng gọi một năng lực của ứng dụng khác trong thời hạn nhất định."
+      "description": "Sự cho phép một ứng dụng gọi một chức năng của ứng dụng khác trong thời hạn nhất định."
     },
     "c4a": {
       "label": "C4A",
-      "description": "Gọi trực tiếp có kiểm soát: ứng dụng gọi thẳng năng lực đã được cấp quyền."
+      "description": "Gọi trực tiếp có kiểm soát: ứng dụng gọi thẳng chức năng đã được cấp quyền."
     },
     "c4b": {
       "label": "C4B",
-      "description": "Gọi qua điều phối: nhiều năng lực chạy theo một quy trình có kiểm tra từng bước."
+      "description": "Gọi qua điều phối: nhiều chức năng chạy theo một quy trình có kiểm tra từng bước."
     },
     "twoPerson": {
       "label": "Quy tắc hai người",
       "description": "Người đề xuất và người duyệt phải khác nhau để tránh tự quyết một mình."
     },
     "emergency": {
-      "label": "Truy cập ngoại lệ (break-glass)",
+      "label": "Truy cập ngoại lệ",
       "description": "Xem dữ liệu khi không kịp xin đồng ý; lượt xem vẫn phải được người khác hậu kiểm."
     },
     "hashChain": {
@@ -659,121 +659,119 @@ export const vi = {
     "theme": "Giao diện"
   },
   "moduleGroups": {
-    "overview": "Tổng quan",
-    "connect": "Ứng dụng và kết nối",
-    "data": "Dữ liệu",
-    "process": "Tự động hóa",
-    "access": "Quản lý truy cập",
-    "security": "An toàn và kiểm toán",
-    "system": "Hệ thống"
+    "home": "Trang chủ",
+    "apps": "Ứng dụng",
+    "data": "Dữ liệu & tệp",
+    "people": "Người dùng & quyền",
+    "monitoring": "Giám sát & an toàn"
   },
   "pageTabs": {
     "label": "Trang trong chức năng"
   },
   "modules": {
     "dashboard": {
-      "label": "Tổng quan",
-      "desc": "Số liệu vận hành, biểu đồ lưu lượng và nhật ký lệnh gọi."
+      "label": "Hôm nay",
+      "desc": "Những việc cần biết và việc cần duyệt trong hôm nay."
     },
     "ecosystem": {
-      "label": "Hệ sinh thái",
-      "desc": "Tổng quan ứng dụng, mức hoạt động và kết nối trong môi trường."
+      "label": "Toàn cảnh hệ thống",
+      "desc": "Các ứng dụng, mức hoạt động và kết nối trong hệ thống."
     },
     "traffic": {
-      "label": "Lưu lượng",
+      "label": "Lưu lượng truy cập",
       "desc": "Số lệnh gọi, lỗi và độ trễ theo từng phút."
     },
     "requests": {
-      "label": "Nhật ký request",
-      "desc": "Các lệnh gọi gần nhất đi qua lõi và mã kết quả trả về."
+      "label": "Lượt gọi gần đây",
+      "desc": "Các lệnh gọi gần nhất và kết quả trả về."
     },
     "queue": {
       "label": "Việc cần duyệt",
-      "desc": "Yêu cầu chờ người thứ hai quyết định."
+      "desc": "Các yêu cầu đang chờ một người khác quyết định."
     },
     "apps": {
       "label": "Ứng dụng",
-      "desc": "Đăng ký, duyệt, tạm ngưng ứng dụng của các đơn vị."
+      "desc": "Đăng ký, duyệt và tạm ngưng ứng dụng của các đơn vị."
     },
     "connect-map": {
-      "label": "Kết nối giữa ứng dụng",
-      "desc": "Ai đang dùng năng lực của ai, theo trạng thái và hạn dùng."
+      "label": "Sơ đồ kết nối",
+      "desc": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào."
     },
     "caps": {
-      "label": "Năng lực",
-      "desc": "Chức năng ứng dụng công bố cho ứng dụng khác gọi."
+      "label": "Chức năng chia sẻ",
+      "desc": "Các chức năng ứng dụng công bố cho ứng dụng khác dùng."
     },
     "catalog": {
-      "label": "Danh mục",
-      "desc": "Các chức năng đã công bố và trạng thái quyền của ứng dụng bạn."
+      "label": "Danh mục chức năng",
+      "desc": "Các chức năng đã công bố và quyền của ứng dụng bạn."
     },
     "access-requests": {
-      "label": "Yêu cầu truy cập",
-      "desc": "Yêu cầu xin dùng chức năng gửi đến ứng dụng của bạn và các yêu cầu đã gửi."
+      "label": "Yêu cầu dùng chức năng",
+      "desc": "Yêu cầu xin dùng chức năng gửi đến và đi từ ứng dụng của bạn."
     },
     "grants": {
-      "label": "Quyền truy cập",
-      "desc": "Ai được gọi năng lực nào, mục đích gì, đến khi nào."
+      "label": "Quyền đã cấp",
+      "desc": "Xem ứng dụng nào đang được dùng chức năng của ứng dụng khác và thu hồi khi cần."
     },
     "executions": {
-      "label": "Lượt gọi năng lực",
-      "desc": "Các lần ứng dụng gọi năng lực của nhau và kết quả."
+      "label": "Lượt gọi chức năng chia sẻ",
+      "desc": "Các lần ứng dụng gọi chức năng chia sẻ của nhau và kết quả."
     },
     "compositions": {
-      "label": "Ghép năng lực",
-      "desc": "Chuỗi nhiều năng lực chạy nối tiếp thành một việc."
+      "label": "Kết hợp chức năng",
+      "desc": "Chuỗi nhiều chức năng chia sẻ chạy nối tiếp thành một việc."
     },
     "records": {
       "label": "Dữ liệu",
-      "desc": "Tổng quan dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng."
+      "desc": "Dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng."
     },
     "files": {
       "label": "Tệp",
-      "desc": "Tệp và tài liệu, quét mã độc khi nhận."
+      "desc": "Tệp và tài liệu, được quét mã độc khi nhận."
     },
     "shares": {
       "label": "Chia sẻ",
       "desc": "Bản ghi hoặc tệp chia sẻ chỉ đọc, có hạn dùng."
     },
     "workflows": {
-      "label": "Quy trình",
-      "desc": "Định nghĩa quy trình và lượt chạy."
+      "label": "Quy trình tự động",
+      "desc": "Các quy trình và lượt chạy tự động."
     },
     "users": {
       "label": "Người dùng",
-      "desc": "Tài khoản, vai trò, phiên đăng nhập."
+      "desc": "Tài khoản, vai trò và phiên đăng nhập."
     },
     "roles": {
       "label": "Vai trò",
       "desc": "Nhóm quyền gán cho người dùng."
     },
     "orgs": {
-      "label": "Tổ chức",
-      "desc": "Các tổ chức và đơn vị trực thuộc."
+      "label": "Đơn vị",
+      "desc": "Các đơn vị và phòng ban trực thuộc."
     },
     "audit": {
-      "label": "Nhật ký kiểm toán",
-      "desc": "Mọi thao tác quan trọng, niêm phong bằng chuỗi băm."
+      "label": "Lịch sử thao tác",
+      "desc": "Mọi thao tác quan trọng, được niêm phong chống sửa (hash chain)."
     },
     "consents": {
-      "label": "Đồng ý của người dùng",
+      "label": "Đồng ý của chủ dữ liệu",
       "desc": "Ai đồng ý cho ứng dụng nào dùng dữ liệu của mình."
     },
     "emergency": {
-      "label": "Truy cập ngoại lệ (break-glass)",
-      "desc": "Lượt xem dữ liệu không có đồng ý, cần hậu kiểm."
+      "label": "Truy cập ngoại lệ cần hậu kiểm",
+      "desc": "Các lượt xem dữ liệu chưa có đồng ý và cần được hậu kiểm."
     },
     "lineage": {
-      "label": "Phả hệ dữ liệu",
-      "desc": "Nguồn gốc, chia sẻ, đồng thuận và lượt truy cập của một bản ghi."
+      "label": "Dữ liệu này từ đâu?",
+      "desc": "Xem nguồn gốc, chia sẻ, đồng ý và lượt truy cập của một bản ghi."
     },
     "quarantine": {
       "label": "Tệp bị chặn",
       "desc": "Tệp bị bộ quét mã độc từ chối vì chứa mã độc."
     },
     "secrets": {
-      "label": "Bí mật",
-      "desc": "Khóa và mật khẩu ứng dụng lưu trong kho bí mật."
+      "label": "Khoá bí mật",
+      "desc": "Khoá và mật khẩu ứng dụng lưu trong kho bí mật."
     },
     "services": {
       "label": "Dịch vụ nền tảng",
@@ -785,20 +783,20 @@ export const vi = {
     },
     "settings": {
       "label": "Cài đặt",
-      "desc": "Tên tổ chức, ngôn ngữ, phiên đăng nhập."
+      "desc": "Kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện."
     }
   },
   "environment": {
     "demo": "Môi trường demo · dữ liệu giả lập · chỉ xem",
     "production": "Môi trường vận hành · dữ liệu giả lập của các sản phẩm đang chạy",
-    "tenant": "Tenant: {tenant}"
+    "tenant": "Đơn vị: {tenant}"
   },
   "ecosystem": {
-    "title": "Hệ sinh thái",
-    "subtitle": "Tổng quan các ứng dụng đã đăng ký, mức hoạt động và kết nối trong môi trường này.",
+    "title": "Toàn cảnh hệ thống",
+    "subtitle": "Các ứng dụng đã đăng ký, mức hoạt động và kết nối trong hệ thống.",
     "loading": "Đang tải số liệu hệ sinh thái...",
     "loadErrorTitle": "Không tải được số liệu hệ sinh thái",
-    "loadErrorDesc": "Cổng API chưa trả về số liệu. Hãy thử lại; không có số liệu ước lượng nào được hiển thị.",
+    "loadErrorDesc": "Cổng kết nối chưa trả về số liệu. Hãy thử lại; không có số liệu ước lượng nào được hiển thị.",
     "statApplications": "Ứng dụng",
     "statApplicationsHint": "đã đăng ký trong môi trường",
     "statActive": "Đang hoạt động",
@@ -820,7 +818,7 @@ export const vi = {
     "colCallsIn24h": "Gọi vào 24h",
     "colCallsIn7d": "Gọi vào 7 ngày",
     "colConnections": "Kết nối (gửi/nhận)",
-    "colCapabilities": "Năng lực đã công bố",
+    "colCapabilities": "Chức năng đã công bố",
     "colRecords": "Bản ghi",
     "colFiles": "Tệp",
     "never": "Chưa có hoạt động",
@@ -854,10 +852,10 @@ export const vi = {
     "sections": docsSectionsVi,
     "api": {
       "title": "Tham chiếu API",
-      "subtitle": "Duyệt các thao tác nền tảng và năng lực đã công bố, kèm tham số, quyền cần, ví dụ cURL và phản hồi ví dụ.",
+      "subtitle": "Duyệt các thao tác nền tảng và chức năng đã công bố, kèm tham số, quyền cần, ví dụ cURL và phản hồi ví dụ.",
       "badge": "Hợp đồng thật",
       "operations": "thao tác",
-      "contractNotice": "Danh sách dưới đây được dựng từ hợp đồng API nền tảng và API năng lực đã công bố. Ví dụ cURL dùng cổng API trên máy bạn; hãy thay mã truy cập và giá trị ví dụ bằng dữ liệu của bạn.",
+      "contractNotice": "Danh sách dưới đây được dựng từ hợp đồng API nền tảng và API chức năng đã công bố. Ví dụ cURL dùng cổng kết nối trên máy bạn; hãy thay mã truy cập và giá trị ví dụ bằng dữ liệu của bạn.",
       "searchPlaceholder": "Tìm theo đường dẫn, mã thao tác hoặc mô tả...",
       "tagFilter": "Lọc theo nhóm chức năng",
       "allTags": "Tất cả nhóm",
@@ -890,9 +888,9 @@ export const vi = {
         "oidc-upstream": "hệ thống đăng nhập OIDC",
         "applications": "Đăng ký ứng dụng",
         "approvals": "Phê duyệt",
-        "capabilities": "Năng lực",
+        "capabilities": "Chức năng",
         "trust": "Quyền giữa ứng dụng",
-        "capability-executions": "Gọi năng lực",
+        "capability-executions": "Gọi chức năng",
         "capability-authorizations": "Vé ủy quyền",
         "compositions": "Quy trình ghép",
         "delegations": "Ủy quyền",
@@ -903,7 +901,7 @@ export const vi = {
     "apiDocs": {
       "eyebrow": "Tham chiếu API",
       "title": "API Docs",
-      "subtitle": "Mọi API Tầng 1 đi qua Cổng API. Bấm một API để xem cách dùng.",
+      "subtitle": "Mọi chức năng của nền tảng đều đi qua cổng kết nối. Bấm một mục để xem cách dùng.",
       "navGuide": "Hướng dẫn",
       "navApi": "API Docs",
       "navGroup": "Tài liệu",
@@ -945,8 +943,8 @@ export const vi = {
         "data": "Dữ liệu có cấu trúc",
         "files": "Kho tệp & Chia sẻ",
         "workflows": "Quy trình",
-        "capabilities": "Năng lực & Tin cậy",
-        "execution": "Gọi năng lực & Điều phối",
+        "capabilities": "Chức năng & Tin cậy",
+        "execution": "Gọi chức năng & Điều phối",
         "audit": "Kiểm toán & Đồng ý",
         "operations": "Vận hành"
       },
@@ -978,15 +976,15 @@ export const vi = {
     "loading": "Đang kiểm tra định danh...",
     "authenticated": "Đã xác thực",
     "missing": "Chưa nhập mã truy cập",
-    "rejected": "Mã truy cập bị từ chối",
+    "rejected": "Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại.",
     "forbidden": "Bị từ chối truy cập",
-    "unavailable": "Dịch vụ định danh không khả dụng",
-    "timeout": "Yêu cầu định danh quá thời gian",
+    "unavailable": "Máy chủ đăng nhập đang không phản hồi. Hãy thử lại sau ít phút.",
+    "timeout": "Máy chủ đăng nhập phản hồi quá lâu. Hãy thử lại.",
     "verified": "Danh tính đã xác thực"
   },
   "queue": {
     "title": "Việc cần duyệt",
-    "subtitle": "Ai đề xuất thì người khác duyệt. Đây là những yêu cầu đang chờ quyết định.",
+    "subtitle": "Những yêu cầu đang chờ một người khác quyết định.",
     "filterLabel": "Loại yêu cầu",
     "filterAll": "Tất cả",
     "filterApplications": "Ứng dụng",
@@ -1050,11 +1048,38 @@ export const vi = {
     "security": "Bảo mật & Hoạt động",
     "settings": "Cài đặt hệ thống",
     "future": "SẼ RA MẮT",
-    "capabilities": "Chia sẻ năng lực"
+    "capabilities": "Chia sẻ chức năng"
   },
   "dashboard": {
-    "title": "Tổng quan",
-    "subtitle": "Lưu lượng, lỗi và độ trễ của lõi trong 60 phút gần nhất.",
+    "today": {
+      "greeting": "Chào {name}.",
+      "greetingAnon": "Chào bạn.",
+      "statusReady": "Mọi dịch vụ đang chạy bình thường.",
+      "statusDegraded": "Một số dịch vụ đang chậm hoặc chưa sẵn sàng. Bạn vẫn xem được dữ liệu.",
+      "statusError": "Nền tảng đang gặp sự cố. Hãy thử làm mới sau ít phút.",
+      "statusUnknown": "Đang kiểm tra tình trạng dịch vụ…",
+      "startTitle": "Bắt đầu từ đây",
+      "startHide": "Ẩn",
+      "startSteps": [
+        { "title": "Xem các ứng dụng đang kết nối", "action": "Mở Ứng dụng" },
+        { "title": "Duyệt một yêu cầu đang chờ", "action": "Mở Việc cần duyệt" },
+        { "title": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào", "action": "Mở Quyền đã cấp" },
+        { "title": "Kiểm tra lịch sử thao tác và dấu niêm phong chống sửa", "action": "Mở Lịch sử thao tác" }
+      ],
+      "pendingTitle": "Việc cần bạn duyệt",
+      "pendingApp": "Đăng ký ứng dụng: {name}",
+      "pendingGrant": "Yêu cầu dùng chức năng",
+      "pendingViewAll": "Xem tất cả",
+      "pendingEmptyTitle": "Không có gì chờ duyệt",
+      "pendingEmptyDesc": "Bạn có thể xem các ứng dụng đang kết nối.",
+      "pendingEmptyAction": "Xem ứng dụng",
+      "justNow": "vừa xong",
+      "minutesAgo": "{n} phút trước",
+      "hoursAgo": "{n} giờ trước",
+      "daysAgo": "{n} ngày trước"
+    },
+    "title": "Hôm nay",
+    "subtitle": "Việc cần biết và việc cần duyệt của hệ thống trong hôm nay.",
     "tabUsage": "Sử dụng & Lệnh gọi",
     "tabSystem": "Hệ thống & Sức khỏe",
     "tabOverview": "Tổng quan",
@@ -1073,7 +1098,7 @@ export const vi = {
     "pendingCasesLoading": "Đang tải số lượt chạy đang chạy…",
     "pendingCasesError": "Không tải được số lượt chạy đang chạy.",
     "viewPendingCases": "Xem lượt chạy đang chạy",
-    "calls": "Lượt gọi năng lực",
+    "calls": "Lượt gọi chức năng",
     "totalCalls": "Tổng lệnh gọi",
     "successRate": "Tỷ lệ thành công",
     "successRateHint": "lệnh gọi trả về 2xx hoặc 3xx",
@@ -1139,7 +1164,7 @@ export const vi = {
     "p95Label": "Chậm (P95)",
     "latencySummary": "Thường: {avg} ms · Chậm nhất (95% lệnh gọi nhanh hơn): {p95} ms",
     "latencyGoodHint": "Dưới 200 ms là tốt.",
-    "tierOneTitle": "Tình trạng Tầng 1",
+    "tierOneTitle": "Tình trạng nền tảng",
     "tierOneDesc": "Tám chức năng dùng chung. Bấm một chức năng để xem chi tiết.",
     "tierOneReady": "{ready}/{total} sẵn sàng",
     "attentionViewAll": "Xem tất cả",
@@ -1177,7 +1202,7 @@ export const vi = {
       "structured": "Dữ liệu có cấu trúc",
       "files": "Tệp",
       "workflows": "Quy trình",
-      "capabilities": "Năng lực / Tin cậy",
+      "capabilities": "Chức năng / Tin cậy",
       "identity": "Danh tính & An toàn",
       "applications": "Ứng dụng"
     },
@@ -1243,16 +1268,16 @@ export const vi = {
     "storageClean": "Tệp sạch",
     "storageBlocked": "Tệp bị chặn",
     "storageAria": "Thanh tiến độ dung lượng tệp đã dùng",
-    "auditTitle": "Chuỗi băm kiểm toán",
+    "auditTitle": "Dấu niêm phong kiểm toán",
     "auditDesc": "Kiểm tra toàn vẹn nhật ký niêm phong bằng API thật.",
     "auditVerify": "Kiểm tra toàn vẹn",
     "auditVerifying": "Đang kiểm tra…",
-    "auditVerified": "Chuỗi băm toàn vẹn",
+    "auditVerified": "Dấu niêm phong toàn vẹn",
     "auditBroken": "Phát hiện can thiệp",
     "auditEntries": "Số sự kiện",
     "auditHead": "Hash đầu chuỗi",
     "auditNotChecked": "Chưa kiểm tra trong phiên này",
-    "auditError": "Không kiểm tra được chuỗi băm",
+    "auditError": "Không kiểm tra được dấu niêm phong",
     "readyDeps": "Phụ thuộc đã sẵn sàng",
     "activityTitle": "Nhật ký hoạt động gần đây",
     "activityDesc": "Tám sự kiện mới nhất từ phiên làm việc và dữ liệu trực tiếp.",
@@ -1264,7 +1289,7 @@ export const vi = {
     "pendingAttentionDesc": "Yêu cầu đang chờ người có quyền quyết định.",
     "pendingAppRequest": "Yêu cầu duyệt ứng dụng",
     "pendingGrantRequest": "Yêu cầu cấp quyền",
-    "emergencyAttention": "Truy cập ngoại lệ (break-glass) chưa hậu kiểm",
+    "emergencyAttention": "Truy cập ngoại lệ chưa hậu kiểm",
     "emergencyAttentionDesc": "Lượt xem dữ liệu không có đồng ý cần được xác nhận.",
     "blockedFiles": "Tệp bị chặn mới",
     "blockedFilesDesc": "Tệp bị từ chối vì chứa mã độc.",
@@ -1276,7 +1301,7 @@ export const vi = {
     "platformTitle": "Tình trạng nền tảng",
     "platformDesc": "Sáu dịch vụ lõi đang phục vụ hệ thống.",
     "serviceIdentity": "Đăng nhập một lần",
-    "serviceGateway": "Cổng API",
+    "serviceGateway": "Cổng kết nối",
     "serviceData": "Kho dữ liệu",
     "serviceObjects": "Kho tệp",
     "serviceWorkflow": "Quy trình",
@@ -1318,8 +1343,8 @@ export const vi = {
     "recentError": "Không tải được request gần đây.",
     "viewMore": "Xem thêm",
     "viewAllRequests": "Mở nhật ký request",
-    "trafficTitle": "Lưu lượng",
-    "trafficSubtitle": "Số lượt gọi, lỗi và độ trễ theo từng tính năng trong 60 phút gần nhất.",
+    "trafficTitle": "Lưu lượng truy cập",
+    "trafficSubtitle": "Số lệnh gọi, lỗi và độ trễ theo từng phút.",
     "featureTableTitle": "Lượt gọi theo tính năng",
     "featureTableDesc": "Số lượt gọi, lỗi và độ trễ của từng tính năng trong 60 phút gần nhất, xếp theo lượt gọi giảm dần.",
     "featureEmptyTitle": "Chưa có lưu lượng theo tính năng",
@@ -1337,7 +1362,7 @@ export const vi = {
       "workflows": "Quy trình",
       "approvals": "Phê duyệt",
       "sharing": "Chia sẻ",
-      "capabilities": "Năng lực",
+      "capabilities": "Chức năng",
       "applications": "Ứng dụng",
       "consents": "Đồng ý & truy cập",
       "secrets": "Bí mật",
@@ -1346,8 +1371,8 @@ export const vi = {
     },
     "featureSparklineAria": "Lượt gọi mỗi phút của {name}",
     "featureBarAria": "Tỷ lệ lượt gọi của {name} so với tính năng cao nhất",
-    "logsTitle": "Nhật ký request",
-    "logsSubtitle": "Tối đa 100 lệnh gọi gần nhất, lọc theo mã trạng thái và phương thức.",
+    "logsTitle": "Lượt gọi gần đây",
+    "logsSubtitle": "Các lệnh gọi gần nhất và kết quả trả về.",
     "logsFilterStatus": "Mã trạng thái",
     "logsFilterMethod": "Phương thức",
     "logsAllStatuses": "Mọi mã trạng thái",
@@ -1425,7 +1450,7 @@ export const vi = {
         ]
       },
       "gateway": {
-        "name": "Cổng API",
+        "name": "Cổng kết nối",
         "short": "Lối vào duy nhất cho mọi ứng dụng; chặn yêu cầu lạ và giới hạn tốc độ.",
         "what": "Lối vào duy nhất cho mọi ứng dụng. Chức năng này chặn yêu cầu lạ, kiểm tra vé hợp lệ và giới hạn tốc độ để hệ thống không bị quá tải.",
         "care": "Nếu ứng dụng báo không kết nối được, hãy thử lại sau ít phút rồi báo bộ phận vận hành.",
@@ -1486,8 +1511,8 @@ export const vi = {
       },
       "workflows": {
         "name": "Quy trình",
-        "short": "Động cơ quy trình BPMN cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp.",
-        "what": "Động cơ quy trình BPMN cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp. Ứng dụng tự xử lý từng bước.",
+        "short": "Bộ chạy quy trình theo sơ đồ cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp.",
+        "what": "Bộ chạy quy trình theo sơ đồ cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp. Ứng dụng tự xử lý từng bước.",
         "care": "Lượt chạy bị kẹt được xử lý trong ứng dụng đã bắt đầu nó; trang Quy trình chỉ hiển thị trạng thái.",
         "stats": [
           {
@@ -1525,7 +1550,7 @@ export const vi = {
         ]
       },
       "capability-sharing": {
-        "name": "Chia sẻ năng lực",
+        "name": "Chia sẻ chức năng",
         "short": "Cho ứng dụng dùng chức năng của nhau khi đã được duyệt và có hạn dùng.",
         "what": "Cho ứng dụng dùng chức năng của nhau khi đã được duyệt. Mỗi quyền có mục đích và hạn dùng rõ ràng; mỗi lần gọi đều được ghi nhật ký.",
         "care": "Nếu yêu cầu chờ lâu, mở Quyền truy cập để duyệt hoặc kiểm tra quyền sắp hết hạn.",
@@ -1577,7 +1602,7 @@ export const vi = {
     "statusDegraded": "Có sự cố",
     "statusUnknown": "Chưa rõ",
     "liveNote": "Trạng thái tổng hợp từ GET /health và GET /ready. Dịch vụ chưa có đầu dò riêng sẽ hiện “Chưa rõ”.",
-    "securityBoundaryInfo": "Sáu dịch vụ lõi chạy trong mạng nội bộ riêng. Chỉ cổng API mở cổng nội bộ 127.0.0.1:8080.",
+    "securityBoundaryInfo": "Sáu dịch vụ lõi chạy trong mạng nội bộ riêng. Chỉ cổng kết nối mở cổng nội bộ 127.0.0.1:8080.",
     "providerLabel": "Công nghệ",
     "portLabel": "Cổng",
     "routeLabel": "API kiểm tra",
@@ -1595,7 +1620,7 @@ export const vi = {
         "limitation": "Thành viên của tổ chức do quản trị viên gán. Không có đăng nhập chỉ bằng email hay cơ sở dữ liệu mật khẩu riêng."
       },
       "gateway": {
-        "name": "Cổng API",
+        "name": "Cổng kết nối",
         "provider": "cổng kết nối stable-bookworm OSS",
         "description": "Kiểm tra danh tính mọi yêu cầu trước khi vào hệ thống và giới hạn tốc độ gọi.",
         "port": "127.0.0.1:8080 (công bố)",
@@ -1620,7 +1645,7 @@ export const vi = {
       },
       "workflow": {
         "name": "Quy trình",
-        "provider": "Động cơ quy trình BPMN (mã nguồn mở)",
+        "provider": "Bộ chạy quy trình theo sơ đồ (mã nguồn mở)",
         "description": "Chạy các bước của quy trình theo đúng thứ tự, có sổ ghi chống chạy lặp.",
         "port": "Nội bộ (8080)",
         "route": "/v1/workflows/definitions",
@@ -1678,7 +1703,7 @@ export const vi = {
     "providerOriginLabel": "Nguồn gốc nhà cung cấp",
     "oauthClientLabel": "Mã OAuth client",
     "title": "Ứng dụng",
-    "subtitle": "Phần mềm của từng đơn vị kết nối vào Junctura. Mỗi ứng dụng có danh tính và dữ liệu riêng.",
+    "subtitle": "Đăng ký, duyệt và tạm ngưng ứng dụng của các đơn vị.",
     "selfRegistrationNotice": "Ứng dụng tự đăng ký qua API. Quản trị viên chỉ xem, duyệt, từ chối hoặc thu hồi; không tạo ứng dụng từ Console.",
     "detailOwnerUnit": "Đơn vị sở hữu",
     "detailRegisteredAt": "Ngày đăng ký",
@@ -1686,10 +1711,10 @@ export const vi = {
     "detailRegistrant": "Người đăng ký",
     "detailApprover": "Người duyệt",
     "detailNotApproved": "Chưa duyệt",
-    "detailCapabilitiesTitle": "Năng lực",
-    "detailCapabilitiesProvided": "Năng lực cung cấp",
-    "detailCapabilitiesUsed": "Năng lực sử dụng",
-    "detailNoCapabilities": "Chưa có năng lực nào.",
+    "detailCapabilitiesTitle": "Chức năng",
+    "detailCapabilitiesProvided": "Chức năng cung cấp",
+    "detailCapabilitiesUsed": "Chức năng sử dụng",
+    "detailNoCapabilities": "Chưa có chức năng nào.",
     "detailSharesTitle": "Quan hệ chia sẻ",
     "detailSharesDesc": "Các quyền ứng dụng này cấp cho bên khác hoặc nhận từ bên khác.",
     "detailNoShares": "Chưa có quan hệ chia sẻ.",
@@ -1755,7 +1780,7 @@ export const vi = {
     "detailNotFoundDesc": "Ứng dụng không tồn tại trong tổ chức này hoặc đã bị xóa.",
     "detailLoadFailed": "Không tải được thông tin ứng dụng.",
     "tabOverview": "Tổng quan",
-    "tabCapabilities": "Năng lực đã công bố",
+    "tabCapabilities": "Chức năng đã công bố",
     "tabGrants": "Quyền đã cấp/đã nhận",
     "tabActivity": "Hoạt động",
     "tabSettings": "Cài đặt",
@@ -1773,11 +1798,11 @@ export const vi = {
     "approveBtn": "Duyệt",
     "approvalSuccess": "Đã ghi nhận quyết định phê duyệt.",
     "approvalFailed": "Không thể tạo quyết định phê duyệt.",
-    "capabilitiesTitle": "Năng lực đã công bố",
+    "capabilitiesTitle": "Chức năng đã công bố",
     "capabilitiesDesc": "Các chức năng ứng dụng này công bố cho ứng dụng khác gọi.",
-    "capabilitiesEmptyTitle": "Chưa công bố năng lực nào",
-    "capabilitiesEmptyDesc": "Khi ứng dụng công bố năng lực, chúng sẽ xuất hiện ở đây cùng phiên bản và trạng thái.",
-    "capabilityName": "Năng lực",
+    "capabilitiesEmptyTitle": "Chưa công bố chức năng nào",
+    "capabilitiesEmptyDesc": "Khi ứng dụng công bố chức năng, chúng sẽ xuất hiện ở đây cùng phiên bản và trạng thái.",
+    "capabilityName": "Chức năng",
     "capabilityCode": "Mã",
     "capabilityVersion": "Phiên bản",
     "capabilityState": "Trạng thái",
@@ -1792,7 +1817,7 @@ export const vi = {
     "grantDirectionGiven": "Đã cấp",
     "grantDirectionReceived": "Đã nhận",
     "grantCounterpart": "Bên còn lại",
-    "grantCapability": "Năng lực",
+    "grantCapability": "Chức năng",
     "grantPurpose": "Mục đích",
     "grantExpires": "Hết hạn",
     "grantState": "Trạng thái",
@@ -1863,7 +1888,7 @@ export const vi = {
   },
   "records": {
     "title": "Dữ liệu",
-    "subtitle": "Tổng quan dữ liệu có cấu trúc của từng ứng dụng, theo bộ dữ liệu và lần cập nhật gần nhất.",
+    "subtitle": "Dữ liệu có cấu trúc theo bộ dữ liệu của từng ứng dụng.",
     "privacyNote": "Nội dung dữ liệu thuộc về từng ứng dụng; quản trị viên chỉ xem tổng hợp.",
     "statApplications": "Ứng dụng có dữ liệu",
     "statApplicationsHint": "ứng dụng đang lưu bản ghi",
@@ -1892,9 +1917,9 @@ export const vi = {
     "structureClose": "Đóng cấu trúc",
     "viewStructure": "Xem cấu trúc {name}",
     "structureBelongs": "Thuộc ứng dụng {app}",
-    "colLineage": "Phả hệ",
-    "lineageAction": "Phả hệ {name}",
-    "lineageHint": "Xem phả hệ của bản ghi trong bộ dữ liệu {name}",
+    "colLineage": "Nguồn gốc",
+    "lineageAction": "Nguồn gốc {name}",
+    "lineageHint": "Xem nguồn gốc của bản ghi trong bộ dữ liệu {name}",
     "structureRecords": "{n} bản ghi",
     "structureUpdated": "Cập nhật {time}",
     "fieldsTitle": "Các trường",
@@ -1922,8 +1947,8 @@ export const vi = {
     "permissionDeniedDesc": "Tài khoản cần quyền audit.read để xem số liệu tổng hợp của các ứng dụng."
   },
   "files": {
-    "title": "Kho tệp",
-    "subtitle": "Tổng quan tệp của các ứng dụng: số lượng, dung lượng và tệp đang cách ly. Tên tệp và nội dung không hiển thị ở đây.",
+    "title": "Tệp",
+    "subtitle": "Tệp và tài liệu của các ứng dụng, được quét mã độc khi nhận.",
     "statFiles": "Số tệp",
     "statFilesHint": "tệp đang lưu trong kho",
     "statStorage": "Dung lượng",
@@ -2095,8 +2120,8 @@ export const vi = {
     "writerRequired": "Cần quyền core-writer để thao tác chia sẻ."
   },
   "workflows": {
-    "title": "Quy trình",
-    "subtitle": "Tổng quan định nghĩa và lượt chạy. Quản trị viên chỉ xem; các bước do ứng dụng xử lý.",
+    "title": "Quy trình tự động",
+    "subtitle": "Xem các quy trình tự động và các lượt chạy của chúng.",
     "readOnlyNote": "Quản trị viên chỉ xem; lượt chạy được xử lý trong ứng dụng đã bắt đầu nó.",
     "statDefinitions": "Quy trình",
     "statRunning": "Đang chạy",
@@ -2180,11 +2205,11 @@ export const vi = {
     "codeExample": "Ví dụ mã lệnh",
     "copyCurl": "Sao chép cURL",
     "copyFetch": "Sao chép Fetch (TS)",
-    "capabilityNotice": "Lưu ý: Trình tra cứu này chỉ liệt kê các chức năng của API nền tảng đã chạy thật. Bản nháp API năng lực v1 nằm riêng ở mục Năng lực mở rộng."
+    "capabilityNotice": "Lưu ý: Trình tra cứu này chỉ liệt kê các chức năng của API nền tảng đã chạy thật. Bản nháp API chức năng v1 nằm riêng ở mục Chức năng mở rộng."
   },
   "audit": {
-    "title": "Nhật ký kiểm toán",
-    "subtitle": "Mọi thao tác quan trọng được ghi lại và không thể sửa hay xóa.",
+    "title": "Lịch sử thao tác",
+    "subtitle": "Xem mọi thao tác quan trọng; nhật ký được niêm phong chống sửa.",
     "exportCsv": "Xuất CSV",
     "exported": "Đã xuất {n} sự kiện ra tệp CSV.",
     "exportEmpty": "Không có sự kiện nào để xuất.",
@@ -2239,8 +2264,8 @@ export const vi = {
     "tableCaption": "Danh sách sự kiện kiểm toán"
   },
   "consents": {
-    "title": "Đồng ý của người dùng",
-    "subtitle": "Khi lời gọi liên quan tới một người, người đó phải đồng ý trước. Người dùng tự cấp và rút lại đồng ý.",
+    "title": "Đồng ý của chủ dữ liệu",
+    "subtitle": "Xem ai đồng ý cho ứng dụng nào dùng dữ liệu của mình.",
     "verifiedHint": "Tài khoản này chưa có subjectId do operator gán. Operator cần gán subjectId của bạn trong nhà cung cấp danh tính; trước đó danh sách và việc cấp đồng ý của bạn bị từ chối.",
     "readOnlyNote": "Quản trị viên chỉ xem; việc rút lại đồng ý do người dùng thực hiện trong ứng dụng.",
     "searchPlaceholder": "Tìm theo người, ứng dụng hoặc phạm vi dữ liệu…",
@@ -2269,8 +2294,8 @@ export const vi = {
     "permissionHint": "Cần quyền audit.read để xem đồng ý của người dùng."
   },
   "emergency": {
-    "title": "Truy cập ngoại lệ (break-glass)",
-    "subtitle": "Số liệu tổng hợp và trạng thái hậu kiểm các lượt truy cập ngoại lệ.",
+    "title": "Truy cập ngoại lệ cần hậu kiểm",
+    "subtitle": "Xem các lượt xem dữ liệu chưa có đồng ý và cần được hậu kiểm.",
     "readOnlyNote": "Quản trị viên chỉ xem; việc xử lý truy cập ngoại lệ do ứng dụng/đơn vị thực hiện.",
     "listTitle": "Danh sách lượt truy cập",
     "searchPlaceholder": "Tìm theo ứng dụng, người dùng hoặc nội dung…",
@@ -2305,14 +2330,14 @@ export const vi = {
     "reviewedBy": "Người hậu kiểm",
     "reviewedAt": "Hậu kiểm lúc",
     "emptyTitle": "Không có lượt truy cập ngoại lệ",
-    "emptyDesc": "Truy cập ngoại lệ (break-glass) là các lượt xem dữ liệu được thực hiện khi chưa có đồng ý và cần được hậu kiểm. Hiện chưa có lượt nào; khi hệ thống ghi nhận một lượt khẩn cấp, lượt đó sẽ xuất hiện ở đây để người có quyền xem lại.",
+    "emptyDesc": "Truy cập ngoại lệ là các lượt xem dữ liệu được thực hiện khi chưa có đồng ý và cần được hậu kiểm. Hiện chưa có lượt nào; khi hệ thống ghi nhận một lượt khẩn cấp, lượt đó sẽ xuất hiện ở đây để người có quyền xem lại.",
     "noMatches": "Không có lượt nào khớp bộ lọc.",
     "permissionHint": "Cần quyền trust.approve để hậu kiểm truy cập ngoại lệ.",
     "tableCaption": "Danh sách lượt truy cập ngoại lệ"
   },
   "lineage": {
-    "title": "Phả hệ dữ liệu",
-    "subtitle": "Xem nguồn gốc, chia sẻ, đồng thuận và lịch sử truy cập của một bản ghi. Không hiển thị nội dung bản ghi.",
+    "title": "Dữ liệu này từ đâu?",
+    "subtitle": "Xem nguồn gốc, chia sẻ, đồng ý và lượt truy cập của một bản ghi.",
     "ownerApp": "Ứng dụng sở hữu",
     "ownerAppPlaceholder": "Chọn ứng dụng",
     "applicationsError": "Không tải được danh sách ứng dụng",
@@ -2321,8 +2346,8 @@ export const vi = {
     "recordId": "ID bản ghi",
     "recordIdPlaceholder": "UUID bản ghi",
     "lookup": "Tra cứu",
-    "privacyNote": "Quản trị viên chỉ xem siêu dữ liệu phả hệ; nội dung bản ghi không được trả về hay hiển thị.",
-    "promptTitle": "Chọn một bản ghi để xem phả hệ",
+    "privacyNote": "Quản trị viên chỉ xem siêu dữ liệu nguồn gốc; nội dung bản ghi không được trả về hay hiển thị.",
+    "promptTitle": "Chọn một bản ghi để xem nguồn gốc",
     "promptDesc": "Chọn ứng dụng sở hữu, nhập bộ dữ liệu và ID bản ghi rồi bấm Tra cứu. Bạn cũng có thể mở thẳng bằng liên kết có sẵn tham số.",
     "originTitle": "Nguồn gốc",
     "originApp": "Ứng dụng tạo",
@@ -2359,27 +2384,27 @@ export const vi = {
     "verifyIntegrity": "Kiểm tra toàn vẹn chuỗi audit",
     "generatedAt": "Tạo lúc {date}",
     "notAvailable": "—",
-    "errorTitle": "Không tải được phả hệ",
-    "permissionError": "Tài khoản cần quyền audit.read để xem phả hệ dữ liệu.",
+    "errorTitle": "Không tải được nguồn gốc",
+    "permissionError": "Tài khoản cần quyền audit.read để xem nguồn gốc dữ liệu.",
     "notFound": "Không thấy bản ghi với thông tin đã nhập.",
     "invalidParams": "Tham số không hợp lệ. Kiểm tra lại ứng dụng, bộ dữ liệu và ID bản ghi.",
-    "errorGeneric": "Hệ thống chưa trả về phả hệ lúc này. Hãy thử lại."
+    "errorGeneric": "Hệ thống chưa trả về nguồn gốc lúc này. Hãy thử lại."
   },
   "security": {
     "title": "Bảo mật & Giám sát hoạt động",
     "subtitle": "Các lớp bảo vệ, cách tách dữ liệu giữa các tổ chức, cách kiểm tra mã truy cập và nhật ký phiên.",
     "architectureTitle": "Kiến trúc kiểm soát an ninh đa tầng",
-    "layerBoundary1": "1. Cổng API: mọi yêu cầu được hỏi lại Core trước khi cho qua, giới hạn dung lượng 64 KiB/5 MiB và giới hạn tốc độ để chống lạm dụng.",
+    "layerBoundary1": "1. Cổng kết nối: mọi yêu cầu được hỏi lại Core trước khi cho qua, giới hạn dung lượng 64 KiB/5 MiB và giới hạn tốc độ để chống lạm dụng.",
     "layerBoundary2": "2. Xác thực tại Core: Core hỏi thẳng hệ thống đăng nhập xem mã truy cập còn hiệu lực không. Cần vai trò core-reader và đúng tổ chức (tenant_id).",
     "layerBoundary3": "3. Cơ sở dữ liệu: nhận một mã nội bộ do Core ký, chỉ dùng được 30 giây. Mọi truy vấn đều bị giới hạn theo tổ chức ở tầng cơ sở dữ liệu (RLS).",
     "layerBoundary4": "4. Kho tệp: đặt trong mạng riêng. Đường dẫn tệp do hệ thống tự tạo từ tổ chức và UUID, không nhận đường dẫn tùy ý từ ứng dụng gọi.",
     "layerBoundary5": "5. Quy trình: mỗi yêu cầu được ghi lại theo (tenant_id, mã chống gửi trùng) để gửi lại không chạy trùng, và cũng bị giới hạn theo tổ chức (RLS).",
     "auditTitle": "Nhật ký kiểm toán & Giám sát (Audit Events)",
-    "auditExplanation": "Mọi thao tác quan trọng (đăng ký, phê duyệt, cấp và thu hồi quyền, thực thi năng lực) được ghi vào bảng `app_private.audit` trong cùng giao dịch với thao tác đó. Ứng dụng không có quyền đọc, sửa hay xóa bảng này; chỉ người quản lý có quyền audit.read mới tra cứu và kiểm tra được.",
+    "auditExplanation": "Mọi thao tác quan trọng (đăng ký, phê duyệt, cấp và thu hồi quyền, thực thi chức năng) được ghi vào bảng `app_private.audit` trong cùng giao dịch với thao tác đó. Ứng dụng không có quyền đọc, sửa hay xóa bảng này; chỉ người quản lý có quyền audit.read mới tra cứu và kiểm tra được.",
     "sessionActivityTitle": "Nhật ký hoạt động trong phiên thao tác",
     "sessionDiagnosticsNotice": "Đây là nhật ký kiểm tra do trình duyệt tạo trong phiên hiện tại, không phải nhật ký kiểm toán máy chủ có thẩm quyền.",
     "sessionEventsSuffix": "sự kiện trong phiên",
-    "chainTitle": "Kiểm tra toàn vẹn nhật ký (chuỗi băm SHA-256)",
+    "chainTitle": "Kiểm tra toàn vẹn nhật ký (dấu niêm phong SHA-256)",
     "chainExplanation": "Mỗi sự kiện được niêm phong vào một chuỗi mã kiểm tra riêng cho từng tổ chức: mã băm của sự kiện bao gồm nội dung của nó và mã băm của sự kiện trước. Chỉ cần sửa, xóa hay đổi thứ tự một sự kiện đã niêm phong là chuỗi bị đứt và bị phát hiện ngay. Lần kiểm tra cũng niêm phong các sự kiện mới.",
     "chainButton": "Kiểm tra toàn vẹn",
     "chainChecking": "Đang kiểm tra…",
@@ -2397,16 +2422,16 @@ export const vi = {
     "reason_head_mismatch": "đầu chuỗi không khớp"
   },
   "settings": {
-    "title": "Cài đặt & Tùy chọn hệ thống",
-    "subtitle": "Cấu hình kết nối cổng API, tổ chức, phiên đăng nhập, chính sách mật khẩu, ngôn ngữ và giao diện.",
-    "gatewaySectionTitle": "Cổng Gateway & Kết nối",
+    "title": "Cài đặt",
+    "subtitle": "Điều chỉnh kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện.",
+    "gatewaySectionTitle": "Cổng kết nối",
     "gatewaySectionDesc": "Console chỉ kết nối tới cùng nguồn gốc hoặc địa chỉ loopback đã được duyệt.",
-    "gatewayUrlLabel": "Địa chỉ Junctura Gateway URL",
+    "gatewayUrlLabel": "Địa chỉ cổng kết nối",
     "oidcIssuerLabel": "OIDC Issuer (hệ thống đăng nhập Realm)",
     "connectionTest": "Kiểm tra kết nối",
     "probeSuccess": "Kết nối thành công (HTTP 200, {latency} ms) — Dịch vụ: {service}, Trạng thái: {status}",
-    "probeErrorStatus": "Cổng API trả về lỗi: HTTP {status}",
-    "probeErrorNetwork": "Không thể kết nối đến Gateway: {message}",
+    "probeErrorStatus": "Cổng kết nối trả về lỗi: HTTP {status}",
+    "probeErrorNetwork": "Không kết nối được tới cổng kết nối: {message}",
     "modeLabel": "Chế độ hoạt động mặc định",
     "liveOption": "Kết nối trực tiếp",
     "orgSectionTitle": "Tổ chức & Phiên đăng nhập",
@@ -2446,13 +2471,13 @@ export const vi = {
     "textSizeMedium": "Vừa",
     "textSizeLarge": "Lớn",
     "tokenSectionTitle": "Mã truy cập vận hành (không bắt buộc)",
-    "tokenSectionDesc": "Nhập mã truy cập nếu bạn muốn thực hiện lệnh ghi dữ liệu (core-writer) hoặc quyền quản trị trên cổng API chạy trên máy bạn.",
+    "tokenSectionDesc": "Nhập mã truy cập nếu bạn muốn thực hiện lệnh ghi dữ liệu (core-writer) hoặc quyền quản trị trên cổng kết nối chạy trên máy bạn.",
     "tokenPlaceholder": "Dán mã truy cập (JWT) vào đây...",
     "saveSettings": "Lưu cấu hình",
     "saveSuccess": "Đã lưu cài đặt.",
     "tokenMemoryNotice": "Mã truy cập chỉ được giữ trong bộ nhớ của tab này và mất khi tải lại trang. Console không lưu mã truy cập vào trình duyệt.",
     "tokenClear": "Xóa mã truy cập khỏi bộ nhớ",
-    "invalidGateway": "Địa chỉ cổng API phải là đường dẫn cùng trang hoặc địa chỉ nội bộ 127.0.0.1, localhost hay [::1]."
+    "invalidGateway": "Địa chỉ cổng kết nối phải là đường dẫn cùng trang hoặc địa chỉ nội bộ 127.0.0.1, localhost hay [::1]."
   },
   "profile": {
     "title": "Hồ sơ của tôi",
@@ -2476,7 +2501,7 @@ export const vi = {
   },
   "users": {
     "title": "Người dùng",
-    "subtitle": "Tài khoản người trong tổ chức. Đăng nhập qua hệ thống đăng nhập; vai trò quyết định họ thấy và làm được gì.",
+    "subtitle": "Xem tài khoản, vai trò và phiên đăng nhập của người dùng.",
     "invite": "Mời người dùng",
     "searchPlaceholder": "Tìm theo tên hoặc đơn vị...",
     "filterRole": "Vai trò",
@@ -2526,7 +2551,7 @@ export const vi = {
     "truncated": "Danh sách đã được rút gọn ở 1000 người dùng đầu tiên.",
     "permissionGroups": {
       "applications": "Quản lý ứng dụng",
-      "sharing": "Chia sẻ năng lực",
+      "sharing": "Chia sẻ chức năng",
       "audit": "Xem nhật ký",
       "data": "Dữ liệu",
       "identity": "Quản trị định danh",
@@ -2536,7 +2561,7 @@ export const vi = {
     "permissionNames": {
       "applications.write": "Đề xuất và sửa ứng dụng",
       "applications.approve": "Duyệt và thu hồi ứng dụng",
-      "trust.write": "Công bố năng lực và đề xuất quyền",
+      "trust.write": "Công bố chức năng và đề xuất quyền",
       "trust.approve": "Duyệt quyền và hậu kiểm truy cập ngoại lệ",
       "audit.read": "Đọc nhật ký kiểm toán",
       "core-reader": "Đọc dữ liệu và tệp",
@@ -2693,12 +2718,12 @@ export const vi = {
     "noUnitApps": "Chưa có ứng dụng triển khai."
   },
   "orgs": {
-    "title": "Tổ chức",
-    "subtitle": "Mỗi tổ chức là một không gian riêng: người dùng, ứng dụng và dữ liệu không lẫn với tổ chức khác.",
+    "title": "Đơn vị",
+    "subtitle": "Xem các đơn vị và phòng ban trực thuộc trong hệ thống.",
     "searchPlaceholder": "Tìm tổ chức...",
     "count": "{n} tổ chức",
     "treeTitle": "Cây tổ chức",
-    "treeHint": "Các đơn vị cùng nền tảng Junctura. Bấm một đơn vị để xem năng lực cung cấp, sử dụng và quan hệ của nó.",
+    "treeHint": "Các đơn vị cùng nền tảng Junctura. Bấm một đơn vị để xem chức năng cung cấp, sử dụng và quan hệ của nó.",
     "chartAria": "Cây đơn vị và quan hệ giữa các đơn vị",
     "dragHint": "Kéo nền để di chuyển",
     "selectHint": "Bấm một thẻ đơn vị để mở ghi chú chi tiết; bấm lại, bấm ra ngoài hoặc nhấn Esc để đóng.",
@@ -2709,22 +2734,22 @@ export const vi = {
     "rootLabel": "Gốc",
     "platformRootName": "Junctura",
     "childCount": "{n} đơn vị trực thuộc",
-    "capabilityCount": "Năng lực liên quan",
+    "capabilityCount": "Chức năng liên quan",
     "relationCount": "Quan hệ",
     "unitsCount": "{n} đơn vị",
-    "provideCount": "Cung cấp {n} năng lực",
-    "useCount": "Sử dụng {n} năng lực",
+    "provideCount": "Cung cấp {n} chức năng",
+    "useCount": "Sử dụng {n} chức năng",
     "provideShort": "Cung cấp {n}",
     "useShort": "Sử dụng {n}",
     "relationShort": "Quan hệ {n}",
-    "capabilityProvided": "Năng lực cung cấp",
-    "capabilityUsed": "Năng lực sử dụng",
+    "capabilityProvided": "Chức năng cung cấp",
+    "capabilityUsed": "Chức năng sử dụng",
     "totalUnits": "Số đơn vị",
     "totalRelations": "Tổng số quan hệ",
-    "totalCapabilities": "Tổng năng lực",
-    "rootDetailDesc": "Junctura là nền tảng chung. Các đơn vị bên dưới kết nối vào đây và trao đổi năng lực với nhau qua các quyền đã được duyệt.",
+    "totalCapabilities": "Tổng chức năng",
+    "rootDetailDesc": "Junctura là nền tảng chung. Các đơn vị bên dưới kết nối vào đây và trao đổi chức năng với nhau qua các quyền đã được duyệt.",
     "relationsTitle": "Quan hệ giữa các đơn vị",
-    "relationsHint": "Mỗi dòng là một quyền đã cấp: đơn vị cung cấp → đơn vị sử dụng · năng lực.",
+    "relationsHint": "Mỗi dòng là một quyền đã cấp: đơn vị cung cấp → đơn vị sử dụng · chức năng.",
     "relationsEmpty": "Chưa có đơn vị nào cấp quyền cho đơn vị khác. Khi một đề xuất cấp quyền được duyệt, quan hệ sẽ xuất hiện ở đây.",
     "incoming": "Quan hệ vào",
     "outgoing": "Quan hệ ra",
@@ -2808,14 +2833,14 @@ export const vi = {
   },
   "capabilities": {
     "state_deprecated": "Ngừng dùng",
-    "title": "Chia sẻ năng lực giữa các ứng dụng",
-    "subtitle": "Ứng dụng công bố chức năng, được cấp quyền có thời hạn, Junctura kiểm tra từng lần gọi và chủ sở hữu thu hồi bất cứ lúc nào.",
+    "title": "Chức năng chia sẻ",
+    "subtitle": "Các chức năng ứng dụng công bố cho ứng dụng khác dùng, kèm mức nhạy cảm và số ứng dụng đang được dùng.",
     "statusBadge": "Đã triển khai",
-    "notice": "Danh mục năng lực, quan hệ tin cậy, kiểm toán và sơ đồ tin cậy luôn bật. Gọi chức năng (C4A) và ghép quy trình (C4B) đã triển khai nhưng tắt mặc định, bật bằng cấu hình khi cần. Ủy quyền thay người dùng chưa được hỗ trợ.",
-    "modulesTitle": "Các mô-đun năng lực",
+    "notice": "Danh mục chức năng, quan hệ tin cậy, kiểm toán và sơ đồ tin cậy luôn bật. Gọi chức năng (C4A) và ghép quy trình (C4B) đã triển khai nhưng tắt mặc định, bật bằng cấu hình khi cần. Ủy quyền thay người dùng chưa được hỗ trợ.",
+    "modulesTitle": "Các mô-đun chức năng",
     "statusImplemented": "Đã triển khai",
     "statusOptIn": "Bật khi cần",
-    "registryTitle": "Danh mục năng lực",
+    "registryTitle": "Danh mục chức năng",
     "registryDesc": "Danh mục chức năng do ứng dụng công bố: hợp đồng đầu vào/đầu ra có phiên bản, mã băm manifest, kiểm tra và phê duyệt trước khi phát hành.",
     "resolverTitle": "Compatibility Resolver",
     "resolverDesc": "Kiểm tra tương thích giữa đầu ra của bước trước và đầu vào của bước sau khi xác thực một quy trình ghép.",
@@ -2824,9 +2849,9 @@ export const vi = {
     "invocationTitle": "Invocation (C4A)",
     "invocationDesc": "Gọi chức năng của ứng dụng khác qua Junctura, kèm vé ủy quyền dùng một lần; kiểm tra lại quyền ngay trước khi chuyển lời gọi.",
     "compositionTitle": "Composition (C4B)",
-    "compositionDesc": "Ghép nhiều chức năng thành một quy trình BPMN có giới hạn, mỗi bước đều qua kiểm tra quyền và được ghi vết.",
+    "compositionDesc": "Ghép nhiều chức năng thành một quy trình có giới hạn, mỗi bước đều qua kiểm tra quyền và được ghi vết.",
     "auditTitle": "Protected Audit",
-    "auditDesc": "Mọi đề xuất, phê duyệt, kích hoạt, thu hồi và lần gọi đều ghi vào nhật ký được niêm phong bằng chuỗi băm SHA-256.",
+    "auditDesc": "Mọi đề xuất, phê duyệt, kích hoạt, thu hồi và lần gọi đều ghi vào nhật ký được niêm phong bằng dấu niêm phong SHA-256.",
     "graphTitle": "Sơ đồ tin cậy",
     "graphDesc": "Mỗi mũi tên là một quyền: ứng dụng cung cấp → ứng dụng được dùng. Bấm vào mũi tên hoặc dòng bên dưới để xem chi tiết và thu hồi.",
     "graphRefresh": "Làm mới",
@@ -2866,23 +2891,23 @@ export const vi = {
     "capsSearchPlaceholder": "Tìm theo tên hoặc ứng dụng cung cấp",
     "capsFilterType": "Lọc theo cách gọi",
     "capsTypeAll": "Mọi cách gọi",
-    "capsCount": "năng lực",
-    "capsPublish": "Công bố năng lực",
-    "capsPublishTitle": "Công bố năng lực mới",
-    "capsPublishDesc": "Năng lực mới sẽ ở trạng thái bản nháp trong phiên này và chỉ hiển thị trong danh mục ví dụ.",
-    "capsPublishName": "Tên năng lực",
-    "capsPublishCode": "Mã năng lực",
+    "capsCount": "chức năng",
+    "capsPublish": "Công bố chức năng",
+    "capsPublishTitle": "Công bố chức năng mới",
+    "capsPublishDesc": "Chức năng mới sẽ ở trạng thái bản nháp trong phiên này và chỉ hiển thị trong danh mục ví dụ.",
+    "capsPublishName": "Tên chức năng",
+    "capsPublishCode": "Mã chức năng",
     "capsPublishProvider": "Ứng dụng cung cấp",
     "capsPublishType": "Loại gọi",
     "capsPublishSensitivity": "Mức nhạy cảm",
-    "capsPublishDone": "Đã thêm năng lực vào danh mục ví dụ trong phiên.",
-    "capsEmptyTitle": "Chưa có năng lực nào",
-    "capsEmptyDesc": "Năng lực là chức năng một ứng dụng công bố để ứng dụng khác được phép gọi. Hiện chưa có năng lực nào; năng lực sẽ xuất hiện sau khi ứng dụng công bố và được duyệt.",
-    "capsNoResultsTitle": "Không có năng lực khớp bộ lọc",
+    "capsPublishDone": "Đã thêm chức năng vào danh mục ví dụ trong phiên.",
+    "capsEmptyTitle": "Chưa có chức năng nào",
+    "capsEmptyDesc": "Chức năng chia sẻ là việc một ứng dụng công bố để ứng dụng khác được phép gọi. Hiện chưa có chức năng nào; chức năng sẽ xuất hiện sau khi ứng dụng công bố và được duyệt.",
+    "capsNoResultsTitle": "Không có chức năng khớp bộ lọc",
     "capsNoResultsDesc": "Thử xóa bớt điều kiện tìm kiếm hoặc chọn loại khác.",
-    "capsDataErrorTitle": "Dữ liệu năng lực không nhất quán",
-    "capsDataErrorDesc": "Một năng lực đang tham chiếu tới ứng dụng không tồn tại trong danh mục ví dụ.",
-    "capsColName": "Năng lực",
+    "capsDataErrorTitle": "Dữ liệu chức năng không nhất quán",
+    "capsDataErrorDesc": "Một chức năng đang tham chiếu tới ứng dụng không tồn tại trong danh mục ví dụ.",
+    "capsColName": "Chức năng",
     "capsColType": "Cách gọi",
     "capsColSensitivity": "Mức nhạy cảm",
     "capsColGrants": "Số ứng dụng đang được phép dùng",
@@ -2894,8 +2919,8 @@ export const vi = {
     "capsSensitivityLow": "Thấp",
     "capsSensitivityMedium": "Trung bình",
     "capsSensitivityHigh": "Cao",
-    "capsDetailAbout": "Năng lực này cho phép",
-    "capsAllows": "Năng lực này cho phép",
+    "capsDetailAbout": "Chức năng này cho phép",
+    "capsAllows": "Chức năng này cho phép",
     "capsDetailProvider": "Ứng dụng cung cấp",
     "capsDetailVersion": "Phiên bản",
     "capsDetailState": "Trạng thái",
@@ -2904,7 +2929,7 @@ export const vi = {
     "capsManifestTitle": "Manifest công bố",
     "capsManifestDesc": "Hợp đồng đầu vào, đầu ra và giới hạn kỹ thuật của phiên bản đang công bố.",
     "capsConstraintsTitle": "Ràng buộc khi gọi",
-    "capsOpenDetail": "Xem chi tiết năng lực",
+    "capsOpenDetail": "Xem chi tiết chức năng",
     "capsStatePublished": "Đã công bố",
     "capsStatePending": "Chờ duyệt",
     "capsStateDraft": "Bản nháp",
@@ -2912,7 +2937,7 @@ export const vi = {
   },
   "catalog": {
     "title": "Danh mục chức năng",
-    "subtitle": "Các chức năng đã công bố mà ứng dụng của bạn nhìn thấy, kèm trạng thái quyền hiện tại.",
+    "subtitle": "Các chức năng đã công bố và quyền hiện tại của ứng dụng bạn.",
     "colName": "Chức năng",
     "colProvider": "Ứng dụng cung cấp",
     "colVersion": "Phiên bản",
@@ -2946,8 +2971,8 @@ export const vi = {
     "requestDone": "Đã gửi yêu cầu xin dùng."
   },
   "accessRequests": {
-    "title": "Yêu cầu truy cập chức năng",
-    "subtitle": "Yêu cầu xin dùng chức năng gửi đến ứng dụng của bạn và các yêu cầu ứng dụng của bạn đã gửi.",
+    "title": "Yêu cầu dùng chức năng",
+    "subtitle": "Yêu cầu xin dùng chức năng gửi đến và đi từ ứng dụng của bạn.",
     "tabsLabel": "Hướng của yêu cầu",
     "tabIncoming": "Đến ứng dụng của bạn",
     "tabOutgoing": "Ứng dụng của bạn đã gửi",
@@ -2989,8 +3014,8 @@ export const vi = {
     "nextPage": "Trang kế"
   },
   "grants": {
-    "title": "Quyền truy cập",
-    "subtitle": "Ứng dụng đề xuất chia sẻ quyền; quản trị viên duyệt, từ chối hoặc thu hồi. Mỗi dòng là một quan hệ chia sẻ giữa hai ứng dụng.",
+    "title": "Quyền đã cấp",
+    "subtitle": "Xem ứng dụng nào đang được dùng chức năng của ứng dụng khác và thu hồi khi cần.",
     "lifecycleNote": "Ứng dụng đề xuất → Quản trị viên duyệt → Hiệu lực → (Thu hồi/Hết hạn)",
     "tabsLabel": "Trạng thái chia sẻ",
     "tabAll": "Tất cả",
@@ -3000,7 +3025,7 @@ export const vi = {
     "stateRevoked": "Đã thu hồi",
     "stateExpired": "Hết hạn",
     "colPair": "Cung cấp → được dùng",
-    "colShared": "Năng lực/dữ liệu chia sẻ",
+    "colShared": "Chức năng/dữ liệu chia sẻ",
     "colProposer": "Đề xuất bởi",
     "colDecision": "Quyết định của quản trị viên",
     "colReason": "Lý do",
@@ -3012,7 +3037,7 @@ export const vi = {
     "actionReject": "Từ chối",
     "actionRevoke": "Thu hồi",
     "approveTitle": "Duyệt chia sẻ quyền",
-    "approveDesc": "Sau khi duyệt, ứng dụng được dùng có thể gọi năng lực này ngay.",
+    "approveDesc": "Sau khi duyệt, ứng dụng được dùng có thể gọi chức năng này ngay.",
     "rejectTitle": "Từ chối chia sẻ quyền",
     "rejectDesc": "Đề xuất sẽ bị từ chối và không có hiệu lực. Hãy ghi rõ lý do.",
     "revokeTitle": "Thu hồi chia sẻ quyền",
@@ -3029,13 +3054,13 @@ export const vi = {
     "viewList": "Danh sách",
     "viewGraph": "Đồ thị",
     "openMap": "Sơ đồ kết nối",
-    "searchPlaceholder": "Tìm theo ứng dụng, năng lực hoặc mục đích",
+    "searchPlaceholder": "Tìm theo ứng dụng, chức năng hoặc mục đích",
     "filterStateLabel": "Lọc theo trạng thái",
     "filterAll": "Mọi trạng thái",
     "countLabel": "quyền",
     "colConsumer": "Ứng dụng được dùng",
     "colProvider": "Ứng dụng cung cấp",
-    "colCapability": "Năng lực",
+    "colCapability": "Chức năng",
     "colPurpose": "Mục đích",
     "colExpires": "Hạn dùng",
     "colState": "Trạng thái",
@@ -3045,7 +3070,7 @@ export const vi = {
     "loadErrorGeneric": "Không tải được danh sách quyền",
     "loadErrorPermission": "Tài khoản cần quyền trust.write hoặc trust.approve để xem quyền truy cập.",
     "emptyTitle": "Chưa có quyền nào",
-    "emptyDesc": "Quyền truy cập là thỏa thuận cho một ứng dụng dùng năng lực của ứng dụng khác trong thời hạn nhất định. Hiện chưa có quyền nào; khi một đề xuất được duyệt, quyền sẽ xuất hiện ở đây.",
+    "emptyDesc": "Quyền truy cập là thỏa thuận cho một ứng dụng dùng chức năng của ứng dụng khác trong thời hạn nhất định. Hiện chưa có quyền nào; khi một đề xuất được duyệt, quyền sẽ xuất hiện ở đây.",
     "noResultsTitle": "Không có quyền khớp bộ lọc",
     "noResultsDesc": "Thử xóa bớt điều kiện tìm kiếm hoặc chọn trạng thái khác.",
     "revokeAction": "Thu hồi",
@@ -3058,7 +3083,7 @@ export const vi = {
     "detailTitle": "Chi tiết quyền truy cập",
     "detailConsumer": "Ứng dụng được dùng",
     "detailProvider": "Ứng dụng cung cấp",
-    "detailCapability": "Năng lực",
+    "detailCapability": "Chức năng",
     "detailState": "Trạng thái",
     "detailExpires": "Hạn dùng",
     "detailCreated": "Tạo lúc",
@@ -3066,7 +3091,7 @@ export const vi = {
     "detailRevoked": "Thu hồi lúc",
     "detailOperations": "Thao tác được phép",
     "detailNever": "Chưa có",
-    "urnLabel": "Mã năng lực (URN)",
+    "urnLabel": "Mã chức năng (URN)",
     "grantIdLabel": "Mã quyền nội bộ",
     "appIdLabel": "Mã ứng dụng",
     "revokeReasonLabel": "Lý do thu hồi",
@@ -3080,11 +3105,11 @@ export const vi = {
     "never": "—"
   },
   "connect": {
-    "title": "Kết nối giữa ứng dụng",
-    "subtitle": "Ứng dụng cung cấp ở bên trái, ứng dụng được dùng ở bên phải. Mỗi đường nối là một năng lực được chia sẻ, kèm trạng thái và hạn dùng.",
-    "mapTitle": "Ai đang dùng năng lực của ai",
+    "title": "Sơ đồ kết nối",
+    "subtitle": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào, kèm trạng thái và hạn dùng.",
+    "mapTitle": "Ai đang dùng chức năng của ai",
     "mapHint": "Rê hoặc dùng bàn phím tới một đường để xem chi tiết. Bấm một ứng dụng để làm nổi các kết nối của nó.",
-    "ariaLabel": "Sơ đồ chia sẻ năng lực giữa các ứng dụng",
+    "ariaLabel": "Sơ đồ chia sẻ chức năng giữa các ứng dụng",
     "providerLabel": "Ứng dụng cung cấp",
     "consumerLabel": "Ứng dụng được dùng",
     "usesCapability": "{consumer} dùng “{capability}” của {provider}",
@@ -3104,22 +3129,22 @@ export const vi = {
     "detailPurpose": "Mục đích",
     "detailExpires": "Hạn dùng",
     "emptyTitle": "Chưa có kết nối nào",
-    "emptyDesc": "Sơ đồ kết nối cho biết ứng dụng nào đang dùng năng lực của ứng dụng nào. Hiện chưa có kết nối nào; kết nối sẽ xuất hiện khi một quyền được duyệt.",
+    "emptyDesc": "Sơ đồ kết nối cho biết ứng dụng nào đang dùng chức năng của ứng dụng nào. Hiện chưa có kết nối nào; kết nối sẽ xuất hiện khi một quyền được duyệt.",
     "errorTitle": "Không tải được sơ đồ kết nối",
     "errorGeneric": "Không tải được sơ đồ kết nối.",
     "errorPermission": "Tài khoản cần quyền trust.write hoặc trust.approve để xem sơ đồ kết nối."
   },
   "executions": {
-    "title": "Lượt gọi năng lực",
-    "subtitle": "Mỗi dòng là một lần ứng dụng gọi năng lực của ứng dụng khác: ai gọi, vì việc gì, kết quả ra sao.",
+    "title": "Lượt gọi chức năng",
+    "subtitle": "Mỗi dòng là một lần ứng dụng gọi chức năng của ứng dụng khác: ai gọi, vì việc gì, kết quả ra sao.",
     "colCaller": "Ứng dụng gọi",
-    "colCapability": "Năng lực",
+    "colCapability": "Chức năng",
     "colProvider": "Ứng dụng cung cấp",
     "colPurpose": "Mục đích",
     "colResult": "Kết quả",
     "colTime": "Thời gian",
     "countLabel": "lượt gọi",
-    "searchPlaceholder": "Tìm theo ứng dụng, năng lực hoặc mục đích",
+    "searchPlaceholder": "Tìm theo ứng dụng, chức năng hoặc mục đích",
     "filterLabel": "Lọc theo kết quả",
     "filterAll": "Mọi kết quả",
     "stateAccepted": "Đã tiếp nhận",
@@ -3133,42 +3158,42 @@ export const vi = {
     "stepsTitle": "Các bước xử lý",
     "duration": "Thời gian xử lý: {value} giây",
     "emptyTitle": "Chưa có lượt gọi nào",
-    "emptyDesc": "Lượt gọi năng lực là từng lần một ứng dụng gọi chức năng của ứng dụng khác. Chưa có lượt gọi nào trong phạm vi bạn xem; lượt gọi sẽ xuất hiện khi ứng dụng bắt đầu gọi năng lực.",
+    "emptyDesc": "Lượt gọi chức năng là từng lần một ứng dụng gọi chức năng của ứng dụng khác. Chưa có lượt gọi nào trong phạm vi bạn xem; lượt gọi sẽ xuất hiện khi ứng dụng bắt đầu gọi chức năng.",
     "noResultsTitle": "Không có lượt gọi khớp bộ lọc",
     "noResultsDesc": "Thử xóa bớt từ khóa hoặc chọn kết quả khác.",
-    "loadErrorTitle": "Không tải được lượt gọi năng lực",
-    "loadError": "Không tải được lượt gọi năng lực."
+    "loadErrorTitle": "Không tải được lượt gọi chức năng",
+    "loadError": "Không tải được lượt gọi chức năng."
   },
   "compositions": {
-    "title": "Ghép năng lực",
-    "subtitle": "Một ghép là chuỗi nhiều năng lực chạy nối tiếp: kết quả bước trước thành đầu vào bước sau.",
+    "title": "Ghép chức năng",
+    "subtitle": "Một ghép là chuỗi nhiều chức năng chạy nối tiếp: kết quả bước trước thành đầu vào bước sau.",
     "ownerLabel": "Do {name} quản lý",
     "stateDraft": "Bản nháp",
     "statePending": "Chờ duyệt",
     "statePublished": "Đã công bố",
     "stateStopped": "Ngừng",
     "resultLabel": "Kết quả",
-    "diagramAria": "Sơ đồ ghép năng lực {name}",
+    "diagramAria": "Sơ đồ ghép chức năng {name}",
     "recentRuns": "Lượt chạy gần đây",
     "noRuns": "Chưa có lượt chạy.",
     "runSucceeded": "Thành công",
     "runFailed": "Lỗi",
     "runRunning": "Đang chạy",
     "updatedLabel": "Cập nhật lúc {time}",
-    "emptyTitle": "Chưa có ghép năng lực",
-    "emptyDesc": "Ghép năng lực là chuỗi nhiều năng lực chạy nối tiếp. Chưa có chuỗi nào được ghép; khi có, sơ đồ từng bước sẽ hiện ở đây.",
-    "loadErrorTitle": "Không tải được ghép năng lực",
-    "loadError": "Không tải được ghép năng lực."
+    "emptyTitle": "Chưa có ghép chức năng",
+    "emptyDesc": "Ghép chức năng là chuỗi nhiều chức năng chạy nối tiếp. Chưa có chuỗi nào được ghép; khi có, sơ đồ từng bước sẽ hiện ở đây.",
+    "loadErrorTitle": "Không tải được ghép chức năng",
+    "loadError": "Không tải được ghép chức năng."
   },
   "landing": {
     "navBenefits": "Vì sao dùng",
     "navHow": "Cách hoạt động",
     "navCapabilities": "Nhóm chức năng",
     "layersTitle": "Junctura gồm những gì",
-    "layersLead": "Tám chức năng dùng chung ở bên dưới. Ứng dụng của bạn kết nối qua Cổng API để dùng chúng.",
-    "layerTier2": "Ứng dụng Tầng 2 và Tầng 3",
-    "layerTier2Desc": "Phần mềm của đơn vị bạn dùng các chức năng dùng chung qua Cổng API.",
-    "layersGateway": "Cổng API",
+    "layersLead": "Tám chức năng dùng chung ở bên dưới. Ứng dụng của bạn kết nối qua Cổng kết nối để dùng chúng.",
+    "layerTier2": "Phần mềm quản trị và ứng dụng nghiệp vụ",
+    "layerTier2Desc": "Phần mềm của đơn vị bạn dùng các chức năng dùng chung qua Cổng kết nối.",
+    "layersGateway": "Cổng kết nối",
     "layersHint": "Rê chuột hoặc dùng phím Tab để xem từng khối làm gì.",
     "layersCardLabel": "Đang xem",
     "login": "Đăng nhập",
@@ -3176,6 +3201,11 @@ export const vi = {
     "heroTitle": "Nối các ứng dụng, vẫn giữ quyền kiểm soát dữ liệu",
     "heroLead": "Junctura là nền tảng nguồn mở để các phần mềm trong cùng một tổ chức dùng chung đăng nhập, dữ liệu và chức năng của nhau. Mỗi lần chia sẻ đều được duyệt, có hạn dùng và được ghi lại.",
     "heroNote": "Miễn phí, giấy phép Apache-2.0. Bạn tự triển khai trên máy chủ của mình.",
+    "heroCards": [
+      { "title": "Duyệt ứng dụng và chia sẻ", "desc": "Quyết định ứng dụng nào được kết nối và được dùng chức năng nào." },
+      { "title": "Biết dữ liệu nằm ở đâu, đi đâu", "desc": "Xem dữ liệu được chia sẻ cho ai, vì việc gì, đến khi nào." },
+      { "title": "Xem lại mọi thao tác", "desc": "Lịch sử được niêm phong, không ai sửa lén được." }
+    ],
     "benefitsTitle": "Vì sao các tổ chức chọn Junctura",
     "benefitsLead": "Mỗi phòng ban giữ phần mềm và dữ liệu của mình. Junctura chỉ là mối nối dùng chung, có kiểm soát.",
     "benefits": [
@@ -3217,8 +3247,8 @@ export const vi = {
   "login": {
     "usernameLabel": "Tên đăng nhập",
     "usernamePlaceholder": "Nhập tên đăng nhập",
-    "title": "Đăng nhập",
-    "subtitle": "Đăng nhập để quản trị nền tảng",
+    "title": "Đăng nhập Junctura Console",
+    "subtitle": "Dành cho người quản trị nền tảng của tổ chức.",
     "brandSubtitle": "Trung tâm điều khiển Junctura DX-OS",
     "passwordLabel": "Mật khẩu",
     "passwordPlaceholder": "Nhập mật khẩu",
@@ -3271,7 +3301,7 @@ export const vi = {
     "permissions": {
       "applications.write": "Đề xuất và sửa ứng dụng",
       "applications.approve": "Duyệt và thu hồi ứng dụng",
-      "trust.write": "Công bố năng lực và đề xuất quyền",
+      "trust.write": "Công bố chức năng và đề xuất quyền",
       "trust.approve": "Duyệt quyền và hậu kiểm truy cập ngoại lệ",
       "audit.read": "Đọc nhật ký kiểm toán",
       "core-reader": "Đọc dữ liệu và tệp",
