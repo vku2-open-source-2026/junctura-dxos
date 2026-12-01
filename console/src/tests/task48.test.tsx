@@ -124,7 +124,7 @@ describe("Task 48 — environment banner", () => {
     ]);
     await renderDashboard();
     const banner = screen.getByRole("note");
-    expect(banner).toHaveTextContent("Tenant: tenant-alpha");
+    expect(banner).toHaveTextContent("Đơn vị: tenant-alpha");
     expect(banner).not.toHaveTextContent("Môi trường");
   });
 
