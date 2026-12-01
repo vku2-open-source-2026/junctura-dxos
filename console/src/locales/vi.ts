@@ -1051,6 +1051,33 @@ export const vi = {
     "capabilities": "Chia sẻ chức năng"
   },
   "dashboard": {
+    "today": {
+      "greeting": "Chào {name}.",
+      "greetingAnon": "Chào bạn.",
+      "statusReady": "Mọi dịch vụ đang chạy bình thường.",
+      "statusDegraded": "Một số dịch vụ đang chậm hoặc chưa sẵn sàng. Bạn vẫn xem được dữ liệu.",
+      "statusError": "Nền tảng đang gặp sự cố. Hãy thử làm mới sau ít phút.",
+      "statusUnknown": "Đang kiểm tra tình trạng dịch vụ…",
+      "startTitle": "Bắt đầu từ đây",
+      "startHide": "Ẩn",
+      "startSteps": [
+        { "title": "Xem các ứng dụng đang kết nối", "action": "Mở Ứng dụng" },
+        { "title": "Duyệt một yêu cầu đang chờ", "action": "Mở Việc cần duyệt" },
+        { "title": "Xem ứng dụng nào đang dùng chức năng của ứng dụng nào", "action": "Mở Quyền đã cấp" },
+        { "title": "Kiểm tra lịch sử thao tác và dấu niêm phong chống sửa", "action": "Mở Lịch sử thao tác" }
+      ],
+      "pendingTitle": "Việc cần bạn duyệt",
+      "pendingApp": "Đăng ký ứng dụng: {name}",
+      "pendingGrant": "Yêu cầu dùng chức năng",
+      "pendingViewAll": "Xem tất cả",
+      "pendingEmptyTitle": "Không có gì chờ duyệt",
+      "pendingEmptyDesc": "Bạn có thể xem các ứng dụng đang kết nối.",
+      "pendingEmptyAction": "Xem ứng dụng",
+      "justNow": "vừa xong",
+      "minutesAgo": "{n} phút trước",
+      "hoursAgo": "{n} giờ trước",
+      "daysAgo": "{n} ngày trước"
+    },
     "title": "Hôm nay",
     "subtitle": "Việc cần biết và việc cần duyệt của hệ thống trong hôm nay.",
     "tabUsage": "Sử dụng & Lệnh gọi",
