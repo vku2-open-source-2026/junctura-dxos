@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { createApi } from "../src/api.mjs";
 import { createAuthorizer } from "../src/platform/auth/auth.mjs";
-import { tokenClaims } from "../src/platform/auth/delegation.mjs";
+import { exchangeProviderToken, tokenClaims } from "../src/platform/auth/delegation.mjs";
 import { requestIdFor } from "../src/platform/http/http.mjs";
 
 const issuer = "https://identity.example.invalid/realms/junctura";
@@ -206,4 +206,35 @@ test("exchange stops before Keycloak exchange across tenants or without an assig
   unassigned.revoke();
   await assert.rejects(unassigned.exchange(), { status: 403, message: "not_assigned_to_app" });
   assert.deepEqual(unassigned.entries.map(entry => entry.path), ["/rpc/delegation_access_check"]);
+});
+
+test("a refused Keycloak exchange logs only the error and description without tokens", async t => {
+  const secret = "[SECRET_9d1f3c07]";
+  const subject = "synthetic-user.access.token";
+  const returnedToken = "synthetic-opaque-token";
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  const description = `${subject} rejected for ${secret}; ${encodeURIComponent(secret)}; ${returnedToken}\n` + "x".repeat(400);
+  const fetcher = async () => Response.json({ error: "invalid_token", error_description: description,
+    access_token: returnedToken }, { status: 400 });
+  await assert.rejects(exchangeProviderToken({ identityUrl: issuer, clientSecret: secret }, fetcher, subject),
+    { status: 403, message: "delegation_not_allowed" });
+  assert.equal(warnings.length, 1);
+  const logged = JSON.parse(warnings[0]);
+  assert.equal(logged.error, "invalid_token");
+  assert.equal(logged.error_description.length, 200, "description is truncated to 200 characters");
+  assert.deepEqual(Object.keys(logged), ["error", "error_description"]);
+  for (const credential of [subject, secret, encodeURIComponent(secret), returnedToken]) {
+    assert.equal(warnings[0].includes(credential), false, "the credential never appears");
+  }
+  assert.equal(warnings[0].includes("\n"), false);
+});
+
+test("an unrecognized Keycloak error value is logged as unknown", async t => {
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  const fetcher = async () => Response.json({ error: "Invalid Request!" }, { status: 403 });
+  await assert.rejects(exchangeProviderToken({ identityUrl: issuer, clientSecret: "[SECRET_d2168e44]" }, fetcher, "token"),
+    { status: 403, message: "delegation_not_allowed" });
+  assert.deepEqual(JSON.parse(warnings[0]), { error: "unknown" });
 });

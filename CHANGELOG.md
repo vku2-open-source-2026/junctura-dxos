@@ -8,6 +8,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Retry Flowable completion conflicts without losing authorized capability results, and log redacted token exchange denials.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

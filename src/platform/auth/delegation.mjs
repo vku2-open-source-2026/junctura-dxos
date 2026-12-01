@@ -45,7 +45,22 @@ export async function exchangeProviderToken(config, fetcher, subjectToken) {
       grant_type: "urn:ietf:params:oauth:grant-type:token-exchange", subject_token: subjectToken,
       subject_token_type: tokenType, requested_token_type: tokenType, audience: coreClient }),
   });
-  if (result.status === 400 || result.status === 403) throw new HttpError(403, delegationDenied);
+  if (result.status === 400 || result.status === 403) {
+    const body = await result.json().catch(() => null);
+    const credentials = [subjectToken, config.clientSecret, body?.access_token, body?.refresh_token, body?.id_token]
+      .filter(value => typeof value === "string" && value.length > 0)
+      .flatMap(value => [value, new URLSearchParams({ value }).toString().slice(6)]);
+    credentials.sort((a, b) => b.length - a.length);
+    const redact = value => {
+      for (const credential of credentials) value = value.replaceAll(credential, "[redacted]");
+      return value.replace(/\bBearer\s+[\w.~+\/=-]+|\b[\w-]+(?:\.[\w-]*){1,3}\.[\w-]+\b/gi, "[redacted]");
+    };
+    const error = typeof body?.error === "string" ? redact(body.error) : "";
+    const details = { error: /^[a-z][a-z0-9_]{0,63}$/.test(error) ? error : "unknown" };
+    if (typeof body?.error_description === "string") details.error_description = redact(body.error_description).slice(0, 200);
+    console.warn(JSON.stringify(details));
+    throw new HttpError(403, delegationDenied);
+  }
   if (!result.ok) throw new HttpError(503, "identity_unavailable");
   const body = await result.json();
   if (body.issued_token_type !== tokenType || typeof body.access_token !== "string" || body.refresh_token) {
