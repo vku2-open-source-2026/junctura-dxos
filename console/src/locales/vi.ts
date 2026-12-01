@@ -509,7 +509,7 @@ export const vi = {
     "appName": "Junctura Console",
     "appSubtitle": "Trung tâm điều khiển Junctura DX-OS",
     "tagline": "Một nền tảng. Nhiều ứng dụng. Chức năng kết nối.",
-    "layer1Notice": "Control Plane Vận hành Layer-1 (Headless PaaS)",
+    "layer1Notice": "Nền tảng dùng chung cho mọi ứng dụng",
     "liveMode": "KẾT NỐI TRỰC TIẾP",
     "liveModeTooltip": "Đang truy vấn cổng kết nối Junctura đã cấu hình. Dữ liệu mẫu không được dùng.",
     "switchMode": "Chuyển chế độ",
@@ -789,7 +789,7 @@ export const vi = {
   "environment": {
     "demo": "Môi trường demo · dữ liệu giả lập · chỉ xem",
     "production": "Môi trường vận hành · dữ liệu giả lập của các sản phẩm đang chạy",
-    "tenant": "Tenant: {tenant}"
+    "tenant": "Đơn vị: {tenant}"
   },
   "ecosystem": {
     "title": "Toàn cảnh hệ thống",
@@ -901,7 +901,7 @@ export const vi = {
     "apiDocs": {
       "eyebrow": "Tham chiếu API",
       "title": "API Docs",
-      "subtitle": "Mọi API Tầng 1 đi qua Cổng kết nối. Bấm một API để xem cách dùng.",
+      "subtitle": "Mọi chức năng của nền tảng đều đi qua cổng kết nối. Bấm một mục để xem cách dùng.",
       "navGuide": "Hướng dẫn",
       "navApi": "API Docs",
       "navGroup": "Tài liệu",
@@ -1137,7 +1137,7 @@ export const vi = {
     "p95Label": "Chậm (P95)",
     "latencySummary": "Thường: {avg} ms · Chậm nhất (95% lệnh gọi nhanh hơn): {p95} ms",
     "latencyGoodHint": "Dưới 200 ms là tốt.",
-    "tierOneTitle": "Tình trạng Tầng 1",
+    "tierOneTitle": "Tình trạng nền tảng",
     "tierOneDesc": "Tám chức năng dùng chung. Bấm một chức năng để xem chi tiết.",
     "tierOneReady": "{ready}/{total} sẵn sàng",
     "attentionViewAll": "Xem tất cả",
@@ -1484,8 +1484,8 @@ export const vi = {
       },
       "workflows": {
         "name": "Quy trình",
-        "short": "Động cơ quy trình BPMN cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp.",
-        "what": "Động cơ quy trình BPMN cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp. Ứng dụng tự xử lý từng bước.",
+        "short": "Bộ chạy quy trình theo sơ đồ cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp.",
+        "what": "Bộ chạy quy trình theo sơ đồ cho các ứng dụng: lưu định nghĩa, chạy theo đúng thứ tự, chống chạy lặp. Ứng dụng tự xử lý từng bước.",
         "care": "Lượt chạy bị kẹt được xử lý trong ứng dụng đã bắt đầu nó; trang Quy trình chỉ hiển thị trạng thái.",
         "stats": [
           {
@@ -1618,7 +1618,7 @@ export const vi = {
       },
       "workflow": {
         "name": "Quy trình",
-        "provider": "Động cơ quy trình BPMN (mã nguồn mở)",
+        "provider": "Bộ chạy quy trình theo sơ đồ (mã nguồn mở)",
         "description": "Chạy các bước của quy trình theo đúng thứ tự, có sổ ghi chống chạy lặp.",
         "port": "Nội bộ (8080)",
         "route": "/v1/workflows/definitions",
@@ -2397,14 +2397,14 @@ export const vi = {
   "settings": {
     "title": "Cài đặt",
     "subtitle": "Điều chỉnh kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện.",
-    "gatewaySectionTitle": "Cổng Gateway & Kết nối",
+    "gatewaySectionTitle": "Cổng kết nối",
     "gatewaySectionDesc": "Console chỉ kết nối tới cùng nguồn gốc hoặc địa chỉ loopback đã được duyệt.",
-    "gatewayUrlLabel": "Địa chỉ Junctura Gateway URL",
+    "gatewayUrlLabel": "Địa chỉ cổng kết nối",
     "oidcIssuerLabel": "OIDC Issuer (hệ thống đăng nhập Realm)",
     "connectionTest": "Kiểm tra kết nối",
     "probeSuccess": "Kết nối thành công (HTTP 200, {latency} ms) — Dịch vụ: {service}, Trạng thái: {status}",
     "probeErrorStatus": "Cổng kết nối trả về lỗi: HTTP {status}",
-    "probeErrorNetwork": "Không thể kết nối đến Gateway: {message}",
+    "probeErrorNetwork": "Không kết nối được tới cổng kết nối: {message}",
     "modeLabel": "Chế độ hoạt động mặc định",
     "liveOption": "Kết nối trực tiếp",
     "orgSectionTitle": "Tổ chức & Phiên đăng nhập",
@@ -2822,7 +2822,7 @@ export const vi = {
     "invocationTitle": "Invocation (C4A)",
     "invocationDesc": "Gọi chức năng của ứng dụng khác qua Junctura, kèm vé ủy quyền dùng một lần; kiểm tra lại quyền ngay trước khi chuyển lời gọi.",
     "compositionTitle": "Composition (C4B)",
-    "compositionDesc": "Ghép nhiều chức năng thành một quy trình BPMN có giới hạn, mỗi bước đều qua kiểm tra quyền và được ghi vết.",
+    "compositionDesc": "Ghép nhiều chức năng thành một quy trình có giới hạn, mỗi bước đều qua kiểm tra quyền và được ghi vết.",
     "auditTitle": "Protected Audit",
     "auditDesc": "Mọi đề xuất, phê duyệt, kích hoạt, thu hồi và lần gọi đều ghi vào nhật ký được niêm phong bằng dấu niêm phong SHA-256.",
     "graphTitle": "Sơ đồ tin cậy",
@@ -3164,7 +3164,7 @@ export const vi = {
     "navCapabilities": "Nhóm chức năng",
     "layersTitle": "Junctura gồm những gì",
     "layersLead": "Tám chức năng dùng chung ở bên dưới. Ứng dụng của bạn kết nối qua Cổng kết nối để dùng chúng.",
-    "layerTier2": "Ứng dụng Tầng 2 và Tầng 3",
+    "layerTier2": "Phần mềm quản trị và ứng dụng nghiệp vụ",
     "layerTier2Desc": "Phần mềm của đơn vị bạn dùng các chức năng dùng chung qua Cổng kết nối.",
     "layersGateway": "Cổng kết nối",
     "layersHint": "Rê chuột hoặc dùng phím Tab để xem từng khối làm gì.",
