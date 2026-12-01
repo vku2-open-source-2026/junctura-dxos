@@ -294,7 +294,13 @@ export function createAuthorizer(config, fetcher = fetch) {
     const currentRoles = clientRoles(subjectClaims);
     const roleIds = Array.isArray(issuedRoles) && Array.isArray(currentRoles) ? issuedRoles.filter(role =>
       typeof role === "string" && role.startsWith("junctura-assignment-") && currentRoles.includes(role)) : [];
-    const accessClaims = { client_id: subject.clientId, junctura_unit: subject.signed.junctura_unit,
+    // A login from the application's own browser client counts as the same client when both the
+    // signed and the introspected token name the backend client in their audience. Realm
+    // administrators opt in per web client with an audience mapper.
+    const audiences = claims => [claims?.aud].flat().filter(value => typeof value === "string");
+    const sameClient = subject.clientId === actor.clientId ||
+      (audiences(subject.signed).includes(actor.clientId) && audiences(subjectClaims).includes(actor.clientId));
+    const accessClaims = { client_id: sameClient ? actor.clientId : subject.clientId, junctura_unit: subject.signed.junctura_unit,
       resource_access: { [actor.clientId]: { roles: roleIds } } };
     await enforceAccess(config, fetcher, request, identity, accessClaims, "check");
     let proof;
