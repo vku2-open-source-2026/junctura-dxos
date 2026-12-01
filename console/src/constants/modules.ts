@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Link2,
   List,
+  ListTree,
   Network,
   Plug,
   Settings,
@@ -103,6 +104,12 @@ export const MODULES = [
     icon: AlertTriangle,
     perm: "audit.read",
   },
+  {
+    id: "lineage",
+    group: "security",
+    icon: ListTree,
+    perm: "audit.read",
+  },
   { id: "settings", group: "system", icon: Settings },
 ] as const satisfies readonly ModuleDef[];
 
@@ -153,6 +160,7 @@ export const SIDEBAR_SCREEN_MAP: Partial<Record<ScreenId, ModuleId>> = {
   audit: "audit",
   consents: "audit",
   emergency: "audit",
+  lineage: "audit",
   settings: "settings",
 };
 
