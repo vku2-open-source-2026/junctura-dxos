@@ -19,6 +19,9 @@ All notable changes to Junctura are recorded here. Versions follow
 - Add a one-command installer (`install.sh`) that needs only Docker, fetches Node.js 24 when missing, prefers published images and seeds the demo, plus a clean-runner install workflow.
 - Add read-only record lineage metadata for management callers with `audit.read` (migration 082).
 - Add a Console data-lineage screen to view one record's origin, shares, consents and access history.
+- Group Console navigation into five plain-language areas (Home, Apps, Data & files, People & access, Monitoring & safety) and replace architecture jargon in Vietnamese labels.
+- Add a Console "Today" home: greeting with platform status, a four-step getting-started card and the approvals waiting for the signed-in user.
+- Rewrite the Console landing and sign-in copy for non-technical administrators; the layers diagram now appears once.
 
 ## [0.3.0] - 2026-12-01
 
