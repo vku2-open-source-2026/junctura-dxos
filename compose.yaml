@@ -154,6 +154,7 @@ services:
       - ./infra/postgres/081-search-reindex-units.sql:/migrations/081-search-reindex-units.sql:ro
       - ./infra/postgres/082-record-lineage.sql:/migrations/082-record-lineage.sql:ro
       - ./infra/postgres/083-provider-introspect-scope.sql:/migrations/083-provider-introspect-scope.sql:ro
+      - ./infra/postgres/084-execution-live-claims.sql:/migrations/084-execution-live-claims.sql:ro
     depends_on:
       database:
         condition: service_healthy
