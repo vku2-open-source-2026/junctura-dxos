@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { parseStrictJson } from "../compatibility/compatibility.mjs";
 import { validatePayload } from "../registry/payload.mjs";
 import { createProviderNetwork, ProviderNetworkError } from "./provider-network.mjs";
@@ -15,6 +16,37 @@ const engineId = /^[A-Za-z0-9:_-]{1,128}$/;
 const activeStates = new Set(["accepted", "running", "auth_required"]);
 const reference = e => ({ capabilityId: e.capability_id, version: e.version, manifestDigest: e.manifest_digest });
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+const optimisticLocking = /\b(?:Flowable)?OptimisticLocking(?:Exception)?\b/i;
+
+// The ledger has already handled the invocation outcome. Only reconcile engine cleanup here.
+async function completeCapabilityJob(engine, job, process, workerId) {
+  const path = `/external-job-api/acquire/jobs/${encodeURIComponent(job.id)}/complete`;
+  let conflicted = false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await engine(path, { method: "POST", body: { workerId, variables: [] }, detectLockConflict: true });
+      return;
+    } catch (error) {
+      if (error.message !== "workflow_lock_conflict") break;
+      conflicted = true;
+      if (attempt < 3) await delay(50 * attempt);
+    }
+  }
+  if (!conflicted) return;
+  const id = encodeURIComponent(job.processInstanceId);
+  const lookup = path => engine(path).catch(error => {
+    if (error.status === 404) return undefined;
+    throw error;
+  });
+  const runtime = await lookup(`/service/runtime/process-instances/${id}`);
+  const history = await lookup(`/service/history/historic-process-instances/${id}`);
+  if (runtime === undefined && history?.id === job.processInstanceId && Number.isFinite(Date.parse(history.endTime)) &&
+      history.tenantId === process.tenantId && history.businessKey === process.businessKey &&
+      history.processDefinitionId === process.processDefinitionId &&
+      ((history.endActivityId === "end" && !history.deleteReason) ||
+       (history.endActivityId === "deadline_end" && history.deleteReason === "terminate end event (deadline_end)"))) return;
+  throw new HttpError(503, "workflow_completion_unresolved");
+}
 
 export async function readExecutionJson(request) {
   if (request.headers["content-type"]?.split(";", 1)[0].trim() !== "application/json") throw new HttpError(415, "json_required");
@@ -53,10 +85,23 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
           ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
         body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
         signal: AbortSignal.timeout(Math.max(1, timeout)) });
-      if (!response.ok) throw new HttpError(response.status === 404 ? 404 : 503, "workflow_unavailable");
+      if (!response.ok) {
+        if (options.detectLockConflict && response.status === 409) {
+          await response.body?.cancel().catch(() => {});
+          throw new HttpError(409, "workflow_lock_conflict");
+        }
+        if (!options.detectLockConflict || response.status < 500) {
+          await response.body?.cancel().catch(() => {});
+          throw new HttpError(response.status === 404 ? 404 : 503, "workflow_unavailable");
+        }
+      }
       const chunks = []; let size = 0;
-      for await (const chunk of response.body) { size += chunk.length; if (size > 2097152) throw Error(); chunks.push(chunk); }
+      for await (const chunk of response.body ?? []) { size += chunk.length; if (size > 2097152) throw Error(); chunks.push(chunk); }
       const bytes = Buffer.concat(chunks);
+      if (!response.ok) {
+        if (optimisticLocking.test(bytes.toString("utf8"))) throw new HttpError(409, "workflow_lock_conflict");
+        throw new HttpError(503, "workflow_unavailable");
+      }
       return options.raw ? bytes : bytes.length ? JSON.parse(bytes.toString("utf8")) : null;
     } catch (error) {
       if (error instanceof HttpError) throw error;
@@ -93,7 +138,7 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
     });
   }
 
-  async function reconcileBinding(row, identity, proof) {
+  async function reconcileBinding(row, identity, proof, jobProcessId) {
     if (!row.engine_start_attempted_at || !row.engine_definition_id) throw new HttpError(409, "execution_pending_reconciliation");
     const query = new URLSearchParams({ businessKey: row.engine_business_key, tenantId: row.tenant_id, size: "2", includeProcessVariables: "true" });
     const runtime = await engine(`/service/runtime/process-instances?${query}`, {}, row.deadline_at);
@@ -103,6 +148,7 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
     const process = [...matches.values()][0];
     if (process.tenantId !== row.tenant_id || process.businessKey !== row.engine_business_key || process.processDefinitionId !== row.engine_definition_id ||
       (row.engine_process_id && row.engine_process_id !== process.id)) throw new HttpError(409, "execution_pending_reconciliation");
+    if (jobProcessId && jobProcessId !== process.id) throw new HttpError(403, "job_correlation_failed");
     await checkDefinition(row.engine_definition_id, row.tenant_id, row.deadline_at);
     await executionCommand(config, identity, "engine_bind", { executionId: row.execution_id, definitionId: row.engine_definition_id, processId: process.id }, proof);
     return process;
@@ -154,6 +200,7 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
     let process;
     try { process = await engine(`/service/runtime/process-instances/${encodeURIComponent(job.processInstanceId)}`); }
     catch { return quarantine(job); }
+    if (process?.id !== job.processInstanceId) return quarantine(job);
     const match = /^c4a:([a-z][a-z0-9-]{0,62}):([0-9a-f-]{36})$/.exec(process.businessKey ?? "");
     const entry = match && entries.get(match[2]);
     if (!entry || !uuidPattern.test(match[2]) || job.tenantId !== match[1] || process.tenantId !== match[1]) return quarantine(job);
@@ -164,7 +211,7 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
           (row.engine_process_id && row.engine_process_id !== job.processInstanceId) ||
           (job.processDefinitionId && job.processDefinitionId !== row.engine_definition_id) ||
           (job.topic && job.topic !== CAPABILITY_TOPIC) || (job.elementId && job.elementId !== "invoke")) throw new HttpError(403, "job_correlation_failed");
-        if (!row.engine_process_id) process = await reconcileBinding(row, identity, proof);
+        if (!row.engine_process_id) process = await reconcileBinding(row, identity, proof, job.processInstanceId);
         if (row.state !== "accepted" || row.attempt !== 0) throw new HttpError(409, "dispatch_not_available");
         await checkDefinition(row.engine_definition_id, row.tenant_id, row.deadline_at);
         const variables = await engine(`/service/runtime/process-instances/${encodeURIComponent(process.id)}/variables`, {}, row.deadline_at);
@@ -209,7 +256,7 @@ export function createCapabilityRuntime(config, networkOptions, { workerEnabled 
         : code === "execution_deadline_expired" ? "timed_out" : "failed";
       await finish(entry, state, /^[a-z][a-z0-9_]{0,63}$/.test(code) ? code : "execution_failed").catch(() => {});
     }
-    await engine(`/external-job-api/acquire/jobs/${encodeURIComponent(job.id)}/complete`, { method: "POST", body: { workerId, variables: [] } }).catch(() => {});
+    await completeCapabilityJob(engine, job, process, workerId).catch(() => console.warn("Capability workflow completion remains unresolved"));
     entries.delete(entry.id); leases.delete(entry.id);
   }
 
