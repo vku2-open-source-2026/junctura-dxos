@@ -100,7 +100,7 @@ export const PLATFORM_FUNCTIONS: Record<
     color:
       "bg-[#F1EFE6] text-[#6B6240] dark:bg-[#C7BE91]/10 dark:text-[#CFC7A6]",
     tier: "extended",
-    screens: ["audit", "consents", "emergency"],
+    screens: ["audit", "consents", "emergency", "lineage"],
   },
 };
 
