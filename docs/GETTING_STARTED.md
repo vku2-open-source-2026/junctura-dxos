@@ -11,7 +11,21 @@ platforms are not verified here.
 
 ## Install, start, inspect and stop
 
-Run these commands from the repository root in PowerShell or a shell:
+The quickest path needs only Docker with Compose 2.20 or newer:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
+```
+
+The installer downloads the latest release into `junctura`, uses Node.js 24 when present or
+downloads a checksum-verified copy into `.junctura/node`, pulls the published Core and Console
+images when they exist for that release (otherwise builds them), creates `.env`, starts the stack,
+provisions the demo accounts and data, runs the health check and prints the Console address.
+Set `JUNCTURA_VERSION`, `JUNCTURA_DIR`, `JUNCTURA_PORT`, `JUNCTURA_CONSOLE_PORT`,
+`JUNCTURA_BUILD=1` or `JUNCTURA_NODE=portable` to change those choices. From a clone, run
+`bash install.sh`. On Windows, run it inside WSL2.
+
+To run the steps yourself, use these commands from the repository root in PowerShell or a shell:
 
 ```sh
 git clone https://github.com/vku2-open-source-2026/junctura-dxos.git

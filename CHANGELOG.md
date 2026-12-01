@@ -16,6 +16,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ### Added
 
+- Add a one-command installer (`install.sh`) that needs only Docker, fetches Node.js 24 when missing, prefers published images and seeds the demo, plus a clean-runner install workflow.
 - Add read-only record lineage metadata for management callers with `audit.read` (migration 082).
 - Add a Console data-lineage screen to view one record's origin, shares, consents and access history.
 
