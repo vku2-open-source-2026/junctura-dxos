@@ -466,6 +466,8 @@ test("realm retains CI tenants and includes both environment groups", () => {
   for (const account of ENVIRONMENT_ACCOUNTS) assert.ok(!realm.users.some(user => user.username === account.username));
   const consoleClient = realm.clients.find(client => client.clientId === "junctura-console");
   assert.deepEqual(consoleClient.defaultClientScopes, ["basic", "roles"]);
+  // The Console SSO button asks for `openid profile`; without the optional scope Keycloak answers invalid_scope.
+  assert.ok(consoleClient.optionalClientScopes.includes("profile"));
 });
 
 test("only an explicit judge expiry may re-enable a locked judge", () => {
