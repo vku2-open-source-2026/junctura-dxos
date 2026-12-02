@@ -13,6 +13,7 @@ All notable changes to Junctura are recorded here. Versions follow
 - Keep service-initiated executions alive after reservation: the liveness check no longer rebuilds claims with a null `human_app_id` (migration 084).
 - Accept delegated logins from an application's browser client when its audience names the backend client.
 - Retry Flowable completion conflicts without losing authorized capability results, and log redacted token exchange denials.
+- Offer the `profile` scope to the Console client so its SSO sign-in no longer fails with `invalid_scope`.
 
 ### Added
 

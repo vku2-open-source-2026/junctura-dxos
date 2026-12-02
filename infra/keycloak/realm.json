@@ -473,6 +473,7 @@
       "optionalClientScopes": [
         "address",
         "phone",
+        "profile",
         "microprofile-jwt"
       ]
     },
