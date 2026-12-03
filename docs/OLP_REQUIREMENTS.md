@@ -28,6 +28,15 @@ Competition requirements, current Junctura coverage and submission checklist.
 - Thời gian: `setup` 0,5 giây; `doctor` 1,4 giây; `local:up` 313 giây; `healthcheck` 1 giây; 10 ca smoke tích hợp 81 giây; hạ stack 14 giây.
 - Kết quả: healthcheck qua, cả 10 ca smoke qua, README của gói không cần sửa bước nào; stack đã hạ và không sửa nội dung the shared working copy.
 
+## Bản phát hành 0.4.0 (03/12/2026)
+
+- Commit phát hành: `5cac929c770ed2c2ddd2a809f371c23d4d85ff68` (tag `v0.4.0`).
+- Gói `junctura-0.4.0.tar.gz`, SHA-256 `c102abd197bf162d8cc31b23e2d3bc8c8247a74b99df7038dfe5f590084f3df0`; dựng bằng `release:package`, qua `release:verify` với 646 tệp nguồn được phép.
+- Máy: Linux, Node.js 24.22.2, Docker Compose; cài vào thư mục mới với tên project và cổng riêng, tách khỏi stack đang chạy.
+- Cài từ gói theo README (`sha256sum -c`, giải nén, `npm run setup`, `npm run local:demo`, `npm run healthcheck`): `local:demo` mất 3 phút 7 giây; healthcheck qua; Console và Gateway trả 200; `.junctura/demo-accounts.json` có quyền 0600.
+- Cài bằng lệnh một dòng của README (`curl … | bash`) từ bản phát hành: hoàn tất sau 2 phút 40 giây, Console và Gateway trả 200.
+- Chưa thực hiện: chuyển tenant thực tế và quay lui (xem mục sau); công cụ hiện chỉ lập kế hoạch đọc.
+
 ## Diễn tập chuyển tenant (30/11/2026)
 
 **Môi trường.** Worktree `jx-dx-final`, Compose project `jx-dx-final`, Gateway
