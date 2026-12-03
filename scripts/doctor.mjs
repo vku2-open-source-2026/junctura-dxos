@@ -30,8 +30,9 @@ if (env) {
     if (env[`${flag}_ENABLED`] === "true") {
       let valid = false;
       try {
-        const origins = JSON.parse(env[`${flag}_PROVIDER_ORIGINS`] ?? "[]");
-        valid = Array.isArray(origins) && origins.length > 0 && origins.every(origin => {
+        // Core approves public and internal provider origins together.
+        const origins = [...JSON.parse(env[`${flag}_PROVIDER_ORIGINS`] ?? "[]"), ...JSON.parse(env[`${flag}_INTERNAL_PROVIDER_ORIGINS`] ?? "[]")];
+        valid = origins.length > 0 && origins.every(origin => {
           const url = new URL(origin); return url.protocol === "https:" && url.origin === origin;
         });
       } catch { /* Report key names only. */ }
@@ -64,8 +65,12 @@ if (env) {
     }
   }
   let issuerMatches = false;
+  let publicOrigin = false;
   try { issuerMatches = env.PUBLIC_URL === `http://127.0.0.1:${Number(env.PORT ?? 8080)}`; } catch { /* Local defaults only. */ }
-  report(issuerMatches, "Local PUBLIC_URL matches Gateway", "For this local workflow use http://127.0.0.1:<PORT>. Review PKCE callback settings for custom ports.");
+  // A public deployment sits behind a TLS reverse proxy and uses its bare HTTPS origin.
+  try { const url = new URL(env.PUBLIC_URL); publicOrigin = url.protocol === "https:" && url.origin === env.PUBLIC_URL; } catch { /* Not a URL. */ }
+  if (!issuerMatches && publicOrigin) console.log("OK PUBLIC_URL is an HTTPS origin (public deployment behind a reverse proxy)");
+  else report(issuerMatches, "Local PUBLIC_URL matches Gateway", "For this local workflow use http://127.0.0.1:<PORT>, or the bare HTTPS origin of a public deployment. Review PKCE callback settings for custom ports.");
 }
 for (const [tool, args] of [["python", ["-c", "import jsonschema, referencing"]], ["openssl", ["version"]]]) {
   const result = spawnSync(tool, args, { timeout: 10000, windowsHide: true, encoding: "utf8" });
