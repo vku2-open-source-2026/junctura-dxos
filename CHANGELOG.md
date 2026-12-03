@@ -8,6 +8,13 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Refuse Keycloak administration (`/identity/admin`, master realm) at the Gateway for any request that arrives through a public proxy (`X-Forwarded-For` present); loopback operator tooling is unchanged.
+- Serve the Console entry page at `/` for any `Accept` header instead of a bare 404 for clients that do not ask for `text/html`.
+- Replace Meilisearch (MIT plus BUSL-1.1 enterprise code) with Typesense 30.2 (GPL-3.0) for the derived search index; `MEILI_URL`/`MEILI_MASTER_KEY` become `SEARCH_URL`/`SEARCH_API_KEY` and the `meili-data` volume becomes `search-data`. Existing installs append `SEARCH_API_KEY` to `.env` and flag a rebuild (see `docs/RELEASE.md`). Search stays diacritic-insensitive.
+- Inventory Prometheus and Grafana in `THIRD-PARTY.md`.
+- Inventory Typesense in `THIRD-PARTY.md`.
+- Redraw the README architecture as a layered diagram with a service table, add a documentation map (`docs/README.md`) grouped by purpose.
+- Add a `demo/` folder and README section reserved for the technical demo video.
 - Let a partitioned provider app's backend redeem capability tickets without selecting a unit (migration 083).
 - Let a partitioned app's backend discover, invoke and read its granted capabilities without selecting a unit.
 - Keep service-initiated executions alive after reservation: the liveness check no longer rebuilds claims with a null `human_app_id` (migration 084).

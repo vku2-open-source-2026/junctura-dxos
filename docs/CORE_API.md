@@ -1158,7 +1158,7 @@ the reader and acting application from the exchanged token and records both in t
   `GET /v2/objects` with `recordRef[collection]` and `recordRef[id]`, a `tag`, or both to
   list authorized file metadata. Only current published object bytes count toward the app quota.
 - `GET /v1/search?q=…&limit=…&cursor=…` searches declared fields and clean text files, subject to live read permissions.
-  Meilisearch holds one index per generation and only ranks candidates; the API returns references checked against
+  Typesense holds one collection per generation and only ranks candidates; the API returns references checked against
   PostgreSQL at query time. Authorized administrators and viewers see record data with sensitive fields omitted.
   A `cursor` is a signed page key bound to the query, the caller and the caller's current read scope and index
   generation, and it fails closed with `400 invalid_cursor` when reused by anyone else or after a rebuild.

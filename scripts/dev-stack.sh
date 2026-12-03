@@ -33,7 +33,7 @@ if [[ -f .env ]]; then
   grep -qE "^PORT=$port$" .env || die ".env PORT is not $port"
 elif [[ "${1:-}" == up ]]; then
   npm run --silent setup -- --project "$project" --port "$port" --console-port "$console_port" || die "setup failed"
-  grep -q '^MEILI_MASTER_KEY=.\+' .env || die "setup did not generate MEILI_MASTER_KEY"
+  grep -q '^SEARCH_API_KEY=.\+' .env || die "setup did not generate SEARCH_API_KEY"
 else
   die "no .env; run '$0 up' first"
 fi

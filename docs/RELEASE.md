@@ -167,8 +167,14 @@ fails before reopening.
 4. Keep the existing `.env`, project name and named volumes. Read the changelog and
    compare `.env.example` key names. Do not regenerate secrets or edit applied SQL.
    A key introduced after your install needs a value without rerunning setup: for
-   `MEILI_MASTER_KEY`, generate one (`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`)
+   `SEARCH_API_KEY`, generate one (`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`)
    and append it to the existing `.env`; Compose refuses to start while it is missing.
+   An install that predates the Typesense search engine (v0.3.0 used Meilisearch) may
+   reuse its old `MEILI_MASTER_KEY` value as `SEARCH_API_KEY`. The old `<project>_meili-data`
+   volume is unused afterwards and can be removed. The new search index starts empty:
+   after the stack is up, flag every generation for a rebuild with
+   `UPDATE app_private.search_generations SET rebuild_requested = true;` on the data
+   database, and the search worker reindexes each tenant from PostgreSQL and the Filer.
 5. Build the new Core/Console and run `docker compose run --rm data-migrate`. The
    runner verifies checksums, applied-version inventory, locks and schema drift.
    Stop on refusal; see [MIGRATIONS](DEVELOPING.md#database-migrations). Do not adopt drift blindly.

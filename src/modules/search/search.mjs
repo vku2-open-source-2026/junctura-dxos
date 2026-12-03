@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
-// Tenant search over records and clean object text. Meilisearch only ranks
+// Tenant search over records and clean object text. The search engine only ranks
 // candidates; PostgreSQL answers the live access check on the current version,
 // incarnation and schema revision, so a stale or revoked hit never becomes a
 // reference. Each generation has its own index: a rebuild never touches the
@@ -13,7 +13,7 @@ import { applicationToken } from "../applications/applications.mjs";
 import { signInternalToken } from "../../platform/security/internal-token.mjs";
 import { HttpError, json, uuidPattern } from "../../platform/http/http.mjs";
 import { extractText } from "./extract.mjs";
-import { createMeilisearch, maxTotalHits } from "./meilisearch.mjs";
+import { createSearchIndex, maxTotalHits } from "./typesense.mjs";
 
 export const SEARCH_PATH = "/v1/search";
 const maxTextLength = 65_536;
@@ -175,12 +175,12 @@ export async function handleSearch(request, response, identity, config, url) {
 
 async function scanSearchPage(request, response, identity, config, q, limit, scope, scanFrom) {
   const generation = scope.generation;
-  const meili = createMeilisearch(config);
+  const search = createSearchIndex(config);
   const index = searchIndexUid(identity.tenantId, generation);
   const found = [];
   while (found.length <= limit && scanFrom < maxTotalHits) {
     const size = Math.min(batchSize, maxTotalHits - scanFrom);
-    const { hits } = await meili.search(index, q, size, scanFrom);
+    const { hits } = await search.search(index, q, size, scanFrom);
     if (!hits.length) break;
     const candidates = [];
     for (let position = 0; position < hits.length; position++) {
@@ -283,43 +283,43 @@ function renderObject(value, generation) {
 // inequality filter over the resource: the deletion re-checks the row and the
 // lease right before it runs, so a worker whose data or lease went stale stops
 // instead of deleting a document a newer render just wrote.
-async function purgeSuperseded(config, meili, tenantId, job, generation, lease, rendered, currentIds) {
+async function purgeSuperseded(config, search, tenantId, job, generation, lease, rendered, currentIds) {
   const key = value => JSON.stringify(value === null ? null : job.kind === "record"
     ? { version: value.version, incarnation: value.incarnation, schemaRevision: value.schemaRevision }
     : { version: value.version });
   const current = (await workerRpc(config, tenantId, "document", { kind: job.kind, id: job.id, lease })) ?? null;
   if (key(current) !== key(rendered)) return; // A newer render owns this resource now.
   const index = searchIndexUid(tenantId, generation);
-  const listed = await meili.documents(index, `kind = "${job.kind}" AND resourceId = "${job.id}"`);
+  const listed = await search.documents(index, { kind: job.kind, resourceId: job.id });
   const stale = listed.map(document => document?.id)
     .filter(id => typeof id === "string" && !currentIds.includes(id));
-  if (stale.length) await meili.purgeIds(index, stale);
+  if (stale.length) await search.purgeIds(index, stale);
 }
 
 // Every write is confirmed through the task queue, and each rendered resource
 // drops exactly its superseded documents: other versions, revisions or
 // incarnations of the same resource cannot survive the current render, while a
 // version published after this render keeps its documents untouched.
-async function indexRecord(config, meili, tenantId, job, generation, lease) {
+async function indexRecord(config, search, tenantId, job, generation, lease) {
   const value = (await workerRpc(config, tenantId, "document", { kind: "record", id: job.id, lease })) ?? null;
   if (!value || typeof value !== "object") {
-    await purgeSuperseded(config, meili, tenantId, job, generation, lease, null, []);
+    await purgeSuperseded(config, search, tenantId, job, generation, lease, null, []);
     return;
   }
   const documents = renderRecord(value, generation);
   if (!documents.length) {
-    await purgeSuperseded(config, meili, tenantId, job, generation, lease, value, []);
+    await purgeSuperseded(config, search, tenantId, job, generation, lease, value, []);
     return;
   }
   const index = searchIndexUid(tenantId, generation);
-  for (const document of documents) await meili.upsert(index, document);
-  await purgeSuperseded(config, meili, tenantId, job, generation, lease, value, documents.map(({ id }) => id));
+  for (const document of documents) await search.upsert(index, document);
+  await purgeSuperseded(config, search, tenantId, job, generation, lease, value, documents.map(({ id }) => id));
 }
 
-async function indexObject(config, meili, tenantId, job, generation, lease) {
+async function indexObject(config, search, tenantId, job, generation, lease) {
   const value = (await workerRpc(config, tenantId, "document", { kind: "object", id: job.id, lease })) ?? null;
   if (!value || typeof value !== "object") {
-    await purgeSuperseded(config, meili, tenantId, job, generation, lease, null, []);
+    await purgeSuperseded(config, search, tenantId, job, generation, lease, null, []);
     return;
   }
   const document = renderObject(value, generation);
@@ -329,11 +329,11 @@ async function indexObject(config, meili, tenantId, job, generation, lease) {
   }
   const text = bytes ? extractText(bytes) : null;
   if (!text) {
-    await purgeSuperseded(config, meili, tenantId, job, generation, lease, value, []);
+    await purgeSuperseded(config, search, tenantId, job, generation, lease, value, []);
     return;
   }
-  await meili.upsert(searchIndexUid(tenantId, generation), { ...document, text: text.slice(0, maxTextLength) });
-  await purgeSuperseded(config, meili, tenantId, job, generation, lease, value, [document.id]);
+  await search.upsert(searchIndexUid(tenantId, generation), { ...document, text: text.slice(0, maxTextLength) });
+  await purgeSuperseded(config, search, tenantId, job, generation, lease, value, [document.id]);
 }
 
 // One worker drains a tenant at a time: every queue mutation re-checks the
@@ -342,7 +342,7 @@ async function indexObject(config, meili, tenantId, job, generation, lease) {
 // Tenants that never built an index, tenants flagged after a restore and
 // workers resuming an interrupted rebuild rebuild from PostgreSQL first and
 // retire the old generation afterwards.
-export async function drainTenant(config, meili, tenantId) {
+export async function drainTenant(config, search, tenantId) {
   const lease = randomUUID();
   const fenced = async (operation, payload = {}) => workerRpc(config, tenantId, operation, { ...payload, lease });
   const state = await fenced("acquire").catch(error => {
@@ -355,7 +355,7 @@ export async function drainTenant(config, meili, tenantId) {
   let building = state.building_generation ?? null;
   try {
     if (uuidPattern.test(state.retired_generation ?? "")) {
-      await meili.dropIndex(searchIndexUid(tenantId, state.retired_generation));
+      await search.dropIndex(searchIndexUid(tenantId, state.retired_generation));
       await fenced("retire", { generation: state.retired_generation });
     }
     if (state.rebuild_requested === true || (state.generation === null && building === null)) {
@@ -372,7 +372,7 @@ export async function drainTenant(config, meili, tenantId) {
         if (!finished || typeof finished !== "object") break;
         building = null;
         if (uuidPattern.test(finished.retired_generation ?? "")) {
-          await meili.dropIndex(searchIndexUid(tenantId, finished.retired_generation));
+          await search.dropIndex(searchIndexUid(tenantId, finished.retired_generation));
           await fenced("retire", { generation: finished.retired_generation });
         }
         break;
@@ -396,8 +396,8 @@ export async function drainTenant(config, meili, tenantId) {
           const key = `${job.kind}:${job.id}`;
           let confirmed = false;
           try {
-            if (job.kind === "record") await indexRecord(config, meili, tenantId, job, tag, lease);
-            else await indexObject(config, meili, tenantId, job, tag, lease);
+            if (job.kind === "record") await indexRecord(config, search, tenantId, job, tag, lease);
+            else await indexObject(config, search, tenantId, job, tag, lease);
             confirmed = true;
           } catch { /* Keep the job queued; the next pass retries it. */ }
           for (const item of jobs) {
@@ -415,11 +415,11 @@ export async function drainTenant(config, meili, tenantId) {
   }
 }
 
-// A Meilisearch outage only delays indexing; the durable queue keeps every job
+// A search-engine outage only delays indexing; the durable queue keeps every job
 // and the next pass retries. A crashed worker leaves its claimed jobs queued.
 export function startSearchIndexer(config, delay = 3_000) {
   if (!config.searchUrl || !config.dataUrl) return undefined;
-  const meili = createMeilisearch(config);
+  const search = createSearchIndex(config);
   let stopped = false;
   async function sweep() {
     if (stopped) return;
@@ -428,7 +428,7 @@ export function startSearchIndexer(config, delay = 3_000) {
     for (const tenantId of tenants) {
       if (stopped) return;
       if (typeof tenantId !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(tenantId)) continue;
-      try { await drainTenant(config, meili, tenantId); }
+      try { await drainTenant(config, search, tenantId); }
       catch { /* The lease expires and the next pass retries the tenant. */ }
     }
   }
