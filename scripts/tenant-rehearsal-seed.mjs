@@ -4,7 +4,7 @@
 //   flock /tmp/jx-stack.lock npm run tenant:rehearsal-seed -- [--tenant demo]
 //
 // Seeds one verified subject, one capability consent and one completed technical
-// checkpoint workflow on top of `npm run demo:seed`. Core writes go through the
+// checkpoint workflow on top of `npm run local:seed`. Core writes go through the
 // real Gateway; the subject is provisioned through the Keycloak administration API
 // and its operator binding, like `directory:provision`. Identifiers and idempotency
 // keys derive from the tenant, stable labels and the exact payload so rerunning the
@@ -98,7 +98,7 @@ async function seedConsent(stack, tenant, subject) {
     WHERE tenant_id=${q(tenant)} AND state='published' ORDER BY created_at LIMIT 1;`)).trim();
   const consumerApp = (await stack.sql(`SELECT app_id FROM app_private.applications
     WHERE tenant_id=${q(tenant)} AND oauth_client_id=${q(`app-${tenant}-vanban`)} LIMIT 1;`)).trim();
-  if (!capability || !consumerApp) throw new Error("Demo capability or consumer application is missing; run npm run demo:seed first");
+  if (!capability || !consumerApp) throw new Error("Demo capability or consumer application is missing; run npm run local:seed first");
   const listed = await fetch(`${stack.base}/v1/me/consents`, { headers: { Authorization: `Bearer ${subject.token}` } });
   if (listed.status !== 200) throw new Error(`List rehearsal consents failed (${listed.status})`);
   const existing = (await listed.json()).consents ?? [];

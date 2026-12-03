@@ -119,10 +119,10 @@ if (( prebuilt )); then
   docker compose --profile console pull --quiet
   say "Khởi động các dịch vụ (lần đầu có thể mất vài phút)"
   docker compose --profile console up --detach --no-build --wait --wait-timeout 900
-  for step in directory:provision env:provision demo:seed; do say "npm run $step"; npm run --silent "$step"; done
+  for step in directory:provision env:provision local:seed; do say "npm run $step"; npm run --silent "$step"; done
 else
   say "Dựng image từ mã nguồn và khởi động (lần đầu có thể mất vài phút)"
-  npm run --silent local:demo
+  npm run --silent local:bootstrap
 fi
 npm run --silent healthcheck
 
