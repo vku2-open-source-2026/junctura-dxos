@@ -6,7 +6,7 @@ import App from "../App";
 import { api } from "../services/apiClient";
 import { vi as viStrings } from "../locales/vi";
 import { I18nProvider } from "../locales/i18n";
-import { FunctionTreeView } from "../components/explainers/FunctionTreeView";
+import { WhoBorrowsView } from "../components/explainers/WhoBorrowsView";
 import { LayersView } from "../components/explainers/LayersView";
 import { TRUST_GRAPH_STRINGS } from "../components/explainers/trustGraph.i18n";
 import { installApiFetch, json } from "./apiMock";
@@ -51,37 +51,42 @@ async function openScreen(hash: string) {
   fireEvent(window, new HashChangeEvent("hashchange"));
 }
 
-describe("By-function tree", () => {
+describe("Who borrows what", () => {
   beforeEach(resetState);
 
-  it("lists providing application, then function, then the applications using it", () => {
-    render(<I18nProvider><FunctionTreeView graph={graph} /></I18nProvider>);
-    const provider = screen.getByText("Danh bạ").closest("li") as HTMLElement;
-    expect(within(provider).getByText(s.fnProvides(2))).toBeTruthy();
-    expect(within(provider).getByText("Tra cứu liên hệ")).toBeTruthy();
-    expect(within(provider).getByText("Tra cứu nhóm")).toBeTruthy();
-    expect(within(provider).getAllByText("Văn bản").length).toBe(2);
-    expect(within(provider).getAllByText("Thông báo").length).toBe(1);
-    expect(screen.getByText(new RegExp(s.fnIdle))).toBeTruthy();
-    expect(screen.getByText(/Kho lưu/)).toBeTruthy();
+  it("lists, per application name, what it borrows and from which application", () => {
+    render(<I18nProvider><WhoBorrowsView graph={graph} /></I18nProvider>);
+    const card = (appName: string) => screen.getAllByText(appName).map((el) => el.closest("li") as HTMLElement).find((li) => li.querySelector("ul") || li.textContent?.includes(s.borrowNothing)) as HTMLElement;
+    const board = card("Văn bản");
+    expect(within(board).getAllByText(/^mượn/).length).toBe(2);
+    expect(within(board).getAllByText("Danh bạ").length).toBe(2);
+    expect(within(board).getByText("Tra cứu liên hệ")).toBeTruthy();
+    expect(within(board).getByText("Tra cứu nhóm")).toBeTruthy();
+    const notices = card("Thông báo");
+    expect(within(notices).getByText("Tra cứu liên hệ")).toBeTruthy();
+    expect(within(notices).getByText(s.state.pending)).toBeTruthy();
+    // the lender and the unconnected application say they borrow nothing; no "function" jargon
+    expect(within(card("Danh bạ")).getByText(s.borrowLends(1))).toBeTruthy();
+    expect(within(card("Kho lưu")).getByText(s.borrowNothing)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/chức năng/);
   });
 });
 
 describe("Layers view", () => {
   beforeEach(resetState);
 
-  it("draws the three layers and does not classify any application", async () => {
-    installApiFetch([
-      (url) =>
-        url.includes("/v1/directory/organizations")
-          ? json(200, { truncated: false, relations: [], root: { id: "t", name: "t", kind: "platform", children: [
-              { id: "a", name: "Danh bạ", kind: "application", children: [] }] } })
-          : undefined,
-    ]);
-    render(<I18nProvider><LayersView /></I18nProvider>);
-    for (const layer of s.layers) expect(screen.getByText(layer.name)).toBeTruthy();
-    expect(screen.getByText(/Lõi không phân biệt ứng dụng thuộc tầng nào/)).toBeTruthy();
-    expect(await screen.findByText("Danh bạ")).toBeTruthy();
+  it("counts the applications really plugged in and the wires really in force", () => {
+    render(<I18nProvider><LayersView graph={graph} /></I18nProvider>);
+    expect(screen.getByText(s.layersAppsCount(4))).toBeTruthy();
+    // g1 and g3 are active, both a -> b; g2 is pending and not counted
+    expect(screen.getByText(s.layersWiring(2, 2))).toBeTruthy();
+    expect(screen.getByText(s.layersGatewayCount(4))).toBeTruthy();
+    expect(screen.getByText(s.layerCore.name)).toBeTruthy();
+    const tile = (appName: string) => screen.getAllByText(appName).map((el) => el.closest("li") as HTMLElement).find((li) => li.textContent?.includes("·")) as HTMLElement;
+    expect(within(tile("Danh bạ")).getByText(s.layersTileLinks(0, 1))).toBeTruthy();
+    expect(within(tile("Văn bản")).getByText(s.layersTileLinks(1, 0))).toBeTruthy();
+    expect(within(tile("Kho lưu")).getByText(s.layersTileLinks(0, 0))).toBeTruthy();
+    expect(screen.getByText(/lõi không biết ứng dụng thuộc tầng nào/)).toBeTruthy();
   });
 });
 
@@ -116,24 +121,69 @@ describe("Sidebar, users and units", () => {
     expect(screen.getByText(new RegExp(`${viStrings.users.kindApplication} · 1`))).toBeTruthy();
   });
 
-  it("groups units by type and shows the groups of a unit", async () => {
+  it("sub-groups application accounts by the application they own", async () => {
+    const principal = (subject: string, displayName: string | null, kind: "admin" | "application" | null) => ({
+      subject, issuer: "i", managementClient: "m", permissions: [], enabled: true, displayName, organization: null, jobTitle: null, kind,
+    });
+    const app = (appId: string, displayName: string, ownerSubject: string) => ({ appId, displayName, ownerSubject, state: "active" });
+    installApiFetch([
+      (url) => url.includes("/v1/directory/principals")
+        ? json(200, { truncated: false, items: [
+            principal("s1", "Quản trị A", "admin"),
+            principal("s2", "Tài khoản máy chủ", null),
+            principal("s3", "Tài khoản riêng", "application"),
+            principal("s4", "Chưa gắn", "application"),
+          ] }) : undefined,
+      (url) => url.includes("/v1/applications?")
+        ? json(200, { items: [
+            app("a1", "Lịch họp", "s2"), app("a2", "Danh bạ", "s2"), app("a3", "Văn bản", "s3"),
+          ], nextCursor: null }) : undefined,
+    ]);
+    await openScreen("users");
+    await screen.findByText("Quản trị A");
+    expect(await screen.findByText(`${viStrings.users.ownerApps}: Danh bạ · Lịch họp`)).toBeTruthy();
+    expect(screen.getByText(`${viStrings.users.ownerApps}: Văn bản`)).toBeTruthy();
+    expect(screen.getByText(viStrings.users.ownerUnknown)).toBeTruthy();
+    // an untyped account that owns applications counts as an application account
+    expect(screen.getByText(new RegExp(`${viStrings.users.kindApplication} · 3`))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`${viStrings.users.kindUnknown} · `))).toBeNull();
+  });
+
+  it("groups units by type name and shows group and member names, never keys", async () => {
     installApiFetch([
       (url) => url.includes("/v1/directory/units?")
         ? json(200, { items: [
             { unit: "unit-a", unitType: "loai-1", name: "Đơn vị A" },
             { unit: "unit-b", unitType: "loai-2", name: "Đơn vị B" },
           ], nextCursor: null }) : undefined,
+      (url) => url.includes("/v1/directory/unit-types?")
+        ? json(200, { items: [
+            { unitType: "loai-1", name: "Khối chuyên môn" }, { unitType: "loai-2", name: "Khối hỗ trợ" },
+          ], nextCursor: null }) : undefined,
+      (url) => url.includes("/v1/directory/units/unit-a/groups?")
+        ? json(200, { items: [
+            { unit: "unit-a", group: "nhom-x", name: "Nhóm duyệt" }, { unit: "unit-a", group: "nhom-y", name: "Nhóm xem" },
+          ], nextCursor: null }) : undefined,
       (url) => url.includes("/v1/directory/units/unit-a/members?")
         ? json(200, { items: [
             { subject: "u1", groups: ["nhom-x"] }, { subject: "u2", groups: ["nhom-x", "nhom-y"] },
           ], nextCursor: null }) : undefined,
+      (url) => url.includes("/v1/directory/principals")
+        ? json(200, { truncated: false, items: [
+            { subject: "u1", issuer: "i", managementClient: "c", permissions: [], enabled: true, displayName: "Lê Văn Một", organization: null, jobTitle: null, kind: "admin" },
+          ] }) : undefined,
     ]);
     await openScreen("orgs");
-    expect(await screen.findByText(`${viStrings.appAccess.unitTypeLabel}: loai-1`)).toBeTruthy();
-    expect(screen.getByText(`${viStrings.appAccess.unitTypeLabel}: loai-2`)).toBeTruthy();
+    expect(await screen.findByText("Khối chuyên môn")).toBeTruthy();
+    expect(screen.getByText("Khối hỗ trợ")).toBeTruthy();
+    expect(screen.queryByText(/loai-1/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Đơn vị A" }));
     expect(await screen.findByText(viStrings.appAccess.groups)).toBeTruthy();
-    expect(await screen.findByText(viStrings.appAccess.groupCount.replace("{n}", "2"))).toBeTruthy();
-    expect(screen.getByText(viStrings.appAccess.groupCount.replace("{n}", "1"))).toBeTruthy();
+    expect(await screen.findByText("Lê Văn Một")).toBeTruthy();
+    expect(screen.getAllByText("Nhóm duyệt").length).toBeGreaterThan(1);
+    expect(screen.getByText(`· ${viStrings.appAccess.groupCount.replace("{n}", "2")}`)).toBeTruthy();
+    expect(screen.getByText(`· ${viStrings.appAccess.groupCount.replace("{n}", "1")}`)).toBeTruthy();
+    expect(screen.queryByText(/nhom-x/)).toBeNull();
+    expect(screen.queryByText("unit-a")).toBeNull();
   });
 });

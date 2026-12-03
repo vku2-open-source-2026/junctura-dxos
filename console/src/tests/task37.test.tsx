@@ -53,13 +53,17 @@ describe("Task 37 — organisation tree", () => {
       url => url.includes("/v1/directory/units/unit-a/members?") ? json(200, {
         items: [{ subject: "member-a", groups: ["reviewers"] }], nextCursor: null,
       }) : undefined,
+      url => url.includes("/v1/directory/principals") ? json(200, {
+        items: [principal({ subject: "member-a", displayName: "Trần Thị Thành Viên" })], truncated: false,
+      }) : undefined,
       url => url.includes("/v1/applications?") && url.includes("unit=unit-a") ? json(200, {
         items: [{ appId: "app-x", displayName: "App X" }], nextCursor: null,
       }) : undefined,
     ]);
     await openScreen("orgs");
     fireEvent.click(await screen.findByRole("button", { name: "Đơn vị A" }));
-    expect(await screen.findByText("member-a")).toBeInTheDocument();
+    expect(await screen.findByText("Trần Thị Thành Viên")).toBeInTheDocument();
+    expect(screen.queryByText("member-a")).toBeNull();
     expect(await screen.findByRole("link", { name: "App X" })).toHaveAttribute("href", "#/apps/app-x");
     expect(screen.queryByText(viStrings.orgs.relationsTitle)).toBeNull();
   });

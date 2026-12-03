@@ -351,7 +351,7 @@ describe("Task 46 — organisation layout and recovery", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
     installApiFetch([url => url.includes("/v1/directory/units?") ? json(200, orgFixture()) : undefined]);
     await openScreen("orgs", viStrings.orgs.title);
-    expect(await screen.findByText(viStrings.appAccess.unitTree)).toBeInTheDocument();
+    expect(await screen.findByText(viStrings.appAccess.spaceLabel)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đơn vị A" })).toBeInTheDocument();
     expect(screen.queryByText(viStrings.orgs.relationsTitle)).toBeNull();
   });
@@ -374,7 +374,7 @@ describe("Task 46 — organisation layout and recovery", () => {
       screen.getByRole("button", { name: viStrings.common.retry })
     );
     expect(
-      await screen.findByText(viStrings.appAccess.unitTree)
+      await screen.findByText(viStrings.appAccess.spaceLabel)
     ).toBeInTheDocument();
   });
 });

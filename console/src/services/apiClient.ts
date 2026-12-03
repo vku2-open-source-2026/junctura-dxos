@@ -10,7 +10,9 @@ import type {
   AppAssignment,
   AppAssignmentInput,
   AppKeyRotation,
+  DirectoryGroup,
   DirectoryUnit,
+  DirectoryUnitType,
   DirectoryMember,
   ApplicationStats,
   ApplicationStatsEntry,
@@ -581,6 +583,16 @@ export class ApiClient {
   public listDirectoryUnits(cursor?: string) {
     const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
     return this.applicationJson<ApiPage<DirectoryUnit>>(`/v1/directory/units?${query}`);
+  }
+
+  public listDirectoryUnitTypes(cursor?: string) {
+    const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
+    return this.applicationJson<ApiPage<DirectoryUnitType>>(`/v1/directory/unit-types?${query}`);
+  }
+
+  public listDirectoryGroups(unit: string, cursor?: string) {
+    const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
+    return this.applicationJson<ApiPage<DirectoryGroup>>(`/v1/directory/units/${encodeURIComponent(unit)}/groups?${query}`);
   }
 
   public listDirectoryMembers(unit: string, cursor?: string) {

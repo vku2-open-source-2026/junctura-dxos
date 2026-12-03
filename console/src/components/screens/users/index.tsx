@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { KeyRound, RefreshCw, Users } from "lucide-react";
-import type { DirectoryPrincipal } from "../../../types";
+import { Boxes, KeyRound, RefreshCw, Users } from "lucide-react";
+import type { Application, DirectoryPrincipal } from "../../../types";
 import { ApiError, api } from "../../../services/apiClient";
 import { useSession } from "../../../services/session";
 import { useI18n } from "../../../locales/i18n";
@@ -28,6 +28,7 @@ export const UsersScreen: React.FC = () => {
   const u = t.users;
   const { user } = useSession();
   const [items, setItems] = useState<DirectoryPrincipal[]>([]);
+  const [apps, setApps] = useState<Application[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"generic" | "permission" | null>(null);
@@ -44,6 +45,20 @@ export const UsersScreen: React.FC = () => {
       const page = await api.getDirectoryPrincipals();
       setItems(page.items);
       setTruncated(page.truncated);
+      // The owning application is optional context: without access to the list, accounts simply stay ungrouped.
+      try {
+        const found: Application[] = [];
+        let cursor: string | undefined;
+        for (let n = 0; n < 10; n += 1) {
+          const next = await api.listApplications({ cursor });
+          found.push(...next.items);
+          if (!next.nextCursor) break;
+          cursor = next.nextCursor;
+        }
+        setApps(found);
+      } catch {
+        setApps([]);
+      }
     } catch (failure) {
       setItems([]);
       setTruncated(false);
@@ -105,21 +120,45 @@ export const UsersScreen: React.FC = () => {
     });
   }, [items, query, orgFilter, kindFilter, nameFor]);
 
+  // An account belongs to the applications whose owner it is (application.ownerSubject).
+  const ownedBy = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const app of apps) {
+      map.set(app.ownerSubject, [...(map.get(app.ownerSubject) ?? []), app.displayName]);
+    }
+    for (const names of map.values()) names.sort((a, b) => a.localeCompare(b, locale));
+    return map;
+  }, [apps, locale]);
+
   const groups = useMemo(() => {
-    const order: Array<[DirectoryPrincipal["kind"], string, string]> = [
-      ["admin", u.kindAdmin, u.groupAdminHint],
-      ["application", u.kindApplication, u.groupApplicationHint],
-      [null, u.kindUnknown, u.groupUnknownHint],
+    const isApplication = (p: DirectoryPrincipal) => p.kind === "application" || (p.kind !== "admin" && ownedBy.has(p.subject));
+    const order: Array<["admin" | "application" | "unknown", string, string, (p: DirectoryPrincipal) => boolean]> = [
+      ["admin", u.kindAdmin, u.groupAdminHint, (p) => p.kind === "admin"],
+      ["application", u.kindApplication, u.groupApplicationHint, isApplication],
+      ["unknown", u.kindUnknown, u.groupUnknownHint, (p) => p.kind !== "admin" && !isApplication(p)],
     ];
     return order
-      .map(([kind, label, hint]) => ({
-        kind,
-        label,
-        hint,
-        rows: displayed.filter((principal) => (principal.kind ?? null) === kind),
-      }))
+      .map(([kind, label, hint, test]) => {
+        const rows = displayed.filter(test);
+        const sections = new Map<string, DirectoryPrincipal[]>();
+        if (kind === "application") {
+          for (const row of rows) {
+            const key = (ownedBy.get(row.subject) ?? []).join(" · ");
+            sections.set(key, [...(sections.get(key) ?? []), row]);
+          }
+        }
+        return {
+          kind,
+          label,
+          hint,
+          rows,
+          sections: kind === "application"
+            ? [...sections].sort(([x], [y]) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y, locale)))
+            : [["", rows] as [string, DirectoryPrincipal[]]],
+        };
+      })
       .filter((group) => group.rows.length > 0);
-  }, [displayed, u]);
+  }, [displayed, u, ownedBy, locale]);
 
   const selectedName = selected ? nameFor(selected) : "";
 
@@ -257,7 +296,20 @@ export const UsersScreen: React.FC = () => {
                         <span className="ml-2 font-normal text-[var(--muted)]">{group.hint}</span>
                       </th>
                     </tr>
-                    {group.rows.map((principal) => {
+                    {group.sections.map(([section, rows]) => (
+                      <React.Fragment key={section || "none"}>
+                      {group.kind === "application" && (
+                        <tr>
+                          <th scope="colgroup" colSpan={5} className="border-b border-[var(--border)] px-2 py-1.5 pl-6 text-left text-xs font-semibold text-[var(--muted)]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Boxes className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                              {section ? `${u.ownerApps}: ${section}` : u.ownerUnknown}
+                              <span className="font-normal"> · {rows.length}</span>
+                            </span>
+                          </th>
+                        </tr>
+                      )}
+                      {rows.map((principal) => {
                       const isSelf = user?.id === principal.subject;
                       return (
                         <tr
@@ -312,6 +364,8 @@ export const UsersScreen: React.FC = () => {
                         </tr>
                       );
                     })}
+                      </React.Fragment>
+                    ))}
                       </React.Fragment>
                     ))}
                   </tbody>

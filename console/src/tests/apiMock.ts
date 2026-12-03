@@ -56,7 +56,7 @@ function defaultResponse(url: string): Response {
       applications: [],
     });
   }
-  if (url.includes("/v1/applications?") || /\/v1\/directory\/units(?:\/([^/?]+)\/members)?\?/.test(url)) {
+  if (url.includes("/v1/applications?") || /\/v1\/directory\/(?:units(?:\/([^/?]+)\/(?:members|groups))?|unit-types)\?/.test(url)) {
     return json(200, { items: [], nextCursor: null });
   }
   if (/\/v1\/applications\/[^/]+\/(assignments|oidc-keys)$/.test(url)) return json(200, { items: [] });
