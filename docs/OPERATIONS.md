@@ -457,6 +457,10 @@ The same block for Caddy (the Gateway also refuses these paths when `X-Forwarded
 
 ```caddyfile
 demo.example {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
     @kcadmin path /identity/admin /identity/admin/* /identity/realms/master /identity/realms/master/*
     respond @kcadmin 404
     @gateway path /v1/* /v2/* /identity/* /health /ready
@@ -468,6 +472,8 @@ demo.example {
     }
 }
 ```
+
+HSTS uses `max-age=31536000` only. Add `includeSubDomains` or `preload` once every subdomain serves HTTPS, because preload is hard to undo.
 
 Provisioning defaults to `--admin-base http://127.0.0.1:${PORT:-8080}`, independently of `PUBLIC_URL`.
 Use `--tenants demo,production` to select environments. For another location:
