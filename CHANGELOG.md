@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- `npm run doctor` accepts a bare HTTPS `PUBLIC_URL` (public deployment behind a reverse proxy) and counts `*_INTERNAL_PROVIDER_ORIGINS` as approved origins, so a healthy public installation no longer reports two false failures.
 - Refuse Keycloak administration (`/identity/admin`, master realm) at the Gateway for any request that arrives through a public proxy (`X-Forwarded-For` present); loopback operator tooling is unchanged.
 - Serve the Console entry page at `/` for any `Accept` header instead of a bare 404 for clients that do not ask for `text/html`.
 - Replace Meilisearch (MIT plus BUSL-1.1 enterprise code) with Typesense 30.2 (GPL-3.0) for the derived search index; `MEILI_URL`/`MEILI_MASTER_KEY` become `SEARCH_URL`/`SEARCH_API_KEY` and the `meili-data` volume becomes `search-data`. Existing installs append `SEARCH_API_KEY` to `.env` and flag a rebuild (see `docs/RELEASE.md`). Search stays diacritic-insensitive.
