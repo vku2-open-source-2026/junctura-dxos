@@ -385,7 +385,7 @@ Keep one authoritative document per subject; link rather than duplicate it.
 Final doc set: [README](../README.md), [GETTING_STARTED](GETTING_STARTED.md), [ARCHITECTURE](ARCHITECTURE.md),
 [CORE_API](CORE_API.md), [CAPABILITIES](CAPABILITIES.md), [SECURITY](SECURITY.md), [OPERATIONS](OPERATIONS.md),
 [CONSOLE](CONSOLE.md), [DEVELOPING](DEVELOPING.md), [OLP_REQUIREMENTS](OLP_REQUIREMENTS.md),
-[RELEASE](RELEASE.md), [README_EN](README_EN.md). Old documents live in `docs/archive/`.
+[RELEASE](RELEASE.md), [README_EN](README_EN.md). The [documentation map](README.md) lists them by purpose. Old documents live in `docs/archive/`.
 Update the README opening for product-model changes; preserve licensing records, audit evidence and decisions.
 
 ## Limitations
