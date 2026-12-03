@@ -57,6 +57,18 @@ function statsFixture() {
         data: { collections: 3, records: 777 },
         files: { count: 12, bytes: 2048 },
       },
+      {
+        id: "app-eco-old",
+        name: "Ứng dụng đã bỏ",
+        state: "revoked",
+        registeredAt: "2026-11-01T00:00:00.000Z",
+        lastActivityAt: null,
+        calls: { outgoing: { last24h: 0, last7d: 0 }, incoming: { last24h: 0, last7d: 0 } },
+        capabilities: { published: 1 },
+        connections: { given: 7, received: 0 },
+        data: { collections: 1, records: 5 },
+        files: null,
+      },
     ],
   };
 }
@@ -88,52 +100,16 @@ function keysOf(value: unknown, prefix = ""): string[] {
   });
 }
 
-describe("Task 48 — environment banner", () => {
+describe("Task 48 — no environment banner", () => {
   beforeEach(resetState);
 
-  it("shows the demo message for the demo tenant", async () => {
+  it.each(["demo", "production", "tenant-alpha"])("shows no environment note for tenant %s", async (tenant) => {
     installApiFetch([
-      (url) =>
-        url.includes("/v1/identity") ? json(200, identity("demo")) : undefined,
+      (url) => (url.includes("/v1/identity") ? json(200, identity(tenant)) : undefined),
     ]);
     await renderDashboard();
-    expect(screen.getByRole("note")).toHaveTextContent(
-      viStrings.environment.demo
-    );
-  });
-
-  it("shows the production message for the production tenant", async () => {
-    installApiFetch([
-      (url) =>
-        url.includes("/v1/identity")
-          ? json(200, identity("production"))
-          : undefined,
-    ]);
-    await renderDashboard();
-    expect(screen.getByRole("note")).toHaveTextContent(
-      viStrings.environment.production
-    );
-  });
-
-  it("shows only the tenant name for any other tenant", async () => {
-    installApiFetch([
-      (url) =>
-        url.includes("/v1/identity")
-          ? json(200, identity("tenant-alpha"))
-          : undefined,
-    ]);
-    await renderDashboard();
-    const banner = screen.getByRole("note");
-    expect(banner).toHaveTextContent("Đơn vị: tenant-alpha");
-    expect(banner).not.toHaveTextContent("Môi trường");
-  });
-
-  it("renders nothing without a signed-in user", async () => {
-    api.setToken(null);
-    installApiFetch();
-    window.history.replaceState(null, "", "/#/dashboard");
-    render(<App />);
     expect(screen.queryByRole("note")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Môi trường demo|Môi trường vận hành/);
   });
 });
 
@@ -149,8 +125,12 @@ describe("Task 48 — ecosystem screen", () => {
     ]);
     await openEcosystem();
 
-    expect(screen.getByText("11")).toBeInTheDocument();
-    expect(screen.getByText("13")).toBeInTheDocument();
+    // totals follow the applications shown: the revoked one is left out until asked for
+    expect(screen.queryByText("Ứng dụng đã bỏ")).toBeNull();
+    expect(screen.getAllByText("6").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByLabelText(viStrings.ecosystem.showRevoked.replace("{n}", "1")));
+    expect(await screen.findByText("Ứng dụng đã bỏ")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(viStrings.ecosystem.showRevoked.replace("{n}", "1")));
     const name = screen.getByText("Ứng dụng sinh thái");
     expect(name).toBeInTheDocument();
     const row = name.closest("tr");
@@ -282,7 +262,7 @@ describe("Task 48 — application stats client", () => {
 
 describe("Task 48 — locale parity", () => {
   it("uses the same keys for the new sections in vi and en", () => {
-    for (const section of ["environment", "ecosystem"] as const) {
+    for (const section of ["ecosystem"] as const) {
       expect(keysOf(viStrings[section]).sort()).toEqual(
         keysOf(enStrings[section]).sort()
       );

@@ -148,8 +148,8 @@ describe("Task 34 — grouped sidebar", () => {
       viStrings.modules.records.label,
       viStrings.modules.files.label,
       viStrings.modules.lineage.label,
-      viStrings.modules.users.label,
       viStrings.modules.orgs.label,
+      viStrings.modules.users.label,
       viStrings.modules.consents.label,
       viStrings.modules.emergency.label,
       viStrings.modules.audit.label,
@@ -257,7 +257,7 @@ describe("Task 34 — users and organisations from the directory API", () => {
     });
     expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText(viStrings.users.self)).toBeInTheDocument();
-    expect(screen.getByText(viStrings.users.unnamed)).toBeInTheDocument();
+    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
     expect(
       screen.getAllByText("Đơn vị xét duyệt Đà Nẵng").length
     ).toBeGreaterThan(0);

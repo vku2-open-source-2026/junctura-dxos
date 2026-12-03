@@ -6,6 +6,7 @@ import App from "../App";
 import { api } from "../services/apiClient";
 import { vi as viStrings } from "../locales/vi";
 import { I18nProvider } from "../locales/i18n";
+import { TrustGraphView, buildZones } from "../components/explainers/TrustGraphView";
 import { WhoBorrowsView } from "../components/explainers/WhoBorrowsView";
 import { LayersView } from "../components/explainers/LayersView";
 import { TRUST_GRAPH_STRINGS } from "../components/explainers/trustGraph.i18n";
@@ -87,6 +88,68 @@ describe("Layers view", () => {
     expect(within(tile("Văn bản")).getByText(s.layersTileLinks(1, 0))).toBeTruthy();
     expect(within(tile("Kho lưu")).getByText(s.layersTileLinks(0, 0))).toBeTruthy();
     expect(screen.getByText(/lõi không biết ứng dụng thuộc tầng nào/)).toBeTruthy();
+  });
+});
+
+describe("Zones and dragging on the map", () => {
+  beforeEach(resetState);
+
+  it("puts linked applications in one band, unconnected ones in their own, and bands never overlap", () => {
+    const zones = buildZones(graph.nodes, [{ provider: "a", consumer: "b" }, { provider: "a", consumer: "c" }]);
+    expect(zones.map((z) => z.nodes.map((n) => n.appId).sort())).toEqual([["a", "b", "c"], ["d"]]);
+    expect(zones[1].idle).toBe(true);
+    expect(zones[1].y).toBeGreaterThanOrEqual(zones[0].y + zones[0].h);
+  });
+
+  it("moves an application by dragging and keeps it inside its band", () => {
+    render(<I18nProvider><TrustGraphView graph={graph} now={Date.parse("2026-11-10T00:00:00Z")} /></I18nProvider>);
+    const node = screen.getByTestId("tg-node-a");
+    const at = () => node.querySelector("g")?.style.transform ?? "";
+    const before = at();
+    const svg = node.closest("svg") as SVGSVGElement;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 680, height: 400, right: 680, bottom: 400, x: 0, y: 0, toJSON: () => ({}) });
+    const pointer = (type: string, clientX: number, clientY: number) =>
+      fireEvent(node, new MouseEvent(type, { bubbles: true, clientX, clientY }));
+    pointer("pointerdown", 300, 100);
+    pointer("pointermove", 5000, 90);
+    pointer("pointerup", 5000, 90);
+    expect(at()).not.toBe(before);
+    expect(at()).toMatch(/translate\((\d+(?:\.\d+)?)px/);
+    const x = Number(at().match(/translate\((\d+(?:\.\d+)?)px/)?.[1]);
+    expect(x).toBeLessThanOrEqual(680);
+    // a drag is not a click: nothing got selected
+    expect(screen.getByText(s.hint)).toBeTruthy();
+  });
+});
+
+describe("Account names and roles", () => {
+  beforeEach(resetState);
+
+  it("names accounts from where they come from, and shows a console role instead of core roles", async () => {
+    const principal = (subject: string, mc: string, permissions: string[]) => ({
+      subject, issuer: "i", managementClient: mc, permissions, enabled: true, displayName: null, organization: null, jobTitle: null, kind: null,
+    });
+    installApiFetch([
+      (url) => url.includes("/v1/identity") ? json(200, { subject: "me", tenantId: "t", roles: ["core-reader"], consoleRole: "viewer" }) : undefined,
+      (url) => url.includes("/v1/directory/principals")
+        ? json(200, { truncated: false, items: [
+            principal("srv", "m", ["trust.write"]), principal("ap", "m", ["trust.approve"]),
+            principal("p1", "health-web", ["audit.read"]), principal("p2", "health-web", ["audit.read"]),
+          ] }) : undefined,
+      (url) => url.includes("/v1/applications?")
+        ? json(200, { items: [
+            { appId: "a1", displayName: "Bệnh viện", ownerSubject: "srv", state: "active" },
+            { appId: "a2", displayName: "Cũ", ownerSubject: "srv", state: "revoked" },
+          ], nextCursor: null }) : undefined,
+    ]);
+    await openScreen("users");
+    expect(await screen.findByText(`${viStrings.users.nameServer} · Bệnh viện`)).toBeTruthy();
+    expect(screen.getByText(viStrings.users.nameApprover)).toBeTruthy();
+    expect(screen.getByText(`${viStrings.users.namePortalStaff} 1`)).toBeTruthy();
+    expect(screen.getByText(`${viStrings.users.namePortalStaff} 2`)).toBeTruthy();
+    const nav = screen.getByRole("complementary", { name: viStrings.session.navigation });
+    expect(within(nav).getByText(viStrings.session.roleViewer)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/core-reader|core-writer/);
   });
 });
 

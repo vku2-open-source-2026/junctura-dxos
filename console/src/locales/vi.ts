@@ -618,6 +618,9 @@ export const vi = {
     }
   },
   "session": {
+    "roleAdmin": "Quản trị viên",
+    "roleManager": "Quản lý",
+    "roleViewer": "Quản trị viên · chỉ xem",
     "navigation": "Điều hướng chính",
     "breadcrumb": "Vị trí",
     "openMenu": "Mở menu",
@@ -786,12 +789,8 @@ export const vi = {
       "desc": "Kết nối, tổ chức, đăng nhập, ngôn ngữ và giao diện."
     }
   },
-  "environment": {
-    "demo": "Môi trường demo · dữ liệu giả lập · chỉ xem",
-    "production": "Môi trường vận hành · dữ liệu giả lập của các sản phẩm đang chạy",
-    "tenant": "Đơn vị: {tenant}"
-  },
   "ecosystem": {
+    "showRevoked": "Hiện cả ứng dụng đã thu hồi ({n})",
     "title": "Toàn cảnh hệ thống",
     "subtitle": "Các ứng dụng đã đăng ký, mức hoạt động và kết nối trong hệ thống.",
     "loading": "Đang tải số liệu hệ sinh thái...",
@@ -2533,6 +2532,11 @@ export const vi = {
     "kindUnknown": "Chưa xác định",
     "groupAdminHint": "Người vận hành, đăng nhập vào console để xem và duyệt.",
     "groupApplicationHint": "Tài khoản phần máy chủ của một ứng dụng, dùng để gọi lõi.",
+    "nameServer": "Tài khoản máy chủ",
+    "nameApprover": "Người duyệt quyền (độc lập)",
+    "nameDirectory": "Quản lý thư mục đơn vị",
+    "namePortalStaff": "Nhân viên cổng",
+    "nameApps": "{n} ứng dụng",
     "ownerApps": "Thuộc ứng dụng",
     "ownerUnknown": "Chưa rõ ứng dụng",
     "groupUnknownHint": "Lõi chưa ghi loại cho các tài khoản này.",

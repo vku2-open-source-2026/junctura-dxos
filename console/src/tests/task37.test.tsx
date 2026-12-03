@@ -105,7 +105,7 @@ describe("Task 37 — users table", () => {
     });
 
     expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(screen.getByText(viStrings.users.unnamed)).toBeInTheDocument();
+    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
     expect(
       screen.getAllByText(viStrings.users.kindAdmin).length
     ).toBeGreaterThan(0);
@@ -117,7 +117,7 @@ describe("Task 37 — users table", () => {
       target: { value: "Đơn vị đề nghị" },
     });
     expect(screen.queryByText("Nguyễn Văn A")).toBeNull();
-    expect(screen.getByText(viStrings.users.unnamed)).toBeInTheDocument();
+    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(viStrings.users.filterUnit), {
       target: { value: "all" },
@@ -126,7 +126,7 @@ describe("Task 37 — users table", () => {
       target: { value: "admin" },
     });
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(screen.queryByText(viStrings.users.unnamed)).toBeNull();
+    expect(screen.queryByText(viStrings.users.nameApprover)).toBeNull();
 
     fireEvent.click(
       screen.getByRole("button", { name: viStrings.users.viewPermissions })

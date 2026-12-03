@@ -613,6 +613,9 @@ export const en: typeof vi = {
     }
   },
   "session": {
+    "roleAdmin": "Administrator",
+    "roleManager": "Manager",
+    "roleViewer": "Administrator · read-only",
     "navigation": "Main navigation",
     "breadcrumb": "Breadcrumb",
     "openMenu": "Open menu",
@@ -781,12 +784,8 @@ export const en: typeof vi = {
       "desc": "Connection, organisation, sign-in, language and display."
     }
   },
-  "environment": {
-    "demo": "Demo environment · simulated data · read-only",
-    "production": "Operations environment · simulated data of the running products",
-    "tenant": "Tenant: {tenant}"
-  },
   "ecosystem": {
+    "showRevoked": "Include revoked applications ({n})",
     "title": "Ecosystem",
     "subtitle": "Overview of registered applications, activity and connections in this environment.",
     "loading": "Loading ecosystem statistics...",
@@ -2528,6 +2527,11 @@ export const en: typeof vi = {
     "kindUnknown": "Unknown",
     "groupAdminHint": "Operators who sign in to the console to view and approve.",
     "groupApplicationHint": "The server-side account of an application, used to call the core.",
+    "nameServer": "Server account",
+    "nameApprover": "Independent approver",
+    "nameDirectory": "Unit directory manager",
+    "namePortalStaff": "Portal staff",
+    "nameApps": "{n} applications",
     "ownerApps": "Application",
     "ownerUnknown": "Application not recorded",
     "groupUnknownHint": "The core has not recorded a type for these accounts.",

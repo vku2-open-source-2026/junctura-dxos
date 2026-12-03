@@ -95,11 +95,17 @@ export const LineageScreen: React.FC = () => {
     return Number.isFinite(time) ? dateFormat.format(time) : l.notAvailable;
   };
 
+  // Collection names of each application, to offer them in the form instead of making people type them.
+  const [collectionsByApp, setCollectionsByApp] = useState<Record<string, string[]>>({});
+
   const loadApplications = useCallback(async () => {
     setApplicationsError(false);
     try {
       const stats = await api.getApplicationStats();
-      setApplications(stats.applications);
+      setApplications(stats.applications.filter((app) => app.state !== "revoked"));
+      void api.getStorageSummary().then((summary) => setCollectionsByApp(
+        Object.fromEntries(summary.applications.map((app) => [app.id, app.collections.map((c) => c.name)]))
+      )).catch(() => undefined);
     } catch {
       setApplications([]);
       setApplicationsError(true);
@@ -254,8 +260,14 @@ export const LineageScreen: React.FC = () => {
                     value={collection}
                     onChange={(event) => setCollection(event.target.value)}
                     placeholder={l.collectionPlaceholder}
+                    list="lineage-collections"
                     className={inputClass}
                   />
+                  <datalist id="lineage-collections">
+                    {(collectionsByApp[ownerAppId] ?? []).map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-[var(--text)]">
