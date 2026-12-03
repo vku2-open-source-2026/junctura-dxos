@@ -248,10 +248,10 @@ async function main(argv = process.argv.slice(2)) {
     stores.openbao = { status: "blocked",
       reason: "OpenBao secret evidence requires a guarded isolated test; this planner performs no token exchange and probes no secret values or digests, a KV move would not preserve per-secret version history, and the whole-platform snapshot (scripts/backup.mjs) does not cover OpenBao storage, so secret rewrites are not rollback-safe today" };
 
-    const searchConfigured = Boolean(envFile.MEILI_MASTER_KEY);
+    const searchConfigured = Boolean(envFile.SEARCH_API_KEY);
     stores.search = searchConfigured
       ? { status: "blocked", reason: "the per-tenant index is rebuilt by the search worker for the destination tenant; synchronous verification does not exist" }
-      : { status: "unavailable", reason: "Meilisearch is not configured on this stack" };
+      : { status: "unavailable", reason: "The search engine is not configured on this stack" };
     if (envFile.WORKFLOW_TENANTS?.split(",").includes(options.to) === false) {
       warnings.push(`WORKFLOW_TENANTS does not include the destination tenant "${options.to}"; future workflow deployments would be refused`);
     }

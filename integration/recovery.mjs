@@ -272,7 +272,7 @@ test("pg_dump/pg_restore preserves real data and tenant RLS in an isolated tempo
         `SET ROLE junctura_app_owner; SELECT set_config('request.jwt.claims','${claims}',false); SELECT count(*) FROM app_private.audit WHERE resource_id='${id}';`]);
       assert.equal(result.stdout.trim().split(/\r?\n/).at(-1),expected,`Restored audit RLS for ${tenant}`);
     }
-    // The restored search index is empty on a fresh Meilisearch instance: the
+    // The restored search index is empty on a fresh Typesense instance: the
     // restore runbook flags every tenant generation for a rebuild and the
     // indexer repopulates it from PostgreSQL on the next sweep. A flagged
     // tenant proves its rebuild source: preparing the rebuild enqueues the

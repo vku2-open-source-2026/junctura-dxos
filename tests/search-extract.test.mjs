@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { test } from "node:test";
 import { extractText } from "../src/modules/search/extract.mjs";
-import { createMeilisearch } from "../src/modules/search/meilisearch.mjs";
+import { createSearchIndex } from "../src/modules/search/typesense.mjs";
 import { decodeSearchCursor, encodeSearchCursor } from "../src/modules/search/search.mjs";
 
 const identity = { tenantId: "tenant-a", appId: "22222222-2222-4222-8222-222222222222" };
@@ -62,75 +62,118 @@ test("extracted text is bounded", () => {
   assert.equal(extractText(long).length, 65_536);
 });
 
-test("meilisearch adapter creates the tenant index once and confirms tasks", async () => {
+test("search adapter creates the tenant collection once and upserts documents", async () => {
   const calls = [];
-  const state = { index: false, tasks: {} };
-  let nextTask = 1;
+  const state = { collection: false };
   const uid = "junctura-search-tenant-a";
   const fetcher = async (url, options = {}) => {
-    const path = new URL(url).pathname;
+    const target = new URL(url);
     const method = options.method ?? "GET";
-    calls.push([path, method]);
-    if (method === "GET" && path === `/indexes/${uid}`) {
-      return Response.json({}, { status: state.index ? 200 : 404 });
+    calls.push([target.pathname, method, target.search]);
+    assert.equal(options.headers["X-TYPESENSE-API-KEY"], "master");
+    if (method === "GET" && target.pathname === `/collections/${uid}`) {
+      return Response.json({}, { status: state.collection ? 200 : 404 });
     }
-    if (method === "POST" && path === "/indexes") {
-      state.index = true;
-      const taskUid = nextTask++;
-      state.tasks[taskUid] = "enqueued";
-      return Response.json({ taskUid }, { status: 202 });
+    if (method === "POST" && target.pathname === "/collections") {
+      const schema = JSON.parse(options.body);
+      assert.equal(schema.name, uid);
+      assert.deepEqual(schema.fields.map(field => field.name), ["text", "kind", "resourceId", "sortId", "payload"]);
+      state.collection = true;
+      return Response.json({}, { status: 201 });
     }
-    if ((method === "PATCH" && path === `/indexes/${uid}/settings`) ||
-        (method === "POST" && path === `/indexes/${uid}/documents`)) {
-      const taskUid = nextTask++;
-      state.tasks[taskUid] = "enqueued";
-      return Response.json({ taskUid }, { status: 202 });
-    }
-    if (method === "GET" && path.startsWith("/tasks/")) {
-      const taskUid = Number(path.split("/").at(-1));
-      if (state.tasks[taskUid] === "enqueued") state.tasks[taskUid] = "succeeded";
-      return Response.json({ status: state.tasks[taskUid] });
+    if (method === "POST" && target.pathname === `/collections/${uid}/documents`) {
+      return Response.json({}, { status: 201 });
     }
     return Response.json({}, { status: 400 });
   };
-  const meili = createMeilisearch({ searchUrl: "http://search.test", searchKey: "master" }, fetcher);
-  await meili.upsert(uid, { id: "record:1", text: "hello" });
-  await meili.upsert(uid, { id: "record:2", text: "again" });
+  const engine = createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, fetcher);
+  await engine.upsert(uid, { id: "record:1", kind: "record", resourceId: "r1", version: 1, text: "Bệnh nhân" });
+  await engine.upsert(uid, { id: "record:2", kind: "record", resourceId: "r2", version: 2, text: "again" });
   assert.deepEqual(calls, [
-    [`/indexes/${uid}`, "GET"],
-    ["/indexes", "POST"],
-    ["/tasks/1", "GET"],
-    [`/indexes/${uid}/settings`, "PATCH"],
-    ["/tasks/2", "GET"],
-    [`/indexes/${uid}/documents`, "POST"],
-    ["/tasks/3", "GET"],
-    [`/indexes/${uid}/documents`, "POST"],
-    ["/tasks/4", "GET"],
+    [`/collections/${uid}`, "GET", ""],
+    ["/collections", "POST", ""],
+    [`/collections/${uid}/documents`, "POST", "?action=upsert"],
+    [`/collections/${uid}/documents`, "POST", "?action=upsert"],
   ]);
 });
 
-test("meilisearch adapter fails closed on transport and task errors", async () => {
+test("search adapter keeps original fields, folds diacritics and filters by immutable ids", async () => {
+  const uid = "junctura-search-tenant-a";
+  const bodies = [];
+  const fetcher = async (url, options = {}) => {
+    const target = new URL(url);
+    if (target.pathname === `/collections/${uid}`) return Response.json({}, { status: 200 });
+    bodies.push([options.method ?? "GET", target.pathname, target.searchParams.get("filter_by"), options.body]);
+    if (target.pathname === "/multi_search") {
+      return Response.json({ results: [{ hits: [
+        { document: { id: "a", payload: JSON.stringify({ kind: "record", version: 3, text: "Bệnh nhân" }) } },
+        { document: { id: "b", payload: "not json" } },
+      ] }] });
+    }
+    return Response.json({}, { status: 200 });
+  };
+  const engine = createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, fetcher);
+  await engine.upsert(uid, { id: "a", kind: "record", resourceId: "r", text: "Bệnh nhân Đào" });
+  assert.equal(JSON.parse(bodies[0][3]).text, "Benh nhan Dao", "indexed text is folded");
+  assert.equal(JSON.parse(JSON.parse(bodies[0][3]).payload).text, "Bệnh nhân Đào", "the payload keeps the original text");
+  const { hits } = await engine.search(uid, "bệnh", 10, 5);
+  assert.deepEqual(hits, [{ kind: "record", version: 3, text: "Bệnh nhân", id: "a" }], "a malformed payload is dropped");
+  const sent = JSON.parse(bodies.at(-1)[3]).searches[0];
+  assert.equal(sent.q, "benh");
+  assert.equal(sent.offset, 5);
+  assert.deepEqual(await engine.search(uid, " * ", 10, 0), { hits: [] }, "the match-all token matches nothing");
+  await engine.purgeIds(uid, ["x`y", "z"]);
+  assert.equal(bodies.at(-1)[0], "DELETE");
+  assert.equal(bodies.at(-1)[2], "id:=[`xy`,`z`]", "backticks never reach the filter");
+});
+
+test("search adapter folds the Vietnamese letters đ and Đ as well as combining marks", async () => {
+  const sent = [];
+  const fetcher = async (url, options = {}) => {
+    const target = new URL(url);
+    if (target.pathname.endsWith("/documents")) sent.push(JSON.parse(options.body));
+    if (target.pathname === "/multi_search") { sent.push(JSON.parse(options.body)); return Response.json({ results: [{ hits: [] }] }); }
+    return Response.json({}, { status: 200 });
+  };
+  const engine = createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, fetcher);
+  const uid = "junctura-search-tenant-a";
+  await engine.upsert(uid, { id: "a", kind: "record", resourceId: "r", text: "Đức đường Đà Nẵng Nguyễn" });
+  assert.equal(sent[0].text, "Duc duong Da Nang Nguyen", "đ and Đ become d and D");
+  await engine.search(uid, "đức", 10, 0);
+  assert.equal(sent.at(-1).searches[0].q, "duc");
+  await engine.search(uid, "duc", 10, 0);
+  assert.equal(sent.at(-1).searches[0].q, "duc", "the unaccented query folds to the same token");
+  const precomposed = "Nguy\u1ec5n";
+  const decomposed = "Nguye\u0302\u0303n";
+  await engine.search(uid, precomposed, 10, 0);
+  const first = sent.at(-1).searches[0].q;
+  await engine.search(uid, decomposed, 10, 0);
+  assert.equal(sent.at(-1).searches[0].q, first, "composed and decomposed forms fold alike");
+});
+
+test("search adapter fails closed on transport, unavailable and rejected writes", async () => {
   const failing = async () => { throw new Error("down"); };
   const uid = "junctura-search-tenant-a";
-  const meili = createMeilisearch({ searchUrl: "http://search.test", searchKey: "master" }, failing);
-  await assert.rejects(meili.search(uid, "q", 10, 0), /search_unavailable/);
-  let polls = 0;
-  const routing = async (url, options = {}) => {
-    const path = new URL(url).pathname;
-    const method = options.method ?? "GET";
-    if (method === "GET" && path === `/indexes/${uid}`) return Response.json({}, { status: 200 });
-    if (method === "POST" && path === `/indexes/${uid}/documents`) {
-      return Response.json({ taskUid: 7 }, { status: 202 });
-    }
-    if (path === "/tasks/7") {
-      polls++;
-      return Response.json({ status: polls >= 2 ? "failed" : "enqueued" });
-    }
+  const engine = createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, failing);
+  await assert.rejects(engine.search(uid, "q", 10, 0), /search_unavailable/);
+  const routing = status => async (url, options = {}) => {
+    const target = new URL(url);
+    if (target.pathname === `/collections/${uid}`) return Response.json({}, { status: 200 });
+    if (target.pathname === `/collections/${uid}/documents`) return Response.json({}, { status });
     return Response.json({}, { status: 400 });
   };
-  const other = createMeilisearch({ searchUrl: "http://search.test", searchKey: "master" }, routing);
-  await assert.rejects(other.upsert(uid, { id: "record:1", text: "x" }), /search_unavailable/);
-  assert.throws(() => createMeilisearch({ searchUrl: "http://search.test", searchKey: undefined }, failing),
+  for (const status of [400, 503]) {
+    const other = createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, routing(status));
+    await assert.rejects(other.upsert(uid, { id: "a", kind: "record", resourceId: "r", text: "x" }), /search_unavailable/);
+  }
+  const missing = async (url) => new URL(url).pathname === "/multi_search"
+    ? Response.json({ results: [{ code: 404 }] }) : Response.json({}, { status: 404 });
+  assert.deepEqual(await createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, missing)
+    .search(uid, "q", 10, 0), { hits: [] }, "an unbuilt generation has no hits");
+  const broken = async () => Response.json({ results: [{ code: 400, error: "bad" }] });
+  await assert.rejects(createSearchIndex({ searchUrl: "http://search.test", searchKey: "master" }, broken)
+    .search(uid, "q", 10, 0), /search_unavailable/);
+  assert.throws(() => createSearchIndex({ searchUrl: "http://search.test", searchKey: undefined }, failing),
     /search_unavailable/);
 });
 

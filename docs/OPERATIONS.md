@@ -280,7 +280,7 @@ a workflow ledger lock before switching data. Finished workflow history stays in
 | Idempotency receipts | `app_private.idempotency_results` | hashed `caller_scope` | no | unexpired receipts identifiable by app caller scope are refused (`idempotency_result`); tenant and unattributable receipts stay in the target |
 | Audit rate and export state | `app_private.audit_app_rate`, `app_private.audit_export_snapshots`, `app_private.audit_export_lines` | `app_id`, export view scope or export snapshot | no | live app exports are refused (`audit_app_export`); rate counters and tenant exports stay in the target |
 | App sync leases and OIDC rotations | `app_private.app_sync_leases`, `app_private.app_oidc_rotations` | `app_id` | no | live sync leases and pending rotations are refused (`app_sync_lease`, `app_oidc_rotation`); completed rotations stay in the target |
-| Search projections and worker lease | Meilisearch index, `app_private.search_index_jobs`, `app_private.search_generations`, `app_private.search_worker_leases` | tenant or worker | derived | projections rebuilt from records and objects; worker state stays in the target |
+| Search projections and worker lease | Typesense collection, `app_private.search_index_jobs`, `app_private.search_generations`, `app_private.search_worker_leases` | tenant or worker | derived | projections rebuilt from records and objects; worker state stays in the target |
 | Event projections | `app_private.event_heads`, `app_private.event_notifications`, `app_private.event_observed_tasks` | tenant | derived | target-owned |
 | Audit chain heads | `app_private.audit_chain_heads` | tenant | no | target-owned |
 | Subject access reports | `app_private.subject_access_reports` | `access_kind`, `access_id` | no | target-owned |
@@ -449,6 +449,22 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+The same block for Caddy (the Gateway also refuses these paths when `X-Forwarded-For` is present, as a second layer):
+
+```caddyfile
+demo.example {
+    @kcadmin path /identity/admin /identity/admin/* /identity/realms/master /identity/realms/master/*
+    respond @kcadmin 404
+    @gateway path /v1/* /v2/* /identity/* /health /ready
+    handle @gateway {
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        reverse_proxy 127.0.0.1:3000
     }
 }
 ```
