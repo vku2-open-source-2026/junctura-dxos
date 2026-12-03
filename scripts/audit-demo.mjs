@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 // Local demo helper for the tamper-evident audit chain (development stacks only).
-//   npm run audit:demo                 verify through the real Gateway -> Core -> database path
-//   npm run audit:demo -- tamper       secretly alter sealed event #2 directly in PostgreSQL
-//   npm run audit:demo -- restore      undo that alteration exactly
-//   npm run audit:demo -- token        print a short-lived auditor token for the Console
+//   npm run audit:chain                 verify through the real Gateway -> Core -> database path
+//   npm run audit:chain -- tamper       secretly alter sealed event #2 directly in PostgreSQL
+//   npm run audit:chain -- restore      undo that alteration exactly
+//   npm run audit:chain -- token        print a short-lived auditor token for the Console
 // The auditor is a local demo identity with only audit.read; operator credentials
 // are read from .env and never printed.
 import { execFile } from "node:child_process";
@@ -101,14 +101,14 @@ async function main() {
   const where = `tenant_id=${q(options.tenant)} AND chain_seq=${options.seq}`;
   if (options.command === "tamper") {
     const changed = await sql(`WITH t AS (UPDATE app_private.audit SET revision=revision+${TAMPER_OFFSET} WHERE ${where} AND revision<${TAMPER_OFFSET} RETURNING 1) SELECT count(*) FROM t;`);
-    if (changed !== "1") throw new Error(`No sealed, untampered event #${options.seq} in ${options.tenant}. Run npm run audit:demo first to seal events.`);
-    console.log(`⚠ Đã sửa lén sự kiện #${options.seq} trực tiếp trong PostgreSQL (bỏ qua mọi API). Chạy lại: npm run audit:demo`);
+    if (changed !== "1") throw new Error(`No sealed, untampered event #${options.seq} in ${options.tenant}. Run npm run audit:chain first to seal events.`);
+    console.log(`⚠ Đã sửa lén sự kiện #${options.seq} trực tiếp trong PostgreSQL (bỏ qua mọi API). Chạy lại: npm run audit:chain`);
     return;
   }
   if (options.command === "restore") {
     const changed = await sql(`WITH t AS (UPDATE app_private.audit SET revision=revision-${TAMPER_OFFSET} WHERE ${where} AND revision>=${TAMPER_OFFSET} RETURNING 1) SELECT count(*) FROM t;`);
     if (changed !== "1") throw new Error(`Event #${options.seq} in ${options.tenant} was not altered by this demo`);
-    console.log(`↺ Đã trả sự kiện #${options.seq} về đúng nội dung gốc. Chạy lại: npm run audit:demo`);
+    console.log(`↺ Đã trả sự kiện #${options.seq} về đúng nội dung gốc. Chạy lại: npm run audit:chain`);
     return;
   }
   const token = await auditorToken(base, options.tenant);

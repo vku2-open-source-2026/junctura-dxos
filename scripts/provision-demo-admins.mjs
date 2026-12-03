@@ -334,7 +334,7 @@ export async function main(args = process.argv.slice(2), {
   --help                   Show this help
 
 Only demo is public and read-only. Production accounts are never published.
-All accounts and environment data are simulated. demo:provision remains an alias.
+All accounts and environment data are simulated.
 `);
     return;
   }

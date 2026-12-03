@@ -53,7 +53,7 @@ export function validateTenant(tenant) {
     throw new SeedOptionsError("Invalid --tenant: use a lowercase tenant identifier (1–63 characters)");
   }
   if (["production", "tenant-a", "tenant-b"].includes(tenant)) {
-    throw new SeedOptionsError(`Refusing to seed reserved tenant ${tenant}; demo:seed is only for demo-style tenants`);
+    throw new SeedOptionsError(`Refusing to seed reserved tenant ${tenant}; local:seed is only for demo-style tenants`);
   }
   return tenant;
 }
@@ -65,7 +65,7 @@ export function parseOptions(args = []) {
       tenant: { type: "string", default: "demo" }, help: { type: "boolean", default: false },
     } }));
   } catch {
-    throw new SeedOptionsError("Usage: npm run demo:seed -- [--tenant demo] [--help]");
+    throw new SeedOptionsError("Usage: npm run local:seed -- [--tenant demo] [--help]");
   }
   return { ...values, tenant: validateTenant(values.tenant) };
 }
@@ -165,7 +165,7 @@ export async function main(args = process.argv.slice(2), {
 } = {}) {
   const options = parseOptions(args);
   if (options.help) {
-    log("Usage: npm run demo:seed -- [--tenant demo] — simulated demo-style tenants only");
+    log("Usage: npm run local:seed -- [--tenant demo] — simulated demo-style tenants only");
     return;
   }
   const { tenant } = options;

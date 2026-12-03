@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 // Local demo data for the Console trust graph (development stacks only).
-//   npm run trust:demo              enroll demo apps, publish capabilities, create grants
-//   npm run trust:demo -- token     print a short-lived approver token for the Console
+//   npm run trust:graph              enroll demo apps, publish capabilities, create grants
+//   npm run trust:graph -- token     print a short-lived approver token for the Console
 // Everything goes through the real Gateway with the reviewed separation of duties:
 // the demo owner registers and proposes, the independent demo approver approves and
 // activates. Running it again reuses what already exists.
@@ -174,7 +174,7 @@ async function main() {
   }
   await seedTrust(stack, { tenant: options.tenant });
   console.log(`\n✔ Dữ liệu sơ đồ tin cậy đã sẵn sàng cho ${options.tenant}.`);
-  console.log(`  Lấy token cho Console: npm run trust:demo -- token${options.tenant === "tenant-a" ? "" : ` --tenant ${options.tenant}`}`);
+  console.log(`  Lấy token cho Console: npm run trust:graph -- token${options.tenant === "tenant-a" ? "" : ` --tenant ${options.tenant}`}`);
   console.log("  Console → Cài đặt hệ thống: bật LIVE, dán token → Chia sẻ năng lực.");
 }
 

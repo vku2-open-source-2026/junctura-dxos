@@ -9,7 +9,7 @@ import { validateManifest } from "../src/modules/capability/registry/manifest.mj
 const template = JSON.parse(readFileSync(new URL("../docs/contracts/examples/capability-manifest.json", import.meta.url), "utf8"));
 const appId = "22222222-2222-4222-8222-222222222222";
 
-test("trust:demo parses only seed, token and a valid tenant", () => {
+test("trust:graph parses only seed, token and a valid tenant", () => {
   assert.deepEqual(parseArgs([]), { command: "seed", tenant: "tenant-a" });
   assert.deepEqual(parseArgs(["token", "--tenant", "tenant-b"]), { command: "token", tenant: "tenant-b" });
   for (const argv of [["bogus"], ["--tenant", "Bad_Tenant"], ["--tenant"]]) assert.throws(() => parseArgs(argv), undefined, JSON.stringify(argv));
