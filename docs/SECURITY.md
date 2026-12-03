@@ -8,6 +8,11 @@ row-level security (RLS), owner-controlled RPC roles, independent approval by a 
 management principal (operators provision those principals as separate humans) and protected audit. The local loopback deployment is not
 production-certified. See [architecture](ARCHITECTURE.md) and the [Core API](CORE_API.md).
 
+## Reporting a vulnerability
+
+Use GitHub [Private Vulnerability Reporting](https://github.com/vku2-open-source-2026/junctura-dxos/security/advisories/new).
+Do not open a public issue for a vulnerability and do not post keys or real data.
+
 ## Trust boundaries
 
 - Ordinary API roles cannot administer private authority or access another tenant's
@@ -278,6 +283,19 @@ docker scout cves --format sarif <pinned-image>
 docker scout sbom --format spdx <pinned-image>
 ```
 
+CI also runs a pinned, checksum-verified gitleaks binary over the full history and Dependabot
+proposes npm, Actions, Docker and Compose updates weekly with a small open-PR limit.
+CodeQL scans the JavaScript on every pull request and weekly, and CI publishes an SPDX SBOM artifact.
+Reviewed false positives are listed by fingerprint in [`.gitleaksignore`](../.gitleaksignore).
+
+Trivy (2026-12-03) on the pinned third-party images, HIGH and CRITICAL only. Every finding
+has a distribution fix, so the pinned digests are stale rather than unpatchable. They
+stay open until a re-pinned digest is scanned clean; Junctura does not patch these images:
+
+| Image | Findings | Examples |
+| --- | --- | --- |
+| `nginx:stable-bookworm@sha256:552e7481…` (Debian 12.12) | 82 (8 CRITICAL, 74 HIGH) | OpenSSL CVE-2026-31789, GnuTLS CVE-2026-33845, Brotli CVE-2026-111497, Perl CVE-2026-13221 |
+| `typesense/typesense:30.2@sha256:610f2d34…` (Ubuntu 22.04) | 6 HIGH | apt CVE-2026-109518, OpenSSL CVE-2026-45447 |
 Never scan or upload a directory containing `.env`. CI audits the Console graph
 at the high-severity threshold; that does not clear the container release gate.
 
