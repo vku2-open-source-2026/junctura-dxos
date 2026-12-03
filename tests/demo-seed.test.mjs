@@ -10,7 +10,7 @@ import {
 import { consoleUrlFor, main as localDemo, planSteps } from "../scripts/local-demo.mjs";
 import { findViolations } from "../scripts/check-domain-neutral.mjs";
 
-test("demo:seed defaults to demo, validates tenants and refuses reserved tenants", async () => {
+test("local:seed defaults to demo, validates tenants and refuses reserved tenants", async () => {
   assert.equal(parseOptions([]).tenant, "demo");
   for (const tenant of ["demo-extra", "preview", "a", "a".repeat(63)]) {
     assert.equal(parseOptions(["--tenant", tenant]).tenant, tenant);
@@ -233,7 +233,7 @@ test("admin and token failures never include credential response bodies in error
   await assert.rejects(client.listRecords("documents"), error => error.status === 401 && !error.message.includes(privateBody));
 });
 
-test("demo:seed connects, prepares management and seeds trust before app data", async () => {
+test("local:seed connects, prepares management and seeds trust before app data", async () => {
   const fake = gateway({ tenant: "demo-extra" }), calls = [];
   fake.stack.ensureManagementClient = async () => calls.push("management");
   const connect = async options => {
@@ -252,9 +252,9 @@ test("demo:seed connects, prepares management and seeds trust before app data", 
   await main(["--help"], { connect: () => assert.fail("help must not connect"), log: () => {} });
 });
 
-test("local:demo plans setup only for a missing env file", () => {
-  assert.deepEqual(planSteps({ envExists: false }), ["setup", "local:up", "directory:provision", "env:provision", "demo:seed", "demo:console"]);
-  assert.deepEqual(planSteps({ envExists: true }), ["local:up", "directory:provision", "env:provision", "demo:seed", "demo:console"]);
+test("local:bootstrap plans setup only for a missing env file", () => {
+  assert.deepEqual(planSteps({ envExists: false }), ["setup", "local:up", "directory:provision", "env:provision", "local:seed", "local:console"]);
+  assert.deepEqual(planSteps({ envExists: true }), ["local:up", "directory:provision", "env:provision", "local:seed", "local:console"]);
 });
 
 test("Console URLs follow the published port, including the standard HTTP port", () => {
@@ -266,7 +266,7 @@ test("Console URLs follow the published port, including the standard HTTP port",
   }
 });
 
-test("local:demo executes in order and reports the Console URL and pre-filled read-only account", async () => {
+test("local:bootstrap executes in order and reports the Console URL and pre-filled read-only account", async () => {
   const calls = [], messages = [];
   await localDemo({
     exists: path => { assert.equal(path, ".env"); return false; },
@@ -277,7 +277,7 @@ test("local:demo executes in order and reports the Console URL and pre-filled re
   assert.match(messages.at(-1), /read-only demo account is pre-filled/);
 });
 
-test("local:demo stops on the first failure and does not print a success message", async () => {
+test("local:bootstrap stops on the first failure and does not print a success message", async () => {
   const calls = [], messages = [];
   await assert.rejects(localDemo({
     exists: () => true,

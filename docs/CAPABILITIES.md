@@ -260,9 +260,9 @@ inactive apps block subsequent checks. Reads use a statement snapshot; an author
 `trust.write` alone sees owned providers. It returns application nodes and up to 500 newest grant edges with
 effective states, operations, revisions and timestamps; `truncated` indicates more. `readOnly` is `true`
 when the caller holds neither `trust.write` nor `trust.approve` (pure `audit.read` viewers), `false`
-otherwise. Digests, permissions, subject bindings and approvals stay private. Locally, `npm run trust:demo`
+otherwise. Digests, permissions, subject bindings and approvals stay private. Locally, `npm run trust:graph`
 enrolls `app-danhba`, `app-vanban`, `app-lichhop`, `app-thongbao`, publishes `contact-lookup`,
-`document-summary`, `availability`, and creates active/pending/revoked grants. `npm run trust:demo -- token`
+`document-summary`, `availability`, and creates active/pending/revoked grants. `npm run trust:graph -- token`
 prints a local-only approver token for Console LIVE mode.
 
 ## Capability execution

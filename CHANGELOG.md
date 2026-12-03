@@ -10,6 +10,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 - Make the OpenBao initialisation wait until the freshly unsealed Raft node is active before enabling mounts, which removes an intermittent `secrets-init` exit 2 (HTTP 500) on clean starts.
 - Move the Core and Console build base to `node:24.23.0-bookworm-slim` (Trivy HIGH/CRITICAL findings 40 → 25); `nginx:stable-bookworm` has no newer digest upstream, so its findings stay listed in `docs/SECURITY.md`.
+- Rename the local helper scripts so no `package.json` script carries a `demo` name: `local:demo` → `local:bootstrap`, `demo:seed` → `local:seed`, `demo:console` → `local:console`, `audit:demo` → `audit:chain`, `trust:demo` → `trust:graph`; the duplicate `demo:provision` is removed (use `env:provision`). Script files and the `demo` tenant keep their names.
+
 ## [0.4.0] - 2026-12-03
 
 ### Security
