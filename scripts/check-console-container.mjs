@@ -10,7 +10,7 @@ import path from "node:path";
 const root = process.cwd();
 const image = "junctura-console:contract-test";
 const nodeImage =
-  "node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20";
+  "node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f";
 const suffix = `${process.pid}-${Date.now()}`;
 const network = `junctura-console-test-${suffix}`;
 const fixtureName = `junctura-console-fixture-${suffix}`;
