@@ -10,7 +10,7 @@
 **Nền tảng lõi nguồn mở để các ứng dụng chia sẻ dữ liệu và năng lực với nhau — có cấp quyền, thu hồi và kiểm chứng.**
 
 [![Foundation checks](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml/badge.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.4.0-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
+[![Release](https://img.shields.io/badge/release-v0.4.1-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
@@ -149,7 +149,7 @@ npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 
 `local:bootstrap` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `local:seed` và `local:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
-Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp `.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases/latest), kiểm tra bằng `sha256sum -c junctura-<phiên bản>.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.4.0.tar.gz`), vào thư mục `junctura-0.4.0` rồi chạy ba lệnh trên từ `npm run setup`.
+Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp `.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases/latest), kiểm tra bằng `sha256sum -c junctura-<phiên bản>.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.4.1.tar.gz`), vào thư mục `junctura-0.4.1` rồi chạy ba lệnh trên từ `npm run setup`.
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
