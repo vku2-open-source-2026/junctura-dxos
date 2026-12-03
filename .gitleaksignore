@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Junctura Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Reviewed gitleaks false positives in history (commit:file:rule:line). Each is a
+# documentation Idempotency-Key UUID, a BPMN process key, prose about tokens or a
+# redaction test fixture, not a credential. Add a line only after review.
+0e84c6a534593febab82dac93e86cf4d611240a2:src/modules/capability/composition/bpmn.mjs:generic-api-key:7
+4880c902c530eb9164e2dc34b5e90e3b002fbcb1:src/modules/capability/composition/bpmn.mjs:generic-api-key:7
+5a732b7386fbeeb0afc13604dc0acec483c78320:docs/CAPABILITY_TRUST_EXECUTION_V1.md:generic-api-key:49
+7fdd7fc381bdd29d81d56fb08a764efff8c41582:console/src/constants/openapiData.ts:generic-api-key:41
+bc4bcc8472a09201b9b6f7f198b927b034a3512c:docs/UPGRADE-0.3.md:generic-api-key:151
+bc4bcc8472a09201b9b6f7f198b927b034a3512c:docs/UPGRADE-0.3.md:generic-api-key:223
+bc4bcc8472a09201b9b6f7f198b927b034a3512c:docs/UPGRADE-0.3.md:generic-api-key:237
+bc4bcc8472a09201b9b6f7f198b927b034a3512c:docs/UPGRADE-0.3.md:generic-api-key:310
+bc4bcc8472a09201b9b6f7f198b927b034a3512c:docs/UPGRADE-0.3.md:generic-api-key:371
+e25da4024fa65a19b6f700928d20a397fc903649:integration/audit.mjs:jwt:83
+f10d4856e6b600493e0202e75930d1df398cc404:src/modules/capability/composition/bpmn.mjs:generic-api-key:7
+f2f78425161d072094190cce0fa01338485f4563:docs/CAPABILITY_DIRECT_TRUST.md:generic-api-key:118
