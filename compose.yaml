@@ -224,10 +224,13 @@ services:
     networks: [searchnet]
     security_opt:
       - no-new-privileges:true
+    # Typesense keeps collections in memory and a rebuild holds the old and new
+    # generations at once: about 110 MiB idle, about 710 MiB for two generations
+    # of 100k small documents. Raise the limit for larger indexes.
     deploy:
       resources:
         limits:
-          memory: 512M
+          memory: 1G
     healthcheck:
       test: [CMD-SHELL, 'bash -c ''exec 3<>/dev/tcp/127.0.0.1/8108; printf "GET /health HTTP/1.0\r\n\r\n" >&3; head -n1 <&3 | grep -q " 200"''']
       interval: 5s
