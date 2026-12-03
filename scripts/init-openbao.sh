@@ -35,6 +35,18 @@ fi
 bao operator unseal "$UNSEAL_KEY" >/dev/null
 export BAO_TOKEN="$ROOT_TOKEN"
 
+# A freshly unsealed Raft node answers 500 to writes until it wins its election.
+# /v1/sys/health without standbyok returns 200 only for the active node.
+i=0
+until wget -q -O /dev/null "$BAO_ADDR/v1/sys/health" 2>/dev/null; do
+  i=$((i + 1))
+  if [ "$i" -ge 90 ]; then
+    echo "OpenBao did not become active within 90 seconds" >&2
+    exit 1
+  fi
+  sleep 1
+done
+
 if ! bao secrets list 2>/dev/null | grep -q '^secret/'; then
   bao secrets enable -path=secret kv-v2 >/dev/null
 fi
