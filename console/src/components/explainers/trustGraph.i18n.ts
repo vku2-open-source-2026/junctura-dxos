@@ -4,7 +4,7 @@ import type { TrustGrantState } from "../../types";
 
 const vi = {
   title: "Sơ đồ kết nối",
-  desc: "Mỗi vòng tròn là một ứng dụng. Mũi tên đi từ ứng dụng cung cấp chức năng tới ứng dụng được dùng. Bấm một ứng dụng hoặc một đường để xem chi tiết.",
+  desc: "Mỗi vòng tròn là một ứng dụng. Mũi tên đi từ ứng dụng cung cấp chức năng tới ứng dụng được dùng; con số trên mũi tên là số quyền giữa hai ứng dụng. Ứng dụng chưa nối với ai nằm ở hàng riêng bên dưới. Bấm một ứng dụng hoặc một mũi tên để xem chi tiết.",
   all: "Tất cả",
   state: { active: "Đang hiệu lực", pending: "Chờ duyệt", expired: "Hết hạn", revoked: "Đã thu hồi" } as Record<TrustGrantState, string>,
   appState: { active: "Đang hoạt động", pending: "Chờ duyệt", suspended: "Tạm ngưng", revoked: "Đã thu hồi" } as Record<string, string>,
@@ -31,12 +31,26 @@ const vi = {
   close: "Đóng",
   empty: "Chưa có ứng dụng nào chia sẻ năng lực.",
   diagram: (n: number, m: number) => `Sơ đồ kết nối: ${n} ứng dụng, ${m} quyền.`,
+  pairCard: "Nhiều quyền giữa hai ứng dụng",
+  pairCount: (n: number) => `${n} quyền`,
+  idle: (n: number) => `Chưa kết nối (${n})`,
+  noneInFilter: "Không có kết nối nào ở trạng thái này.",
+  modeLabel: "Cách xem",
+  modeMap: "Sơ đồ",
+  modeTree: "Cây",
+  treeDesc: "Tổ chức, đơn vị và ứng dụng đúng như Danh bạ của lõi đang ghi.",
+  treeKind: { platform: "Nền tảng", organization: "Tổ chức", application: "Ứng dụng" } as Record<string, string>,
+  treeEmpty: "Danh bạ chưa có tổ chức hay ứng dụng nào.",
+  treeNoChildren: "Chưa có mục con",
+  treeRelations: "Quan hệ giữa các mục",
+  treeTruncated: "Cây dài quá nên chỉ hiện một phần.",
+  treeError: "Chưa tải được cây. Thử lại sau.",
 };
 export type TrustGraphStrings = typeof vi;
 
 const en: TrustGraphStrings = {
   title: "Connection map",
-  desc: "Each circle is an application. Arrows go from the application offering a function to the one allowed to use it. Click an application or a line for details.",
+  desc: "Each circle is an application. Arrows go from the application offering a function to the one allowed to use it; the number on an arrow is how many grants run between the two. Applications connected to nobody sit in a separate row below. Click an application or an arrow for details.",
   all: "All",
   state: { active: "Active", pending: "Awaiting approval", expired: "Expired", revoked: "Revoked" },
   appState: { active: "Active", pending: "Awaiting approval", suspended: "Suspended", revoked: "Revoked" },
@@ -63,6 +77,20 @@ const en: TrustGraphStrings = {
   close: "Close",
   empty: "No application shares a capability yet.",
   diagram: (n, m) => `Connection map: ${n} applications, ${m} grants.`,
+  pairCard: "Several grants between two applications",
+  pairCount: (n) => `${n} grants`,
+  idle: (n) => `Not connected (${n})`,
+  noneInFilter: "No connections in this state.",
+  modeLabel: "View",
+  modeMap: "Map",
+  modeTree: "Tree",
+  treeDesc: "Organizations, units and applications exactly as the core directory records them.",
+  treeKind: { platform: "Platform", organization: "Organization", application: "Application" },
+  treeEmpty: "The directory has no organization or application yet.",
+  treeNoChildren: "Nothing below",
+  treeRelations: "Relations between entries",
+  treeTruncated: "The tree is long, so only part of it is shown.",
+  treeError: "Could not load the tree. Try again later.",
 };
 
 export const TRUST_GRAPH_STRINGS: Record<"vi" | "en", TrustGraphStrings> = { vi, en };

@@ -12,7 +12,7 @@ export const ConnectMapScreen: React.FC = () => {
   const { can } = useSession();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader title={c.title} subtitle={c.subtitle} />
       <TrustGraphCard canRevoke={can("trust.write") || can("trust.approve")} />
     </div>

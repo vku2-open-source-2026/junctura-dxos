@@ -11,22 +11,34 @@ const STEP_SCREENS: ScreenId[] = ["apps", "queue", "grants", "audit"];
 
 interface GettingStartedProps {
   onNavigate: (screen: ScreenId) => void;
+  /** Start folded to one line (the home page keeps the guide out of the way). */
+  folded?: boolean;
 }
 
 export const GettingStarted: React.FC<GettingStartedProps> = ({
   onNavigate,
+  folded = false,
 }) => {
   const { t } = useI18n();
   const today = t.dashboard.today;
-  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(!folded);
 
-  if (hidden) return null;
+  if (!open) {
+    return (
+      <div className="flex items-center justify-between gap-3 text-sm text-[var(--muted)]">
+        <span>{today.startTitle}</span>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          {today.startShow}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{today.startTitle}</CardTitle>
-        <Button variant="ghost" size="sm" onClick={() => setHidden(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           {today.startHide}
         </Button>
       </CardHeader>

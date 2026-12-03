@@ -3,39 +3,27 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { LayoutGrid, RefreshCw } from "lucide-react";
 import { ApiError, api } from "../../../services/apiClient";
-import { useSession } from "../../../services/session";
 import { useI18n } from "../../../locales/i18n";
 import type {
   CapabilityCatalogItem,
-  CatalogAccessState,
   CatalogVisibility,
+  TrustGraph,
 } from "../../../types";
 import { formatDate } from "../apps/format";
 import { PageHeader } from "../../layout/PageHeader";
-import { Badge, type BadgeVariant } from "../../common/Badge";
+import { Badge } from "../../common/Badge";
 import { Button } from "../../common/Button";
 import { Card, CardContent } from "../../common/Card";
-import { ConfirmationDialog } from "../../common/ConfirmationDialog";
 import { EmptyState } from "../../common/EmptyState";
 import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
-import { useToast } from "../../common/Toast";
 
 const PAGE_LIMIT = 50;
-const PURPOSE_MAX_LENGTH = 512;
-
-const ACCESS_VARIANTS: Record<CatalogAccessState, BadgeVariant> = {
-  none: "outline",
-  requested: "warning",
-  granted: "success",
-};
 
 export const CatalogScreen: React.FC = () => {
   const { t, language } = useI18n();
   const c = t.catalog;
-  const { showToast } = useToast();
-  const canRequest = useSession().can("core-writer");
 
   const [items, setItems] = useState<CapabilityCatalogItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -44,12 +32,8 @@ export const CatalogScreen: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
 
-  const [requestTarget, setRequestTarget] = useState<CapabilityCatalogItem | null>(
-    null
-  );
-  const [purpose, setPurpose] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  // Best effort: who provides and who uses a function comes from the trust graph.
+  const [graph, setGraph] = useState<TrustGraph | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +43,10 @@ export const CatalogScreen: React.FC = () => {
       const page = await api.listCapabilityCatalog({ limit: PAGE_LIMIT });
       setItems(page.items);
       setNextCursor(page.nextCursor);
+      api
+        .getTrustGraph()
+        .then(setGraph)
+        .catch(() => setGraph(null));
     } catch (failure) {
       setItems([]);
       setNextCursor(null);
@@ -90,52 +78,6 @@ export const CatalogScreen: React.FC = () => {
     }
   }, [nextCursor]);
 
-  const openRequest = (item: CapabilityCatalogItem) => {
-    setPurpose("");
-    setActionError(null);
-    setRequestTarget(item);
-  };
-
-  const closeRequest = () => {
-    if (submitting) return;
-    setRequestTarget(null);
-    setPurpose("");
-    setActionError(null);
-  };
-
-  const submitRequest = async () => {
-    const target = requestTarget;
-    if (!target) return;
-    const trimmed = purpose.trim();
-    if (!trimmed || trimmed.length > PURPOSE_MAX_LENGTH) return;
-    setSubmitting(true);
-    setActionError(null);
-    try {
-      await api.createCapabilityAccessRequest(
-        {
-          capabilityId: target.capabilityId,
-          version: target.version,
-          purpose: trimmed,
-        },
-        crypto.randomUUID()
-      );
-      setItems((previous) =>
-        previous.map((item) =>
-          item.capabilityId === target.capabilityId &&
-          item.version === target.version
-            ? { ...item, myAccess: "requested" }
-            : item
-        )
-      );
-      showToast(c.requestDone);
-      closeRequest();
-    } catch {
-      setActionError(c.requestError);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const visibilityLabel = (visibility: CatalogVisibility): string => {
     if (visibility === "tenant") return c.visibilityTenant;
     if (visibility === "units") return c.visibilityUnits;
@@ -143,20 +85,25 @@ export const CatalogScreen: React.FC = () => {
     return c.visibilityHidden;
   };
 
-  const accessLabel = (state: CatalogAccessState): string => {
-    if (state === "granted") return c.accessGranted;
-    if (state === "requested") return c.accessRequested;
-    return c.accessNone;
-  };
+  const providerName = (appId: string): string =>
+    graph?.nodes.find((node) => node.appId === appId)?.displayName ?? appId;
 
-  const accessNote = (state: CatalogAccessState): string | undefined => {
-    if (state === "granted") return c.grantedNote;
-    if (state === "requested") return c.requestedNote;
-    return undefined;
-  };
+  const usedBy = (item: CapabilityCatalogItem): number | null =>
+    graph
+      ? new Set(
+          graph.edges
+            .filter(
+              (edge) =>
+                edge.capabilityId === item.capabilityId &&
+                edge.version === item.version &&
+                edge.state === "active"
+            )
+            .map((edge) => edge.consumerAppId)
+        ).size
+      : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={c.title}
         subtitle={c.subtitle}
@@ -212,8 +159,7 @@ export const CatalogScreen: React.FC = () => {
                     <th className="px-4 py-3">{c.colVersion}</th>
                     <th className="px-4 py-3">{c.colVisibility}</th>
                     <th className="px-4 py-3">{c.colPublished}</th>
-                    <th className="px-4 py-3">{c.colAccess}</th>
-                    <th className="px-4 py-3 text-right">{c.colActions}</th>
+                    <th className="px-4 py-3">{c.colUsedBy}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#243843]/70">
@@ -226,12 +172,17 @@ export const CatalogScreen: React.FC = () => {
                         <p className="font-semibold text-stone-ink dark:text-slate-100">
                           {item.title}
                         </p>
-                        <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
-                          {item.capabilityId}
-                        </p>
+                        {item.description && (
+                          <p
+                            className="mt-0.5 text-xs text-slate-500 dark:text-slate-400"
+                            title={item.capabilityId}
+                          >
+                            {item.description}
+                          </p>
+                        )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">
-                        {item.providerAppId}
+                      <td className="px-4 py-3">
+                        {providerName(item.providerAppId)}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">
                         {item.version}
@@ -243,28 +194,24 @@ export const CatalogScreen: React.FC = () => {
                         {formatDate(item.publishedAt, language)}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={ACCESS_VARIANTS[item.myAccess]}>
-                          {accessLabel(item.myAccess)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {canRequest ? (
-                          <Button
-                            size="sm"
-                            onClick={() => openRequest(item)}
-                            disabled={item.myAccess !== "none"}
-                            title={accessNote(item.myAccess)}
-                          >
-                            {c.requestButton}
-                          </Button>
-                        ) : (
-                          <span
-                            className="text-xs text-slate-400 dark:text-slate-500"
-                            aria-hidden="true"
-                          >
-                            —
-                          </span>
-                        )}
+                        {(() => {
+                          const n = usedBy(item);
+                          if (n === null) return "—";
+                          if (n === 0)
+                            return (
+                              <span className="text-slate-500 dark:text-slate-400">
+                                {c.usedByNone}
+                              </span>
+                            );
+                          return (
+                            <a
+                              href="#/grants"
+                              className="text-[var(--accent)] underline-offset-2 hover:underline"
+                            >
+                              {c.usedByCount.replace("{n}", String(n))}
+                            </a>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
@@ -293,59 +240,6 @@ export const CatalogScreen: React.FC = () => {
           </CardContent>
         </Card>
       )}
-
-      <ConfirmationDialog
-        isOpen={requestTarget !== null}
-        title={c.requestTitle}
-        description={c.requestDesc}
-        confirmLabel={c.requestConfirm}
-        cancelLabel={t.common.cancel}
-        variant="info"
-        isLoading={submitting}
-        confirmDisabled={!purpose.trim()}
-        onCancel={closeRequest}
-        onConfirm={() => {
-          void submitRequest();
-        }}
-      >
-        {requestTarget && (
-          <div className="space-y-3">
-            <div>
-              <p className="text-sm font-semibold text-stone-ink dark:text-slate-100">
-                {requestTarget.title}
-              </p>
-              <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
-                {requestTarget.capabilityId} · {requestTarget.version}
-              </p>
-            </div>
-            <div>
-              <label
-                htmlFor="catalog-request-purpose"
-                className="mb-1 block text-sm font-semibold text-stone-ink dark:text-slate-200"
-              >
-                {c.requestPurposeLabel}
-              </label>
-              <textarea
-                id="catalog-request-purpose"
-                rows={3}
-                maxLength={PURPOSE_MAX_LENGTH}
-                value={purpose}
-                onChange={(event) => setPurpose(event.target.value)}
-                placeholder={c.requestPurposePlaceholder}
-                className="w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-sm text-stone-ink focus:outline-none focus:ring-1 focus:ring-junctura-blue dark:border-[#243843] dark:bg-[#13242D] dark:text-slate-100"
-              />
-            </div>
-            {actionError && (
-              <p
-                role="alert"
-                className="rounded border border-rose-200 bg-rose-50 px-2.5 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
-              >
-                {actionError}
-              </p>
-            )}
-          </div>
-        )}
-      </ConfirmationDialog>
     </div>
   );
 };

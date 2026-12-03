@@ -75,3 +75,42 @@ describe("TrustGraphView", () => {
     expect(within(screen.getByRole("complementary")).getByText("Tra cứu nhóm liên hệ")).toBeTruthy();
   });
 });
+
+describe("TrustGraphView — one arrow per pair", () => {
+  const edge = (id: string, provider: string, consumer: string, state: "active" | "expired", title: string) => ({
+    grantId: id, providerAppId: provider, consumerAppId: consumer, capabilityId: id, version: "1.0.0", title,
+    operations: ["invoke" as const], revision: 1, state, createdAt: new Date(now).toISOString(),
+    activatedAt: new Date(now - day).toISOString(), revokedAt: null, expiresAt: new Date(now + 40 * day).toISOString(),
+  });
+  const multi: TrustGraph = {
+    ...graph,
+    nodes: [...graph.nodes, { appId: "d", displayName: "Kho lưu", state: "active", owned: false }],
+    edges: [
+      edge("m1", "a", "b", "active", "Tra cứu liên hệ"),
+      edge("m2", "a", "b", "active", "Tra cứu nhóm"),
+      edge("m3", "a", "b", "expired", "Bản cũ"),
+    ],
+  };
+  const open = () => render(<I18nProvider><TrustGraphView graph={multi} now={now} /></I18nProvider>);
+
+  it("draws a single arrow with a count and opens the list on click", () => {
+    open();
+    expect(screen.queryByTestId("tg-edge-m1")).toBeNull();
+    const pair = screen.getByTestId("tg-pair-a>b");
+    expect(pair.textContent).toContain("2");
+    fireEvent.click(pair);
+    const card = screen.getByRole("complementary");
+    expect(within(card).getByText("2 quyền")).toBeTruthy();
+    expect(within(card).queryByText("Bản cũ")).toBeNull();
+    fireEvent.click(within(card).getByText("Tra cứu nhóm"));
+    expect(within(screen.getByRole("complementary")).getByText("Quyền dùng năng lực")).toBeTruthy();
+  });
+
+  it("shows only active grants first and lists unconnected applications in their own row", () => {
+    open();
+    expect(screen.getByText("Chưa kết nối (2)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Hết hạn · 1/ }));
+    expect(screen.queryByTestId("tg-pair-a>b")).toBeNull();
+    expect(screen.getByTestId("tg-edge-m3")).toBeTruthy();
+  });
+});

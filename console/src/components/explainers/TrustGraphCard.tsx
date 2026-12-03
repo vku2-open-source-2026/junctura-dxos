@@ -7,6 +7,7 @@ import { ApiError, api } from "../../services/apiClient";
 import { useI18n } from "../../locales/i18n";
 import { ForbiddenNotice } from "../common/ForbiddenNotice";
 import { TrustGraphView } from "./TrustGraphView";
+import { DirectoryTreeView } from "./DirectoryTreeView";
 import { TRUST_GRAPH_STRINGS } from "./trustGraph.i18n";
 
 export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => void }> = ({ canRevoke = false, onChanged }) => {
@@ -15,6 +16,7 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
   const [graph, setGraph] = useState<TrustGraph | null>(null);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
+  const [mode, setMode] = useState<"map" | "tree">("map");
 
   const load = useCallback(async () => {
     try {
@@ -42,8 +44,22 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
 
   return (
     <section className="rounded-md border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900/40">
-      <h3 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{s.title}</h3>
-      {forbidden ? (
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{s.title}</h3>
+        <div role="group" aria-label={s.modeLabel} className="flex gap-1">
+          {(["map", "tree"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
+              className={`rounded-full border px-3 py-1 text-sm ${mode === m
+                ? "border-slate-800 bg-slate-800 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`}>
+              {m === "map" ? s.modeMap : s.modeTree}
+            </button>
+          ))}
+        </div>
+      </div>
+      {mode === "tree" ? (
+        <DirectoryTreeView />
+      ) : forbidden ? (
         <ForbiddenNotice className="my-6" />
       ) : failed ? (
         <p role="alert" className="py-8 text-center text-sm text-rose-700 dark:text-rose-300">

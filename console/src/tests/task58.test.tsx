@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { I18nProvider } from "../locales/i18n";
 import { vi as viStrings } from "../locales/vi";
 import { GettingStarted } from "../components/screens/dashboard/GettingStarted";
-import { PendingPanel } from "../components/screens/dashboard/PendingPanel";
+import { isConsolePoll } from "../components/screens/dashboard/index";
 import { timeAgo } from "../components/screens/dashboard/metrics";
 import App from "../App";
 import { api } from "../services/apiClient";
@@ -77,38 +77,57 @@ describe("Task 58 — GettingStarted", () => {
   });
 });
 
-describe("Task 58 — PendingPanel", () => {
+describe("Task 58 — home page order and filters", () => {
   beforeEach(() => {
     cleanup();
     pendingState.items = [];
     pendingState.loading = false;
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+    api.setBaseUrl("/api");
+    api.setToken("test-token");
+    installApiFetch();
   });
 
-  it("shows the empty state when there is nothing waiting", () => {
-    renderWithI18n(<PendingPanel onNavigate={() => {}} />);
-    expect(screen.getByText(today.pendingEmptyTitle)).toBeInTheDocument();
-    expect(screen.getByText(today.pendingEmptyDesc)).toBeInTheDocument();
+  it("hides the requests the console sends to fetch its own figures", () => {
+    expect(isConsolePoll("/v1/metrics/traffic")).toBe(true);
+    expect(isConsolePoll("/v1/trust/graph")).toBe(true);
+    expect(isConsolePoll("/health")).toBe(true);
+    expect(isConsolePoll("/v1/data/orders")).toBe(false);
   });
 
-  it("lists pending items with their labels", () => {
-    pendingState.items = [
-      {
-        id: "application:a",
-        kind: "application",
-        createdAt: new Date().toISOString(),
-        displayName: "Ứng dụng A",
-      },
-      {
-        id: "grant:g",
-        kind: "grant",
-        createdAt: new Date().toISOString(),
-      },
-    ];
-    renderWithI18n(<PendingPanel onNavigate={() => {}} />);
+  it("opens with the traffic figures, before the guide", async () => {
+    window.history.replaceState(null, "", "/#/dashboard");
+    render(<App />);
+    const total = await screen.findByText(viStrings.dashboard.metricTotalRequests);
+    const guide = screen.getByText(today.startTitle);
     expect(
-      screen.getByText(today.pendingApp.replace("{name}", "Ứng dụng A"))
+      total.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.queryByText(today.startSteps[0].title)).toBeNull();
+    expect(screen.getByText(today.startShow)).toBeInTheDocument();
+  });
+
+  it("shows one line, not a list, when approvals are waiting", async () => {
+    pendingState.items = [
+      { id: "application:a", kind: "application", createdAt: new Date().toISOString(), displayName: "A" },
+      { id: "grant:g", kind: "grant", createdAt: new Date().toISOString() },
+    ];
+    window.history.replaceState(null, "", "/#/dashboard");
+    render(<App />);
+    expect(
+      await screen.findByText(today.pendingStrip.replace("{n}", "2"))
     ).toBeInTheDocument();
-    expect(screen.getByText(today.pendingGrant)).toBeInTheDocument();
+  });
+
+  it("shows no approval strip when nothing is waiting", async () => {
+    window.history.replaceState(null, "", "/#/dashboard");
+    render(<App />);
+    await screen.findByText(viStrings.dashboard.metricTotalRequests);
+    expect(
+      screen.queryByText(today.pendingStrip.replace("{n}", "0"))
+    ).toBeNull();
   });
 });
 

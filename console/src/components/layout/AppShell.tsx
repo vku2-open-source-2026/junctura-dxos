@@ -152,7 +152,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onTogglePanel={() => setPanelOpen(!isPanelOpen)}
           />
 
-          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 md:p-8">
+          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 md:p-6">
             <ReadOnlyBanner />
             <EnvironmentBanner />
             <PageTabs currentScreen={currentScreen} onNavigate={onNavigate} />

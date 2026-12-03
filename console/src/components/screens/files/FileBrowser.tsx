@@ -25,6 +25,7 @@ import { FileListing } from "./FileListing";
 import {
   appendPath,
   pathFromSegments,
+  formatBytes,
   pathSegments,
   sortFiles,
   sortFolders,
@@ -94,6 +95,11 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({ app }) => {
     [listing, sortKey, ascending, collator]
   );
   const empty = listing !== null && folders.length === 0 && files.length === 0;
+  // Files are stored by id and the folder listing hides id-named entries, so
+  // an application can hold files and still show nothing to browse at the root.
+  const storedFiles = app.files?.count ?? 0;
+  const byId = empty && path === "/" && storedFiles > 0;
+  const noFiles = empty && path === "/" && storedFiles === 0;
 
   return (
     <Card className="min-w-0">
@@ -102,7 +108,9 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({ app }) => {
           <CardTitle>{listing?.application.name || app.name}</CardTitle>
           <p className="mt-1 text-sm text-[var(--muted)]">{f.browserHint}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`flex flex-wrap items-center gap-2 ${empty ? "hidden" : ""}`}
+        >
           <div
             role="group"
             aria-label={f.viewLabel}
@@ -230,6 +238,20 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({ app }) => {
               onRetry={() => setRetryToken((token) => token + 1)}
             />
           )
+        ) : byId ? (
+          <EmptyState
+            title={f.folderByIdTitle}
+            description={f.folderByIdDesc
+              .replace("{files}", number(storedFiles))
+              .replace("{size}", formatBytes(app.files?.bytes ?? 0, locale))}
+            icon={<Folder className="h-6 w-6" aria-hidden="true" />}
+          />
+        ) : noFiles ? (
+          <EmptyState
+            title={f.folderNoFilesTitle}
+            description={f.folderNoFilesDesc}
+            icon={<Folder className="h-6 w-6" aria-hidden="true" />}
+          />
         ) : empty ? (
           <EmptyState
             title={f.folderEmptyTitle}
