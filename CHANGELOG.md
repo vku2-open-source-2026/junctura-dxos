@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Move the Core and Console build base to `node:24.23.0-bookworm-slim` (Trivy HIGH/CRITICAL findings 40 → 25); `nginx:stable-bookworm` has no newer digest upstream, so its findings stay listed in `docs/SECURITY.md`.
 ## [0.4.0] - 2026-12-03
 
 ### Security
