@@ -1,0 +1,293 @@
+<!-- SPDX-FileCopyrightText: 2026 Junctura Contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 985" width="1200" height="985" role="img" aria-labelledby="t d">
+<title id="t">Kiến trúc Junctura DX-OS: mặt cắt quanh một điểm nối</title>
+<desc id="d">Phía trên là máy khách, Workspace và Console Tầng 2, các gói ngành Tầng 3. Tất cả đi qua một điểm nối duy nhất gồm Caddy TLS và cổng API Nginx. Bên dưới là Junctura Core headless với chuỗi năng lực liên ứng dụng dùng vé một lần, các dịch vụ dùng chung, và nền gồm PostgreSQL, SeaweedFS, ClamAV, Typesense, Flowable, OpenBao, Keycloak, Prometheus.</desc>
+<defs>
+<marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#E5484D"/></marker>
+<marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#3E63DD"/></marker>
+<marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#8A95A5"/></marker>
+<marker id="m-org" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#F08A24"/></marker>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1B2733" flood-opacity=".10"/></filter>
+<linearGradient id="rail" x1="0" x2="1"><stop offset="0" stop-color="#0F3D38"/><stop offset="1" stop-color="#157A6B"/></linearGradient>
+<style>
+text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;fill:#1B2733}
+.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+.h1{font-size:32px;font-weight:700}
+.h2{font-size:16px;fill:#52606D}
+.gt{font-size:13px;font-weight:700}
+.ct{font-size:15.5px;font-weight:700}
+.cs{font-size:11.5px;fill:#52606D}
+.pill{font-size:11.5px;font-weight:600}
+.note{font-size:13.5px;fill:#3E4C59}
+.tab{font-size:12.5px;font-weight:700;letter-spacing:1.6px;fill:#fff}
+.w{fill:#fff}
+</style>
+</defs>
+<rect width="1200" height="985" rx="16" fill="#FFFFFF"/>
+<rect x="24" y="26" width="52" height="52" rx="14" fill="#157A6B"/>
+<path d="M39 43 h22 M39 52 h22 M39 61 h12" stroke="#fff" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+<text class="h1" x="94" y="53">Junctura DX-OS</text>
+<text class="h2" x="94" y="78">Mọi thứ cắm vào một điểm nối · Tầng 1 là nền tảng headless, nghiệp vụ nằm ở các gói cắm-rút</text>
+<line x1="900" y1="30" x2="934" y2="30" stroke="#E5484D" stroke-width="2.4" marker-end="url(#m-red)"/>
+<text class="note" x="946" y="35" style="font-size:12.5px">HTTPS công khai</text>
+<line x1="900" y1="49" x2="934" y2="49" stroke="#3E63DD" stroke-width="2.4" marker-end="url(#m-blue)"/>
+<text class="note" x="946" y="54" style="font-size:12.5px">Hợp đồng API · Bearer</text>
+<line x1="900" y1="68" x2="934" y2="68" stroke="#F08A24" stroke-width="2.4" marker-end="url(#m-org)"/>
+<text class="note" x="946" y="73" style="font-size:12.5px">Vé một lần (liên ứng dụng)</text>
+<line x1="900" y1="87" x2="934" y2="87" stroke="#8A95A5" stroke-width="2.4" marker-end="url(#m-gray)"/>
+<text class="note" x="946" y="92" style="font-size:12.5px">Gọi nội bộ</text>
+<rect x="62" y="104" width="1122" height="164" rx="22" fill="#FFF8EE"/>
+<rect x="20" y="104" width="32" height="164" rx="12" fill="#D98A1F"/>
+<text class="tab" transform="translate(41 186.0) rotate(-90)" text-anchor="middle">MÁY KHÁCH</text>
+<rect x="84" y="126" width="534" height="142" rx="16" fill="#fff" fill-opacity=".75" stroke="#7C4DCC" stroke-opacity=".5" stroke-width="1.3"/>
+<rect x="96" y="113" width="324.6" height="26" rx="13" fill="#fff" stroke="#7C4DCC" stroke-width="1.3"/>
+<circle cx="110" cy="126" r="4.5" fill="#7C4DCC"/>
+<text class="gt" x="122" y="130.5">Tầng 3 · Gói ngành cắm-rút (repo riêng)</text>
+<rect x="96" y="142" width="160" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="106" y="142" width="140" height="4" rx="2" fill="#7C4DCC"/>
+<rect x="159.0" y="156" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(164.0 161) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></g>
+<text class="ct" x="176.0" y="210" text-anchor="middle">Ứng dụng A</text>
+<text class="cs mono" x="176.0" y="228" text-anchor="middle">gói + ứng dụng</text>
+<rect x="150.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="172.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="194.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="268" y="142" width="160" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="278" y="142" width="140" height="4" rx="2" fill="#7C4DCC"/>
+<rect x="331.0" y="156" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(336.0 161) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></g>
+<text class="ct" x="348.0" y="210" text-anchor="middle">Ứng dụng B</text>
+<text class="cs mono" x="348.0" y="228" text-anchor="middle">gói + ứng dụng</text>
+<rect x="322.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="344.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="366.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="440" y="142" width="160" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="450" y="142" width="140" height="4" rx="2" fill="#7C4DCC"/>
+<rect x="503.0" y="156" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(508.0 161) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></g>
+<text class="ct" x="520.0" y="210" text-anchor="middle">Ứng dụng C</text>
+<text class="cs mono" x="520.0" y="228" text-anchor="middle">gói + ứng dụng</text>
+<rect x="494.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="516.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="538.0" y="246" width="8" height="9" rx="2" fill="#7C4DCC"/>
+<rect x="636" y="126" width="350" height="142" rx="16" fill="#fff" fill-opacity=".75" stroke="#3E63DD" stroke-opacity=".5" stroke-width="1.3"/>
+<rect x="648" y="113" width="176.6" height="26" rx="13" fill="#fff" stroke="#3E63DD" stroke-width="1.3"/>
+<circle cx="662" cy="126" r="4.5" fill="#3E63DD"/>
+<text class="gt" x="674" y="130.5">Tầng 2 · Dùng chung</text>
+<rect x="648" y="142" width="160" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="658" y="142" width="140" height="4" rx="2" fill="#3E63DD"/>
+<rect x="711.0" y="156" width="34" height="34" rx="10" fill="#3E63DD" fill-opacity=".14"/>
+<g transform="translate(716.0 161) scale(.99)" fill="none" stroke="#3E63DD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></g>
+<text class="ct" x="728.0" y="210" text-anchor="middle">Workspace</text>
+<text class="cs mono" x="728.0" y="228" text-anchor="middle">@junctura/ui</text>
+<rect x="820" y="142" width="152" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="830" y="142" width="132" height="4" rx="2" fill="#3E63DD"/>
+<rect x="879.0" y="156" width="34" height="34" rx="10" fill="#3E63DD" fill-opacity=".14"/>
+<g transform="translate(884.0 161) scale(.99)" fill="none" stroke="#3E63DD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text class="ct" x="896.0" y="210" text-anchor="middle">Console</text>
+<text class="cs mono" x="896.0" y="228" text-anchor="middle">quản trị · :3000</text>
+<rect x="1004" y="126" width="160" height="142" rx="16" fill="#fff" fill-opacity=".75" stroke="#D98A1F" stroke-opacity=".5" stroke-width="1.3"/>
+<rect x="1016" y="113" width="102.60000000000001" height="26" rx="13" fill="#fff" stroke="#D98A1F" stroke-width="1.3"/>
+<circle cx="1030" cy="126" r="4.5" fill="#D98A1F"/>
+<text class="gt" x="1042" y="130.5">Bên ngoài</text>
+<rect x="1014" y="142" width="140" height="104" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="1024" y="142" width="120" height="4" rx="2" fill="#D98A1F"/>
+<rect x="1067.0" y="156" width="34" height="34" rx="10" fill="#D98A1F" fill-opacity=".14"/>
+<g transform="translate(1072.0 161) scale(.99)" fill="none" stroke="#D98A1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></g>
+<text class="ct" x="1084.0" y="210" text-anchor="middle">Người dùng</text>
+<text class="cs mono" x="1084.0" y="228" text-anchor="middle">trình duyệt · CLI</text>
+<rect x="62" y="286" width="1122" height="80" rx="22" fill="#EAF5F3"/>
+<rect x="20" y="286" width="32" height="80" rx="12" fill="#0F3D38"/>
+<text class="tab" transform="translate(41 326.0) rotate(-90)" text-anchor="middle">ĐIỂM NỐI</text>
+<rect x="84" y="304" width="1080" height="50" rx="25" fill="url(#rail)" filter="url(#sh)"/>
+<text class="w" x="114" y="335" style="font-size:16px;font-weight:700;fill:#fff">Caddy TLS · :443</text>
+<line x1="294" y1="314" x2="294" y2="344" stroke="#fff" stroke-opacity=".4" stroke-width="1.5"/>
+<text class="w" x="320" y="335" style="font-size:16px;font-weight:700;fill:#fff">Cổng API · Nginx :8080</text>
+<text class="mono" x="1140" y="335" text-anchor="end" style="font-size:12.5px;fill:#CFE9E4">auth_request · rate limit · request-id · chặn /identity/admin</text>
+<rect x="196" y="291" width="95.2" height="26" rx="13" fill="#fff" stroke="#157A6B" stroke-width="1.3"/>
+<circle cx="210" cy="304" r="4.5" fill="#157A6B"/>
+<text class="gt" x="222" y="308.5">JUNCTION</text>
+<path d="M176 255 V302" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<path d="M348 255 V302" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<path d="M520 255 V302" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<path d="M728.0 246 V302" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<path d="M896.0 246 V302" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<path d="M1084 246 V302" fill="none" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-red)"/>
+<rect x="1057.75" y="266" width="52.5" height="20" rx="10" fill="#fff" stroke="#E5484D" stroke-width="1.3"/>
+<text class="pill mono" x="1084" y="280" text-anchor="middle" style="fill:#E5484D">HTTPS</text>
+<rect x="62" y="386" width="1122" height="246" rx="22" fill="#F6F2FD"/>
+<rect x="20" y="386" width="32" height="246" rx="12" fill="#6B3FBF"/>
+<text class="tab" transform="translate(41 509.0) rotate(-90)" text-anchor="middle">TẦNG 1 · CORE HEADLESS</text>
+<path d="M600 354 V390" fill="none" stroke="#3E63DD" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-blue)"/>
+<rect x="573.75" y="362" width="52.5" height="20" rx="10" fill="#fff" stroke="#3E63DD" stroke-width="1.3"/>
+<text class="pill mono" x="600" y="376" text-anchor="middle" style="fill:#3E63DD">/v1/*</text>
+<rect x="84" y="373" width="420.8" height="26" rx="13" fill="#fff" stroke="#F08A24" stroke-width="1.3"/>
+<circle cx="98" cy="386" r="4.5" fill="#F08A24"/>
+<text class="gt" x="110" y="390.5">Chia sẻ năng lực liên ứng dụng — chỉ bằng vé một lần</text>
+<rect x="84" y="414" width="250" height="78" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="84" y="414" width="250" height="4" rx="2" fill="#F08A24" fill-opacity=".0"/>
+<rect x="98" y="433" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(103 438) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></g>
+<text class="ct" x="144" y="446">Registry</text>
+<text class="cs mono" x="144" y="466">công bố năng lực</text>
+<circle cx="316" cy="432" r="11" fill="#F08A24"/><text x="316" y="437" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">1</text>
+<rect x="360" y="414" width="250" height="78" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="360" y="414" width="250" height="4" rx="2" fill="#F08A24" fill-opacity=".0"/>
+<rect x="374" y="433" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(379 438) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/></g>
+<text class="ct" x="420" y="446">Cross-App Trust</text>
+<text class="cs mono" x="420" y="466">cấp quyền · phát vé</text>
+<circle cx="592" cy="432" r="11" fill="#F08A24"/><text x="592" y="437" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">2</text>
+<rect x="636" y="414" width="250" height="78" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="636" y="414" width="250" height="4" rx="2" fill="#F08A24" fill-opacity=".0"/>
+<rect x="650" y="433" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(655 438) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></g>
+<text class="ct" x="696" y="446">Invocation</text>
+<text class="cs mono" x="696" y="466">đổi vé · gọi ứng dụng đích</text>
+<circle cx="868" cy="432" r="11" fill="#F08A24"/><text x="868" y="437" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">3</text>
+<rect x="912" y="414" width="250" height="78" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="912" y="414" width="250" height="4" rx="2" fill="#F08A24" fill-opacity=".0"/>
+<rect x="926" y="433" width="34" height="34" rx="10" fill="#7C4DCC" fill-opacity=".14"/>
+<g transform="translate(931 438) scale(.99)" fill="none" stroke="#7C4DCC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text class="ct" x="972" y="446">Audit</text>
+<text class="cs mono" x="972" y="466">nhật ký chuỗi băm</text>
+<circle cx="1144" cy="432" r="11" fill="#F08A24"/><text x="1144" y="437" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">4</text>
+<path d="M334 453 H358" fill="none" stroke="#F08A24" stroke-width="2.6" stroke-linecap="round" marker-end="url(#m-org)"/>
+<path d="M610 453 H634" fill="none" stroke="#F08A24" stroke-width="2.6" stroke-linecap="round" marker-end="url(#m-org)"/>
+<path d="M886 453 H910" fill="none" stroke="#F08A24" stroke-width="2.6" stroke-linecap="round" marker-end="url(#m-org)"/>
+<text class="note" x="84" y="524" style="font-size:12.5px">Tầng 3 không gọi nhau trực tiếp. Mọi lần gọi đều qua vé, đều ghi nhật ký.</text>
+<rect x="84" y="535" width="235.8" height="26" rx="13" fill="#fff" stroke="#7C4DCC" stroke-width="1.3"/>
+<circle cx="98" cy="548" r="4.5" fill="#7C4DCC"/>
+<text class="gt" x="110" y="552.5">Dịch vụ dùng chung của Core</text>
+<rect x="84.0" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="146.25" y="590" text-anchor="middle" style="font-size:14.5px">Dữ liệu</text>
+<text class="cs mono" x="146.25" y="608" text-anchor="middle" style="font-size:10.5px">data · consent</text>
+<rect x="220.5" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="282.75" y="590" text-anchor="middle" style="font-size:14.5px">Đối tượng</text>
+<text class="cs mono" x="282.75" y="608" text-anchor="middle" style="font-size:10.5px">objects · storage</text>
+<rect x="357.0" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="419.25" y="590" text-anchor="middle" style="font-size:14.5px">Quét tệp</text>
+<text class="cs mono" x="419.25" y="608" text-anchor="middle" style="font-size:10.5px">antivirus</text>
+<rect x="493.5" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="555.75" y="590" text-anchor="middle" style="font-size:14.5px">Tìm kiếm</text>
+<text class="cs mono" x="555.75" y="608" text-anchor="middle" style="font-size:10.5px">indexer · tenant</text>
+<rect x="630.0" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="692.25" y="590" text-anchor="middle" style="font-size:14.5px">Quy trình</text>
+<text class="cs mono" x="692.25" y="608" text-anchor="middle" style="font-size:10.5px">workflow · queues</text>
+<rect x="766.5" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="828.75" y="590" text-anchor="middle" style="font-size:14.5px">Bí mật</text>
+<text class="cs mono" x="828.75" y="608" text-anchor="middle" style="font-size:10.5px">secrets</text>
+<rect x="903.0" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="965.25" y="590" text-anchor="middle" style="font-size:14.5px">Định danh</text>
+<text class="cs mono" x="965.25" y="608" text-anchor="middle" style="font-size:10.5px">identity · JWT</text>
+<rect x="1039.5" y="568" width="124.5" height="52" rx="12" fill="#fff" filter="url(#sh)"/>
+<text class="ct" x="1101.75" y="590" text-anchor="middle" style="font-size:14.5px">Số liệu</text>
+<text class="cs mono" x="1101.75" y="608" text-anchor="middle" style="font-size:10.5px">metrics</text>
+<rect x="62" y="692" width="1122" height="188" rx="22" fill="#EEF8F4"/>
+<rect x="20" y="692" width="32" height="188" rx="12" fill="#12795C"/>
+<text class="tab" transform="translate(41 786.0) rotate(-90)" text-anchor="middle">NỀN TỰ CHỦ</text>
+<circle cx="100" cy="872" r="5" fill="#12936F"/><text class="note" x="112" y="876" style="font-size:12.5px">cho phép tự do</text>
+<circle cx="234" cy="872" r="5" fill="#C9861A"/><text class="note" x="246" y="876" style="font-size:12.5px">copyleft</text>
+<rect x="84.0" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="94.0" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="129.25" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(134.25 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
+<text class="ct" x="146.25" y="796" text-anchor="middle" style="font-size:14.5px">PostgreSQL 17</text>
+<text class="cs mono" x="146.25" y="814" text-anchor="middle" style="font-size:10.5px">PostgREST :3000</text>
+<rect x="87.85" y="826" width="116.8" height="20" rx="10" fill="#12936F" fill-opacity=".15" stroke="#12936F" stroke-width="1"/>
+<text class="pill mono" x="146.25" y="840" text-anchor="middle" style="fill:#12936F;font-size:10.5px">PostgreSQL · MIT</text>
+<rect x="220.5" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="230.5" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="265.75" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(270.75 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-2 13H6z"/><ellipse cx="12" cy="7" rx="8" ry="2.5"/></g>
+<text class="ct" x="282.75" y="796" text-anchor="middle" style="font-size:14.5px">SeaweedFS</text>
+<text class="cs mono" x="282.75" y="814" text-anchor="middle" style="font-size:10.5px">filer :8888</text>
+<rect x="243.25" y="826" width="79.0" height="20" rx="10" fill="#12936F" fill-opacity=".15" stroke="#12936F" stroke-width="1"/>
+<text class="pill mono" x="282.75" y="840" text-anchor="middle" style="fill:#12936F;font-size:10.5px">Apache-2.0</text>
+<rect x="357.0" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="367.0" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="402.25" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(407.25 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></g>
+<text class="ct" x="419.25" y="796" text-anchor="middle" style="font-size:14.5px">ClamAV</text>
+<text class="cs mono" x="419.25" y="814" text-anchor="middle" style="font-size:10.5px">clamd :3310</text>
+<rect x="389.2" y="826" width="60.1" height="20" rx="10" fill="#C9861A" fill-opacity=".15" stroke="#C9861A" stroke-width="1"/>
+<text class="pill mono" x="419.25" y="840" text-anchor="middle" style="fill:#C9861A;font-size:10.5px">GPL-2.0</text>
+<rect x="493.5" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="503.5" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="538.75" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(543.75 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></g>
+<text class="ct" x="555.75" y="796" text-anchor="middle" style="font-size:14.5px">Typesense</text>
+<text class="cs mono" x="555.75" y="814" text-anchor="middle" style="font-size:10.5px">search :8108</text>
+<rect x="525.7" y="826" width="60.1" height="20" rx="10" fill="#C9861A" fill-opacity=".15" stroke="#C9861A" stroke-width="1"/>
+<text class="pill mono" x="555.75" y="840" text-anchor="middle" style="fill:#C9861A;font-size:10.5px">GPL-3.0</text>
+<rect x="630.0" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="640.0" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="675.25" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(680.25 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v3h12V9M12 12v3"/></g>
+<text class="ct" x="692.25" y="796" text-anchor="middle" style="font-size:14.5px">Flowable</text>
+<text class="cs mono" x="692.25" y="814" text-anchor="middle" style="font-size:10.5px">BPMN :8080</text>
+<rect x="652.75" y="826" width="79.0" height="20" rx="10" fill="#12936F" fill-opacity=".15" stroke="#12936F" stroke-width="1"/>
+<text class="pill mono" x="692.25" y="840" text-anchor="middle" style="fill:#12936F;font-size:10.5px">Apache-2.0</text>
+<rect x="766.5" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="776.5" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="811.75" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(816.75 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V6M12 18v-2.5"/></g>
+<text class="ct" x="828.75" y="796" text-anchor="middle" style="font-size:14.5px">OpenBao</text>
+<text class="cs mono" x="828.75" y="814" text-anchor="middle" style="font-size:10.5px">vault :8200</text>
+<rect x="798.7" y="826" width="60.1" height="20" rx="10" fill="#C9861A" fill-opacity=".15" stroke="#C9861A" stroke-width="1"/>
+<text class="pill mono" x="828.75" y="840" text-anchor="middle" style="fill:#C9861A;font-size:10.5px">MPL-2.0</text>
+<rect x="903.0" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="913.0" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="948.25" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(953.25 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/></g>
+<text class="ct" x="965.25" y="796" text-anchor="middle" style="font-size:14.5px">Keycloak 26</text>
+<text class="cs mono" x="965.25" y="814" text-anchor="middle" style="font-size:10.5px">OIDC :8080</text>
+<rect x="925.75" y="826" width="79.0" height="20" rx="10" fill="#12936F" fill-opacity=".15" stroke="#12936F" stroke-width="1"/>
+<text class="pill mono" x="965.25" y="840" text-anchor="middle" style="fill:#12936F;font-size:10.5px">Apache-2.0</text>
+<rect x="1039.5" y="726" width="124.5" height="134" rx="12" fill="#fff" filter="url(#sh)"/>
+<rect x="1049.5" y="726" width="104.5" height="4" rx="2" fill="#12936F"/>
+<rect x="1084.75" y="742" width="34" height="34" rx="10" fill="#12936F" fill-opacity=".14"/>
+<g transform="translate(1089.75 747) scale(.99)" fill="none" stroke="#12936F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></g>
+<text class="ct" x="1101.75" y="796" text-anchor="middle" style="font-size:14.5px">Prometheus</text>
+<text class="cs mono" x="1101.75" y="814" text-anchor="middle" style="font-size:10.5px">+ Grafana :9090</text>
+<rect x="1052.8" y="826" width="97.89999999999999" height="20" rx="10" fill="#C9861A" fill-opacity=".15" stroke="#C9861A" stroke-width="1"/>
+<text class="pill mono" x="1101.75" y="840" text-anchor="middle" style="fill:#C9861A;font-size:10.5px">Apache · AGPL</text>
+<path d="M146.25 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="113.1" y="645" width="66.30000000000001" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="146.25" y="659" text-anchor="middle" style="fill:#6B7885">RPC·JWT</text>
+<path d="M282.75 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="259.95" y="645" width="45.6" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="282.75" y="659" text-anchor="middle" style="fill:#6B7885">HTTP</text>
+<path d="M419.25 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="382.65" y="645" width="73.2" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="419.25" y="659" text-anchor="middle" style="fill:#6B7885">INSTREAM</text>
+<path d="M555.75 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="501.9" y="645" width="107.7" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="555.75" y="659" text-anchor="middle" style="fill:#6B7885">index · query</text>
+<path d="M692.25 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="669.45" y="645" width="45.6" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="692.25" y="659" text-anchor="middle" style="fill:#6B7885">REST</text>
+<path d="M828.75 622 V724" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="795.6" y="645" width="66.30000000000001" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="828.75" y="659" text-anchor="middle" style="fill:#6B7885">AppRole</text>
+<path d="M965.25 724 V622" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="942.45" y="645" width="45.6" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="965.25" y="659" text-anchor="middle" style="fill:#6B7885">JWKS</text>
+<path d="M1101.75 724 V622" fill="none" stroke="#8A95A5" stroke-width="2.2" stroke-linecap="round" marker-end="url(#m-gray)"/>
+<rect x="1072.05" y="645" width="59.400000000000006" height="20" rx="10" fill="#fff" stroke="#6B7885" stroke-width="1.3"/>
+<text class="pill mono" x="1101.75" y="659" text-anchor="middle" style="fill:#6B7885">scrape</text>
+<circle cx="90" cy="912" r="5" fill="#157A6B"/>
+<text class="ct" x="104" y="917" style="font-size:14.5px">Một điểm vào</text>
+<text class="note" x="104" y="938" style="font-size:12.5px">Chỉ Caddy mở cổng ra ngoài; quản trị Keycloak</text>
+<text class="note" x="104" y="956" style="font-size:12.5px">bị chặn ở proxy và cổng API.</text>
+<circle cx="452" cy="912" r="5" fill="#157A6B"/>
+<text class="ct" x="466" y="917" style="font-size:14.5px">Headless</text>
+<text class="note" x="466" y="938" style="font-size:12.5px">Core không chứa nghiệp vụ ngành; nghiệp vụ nằm</text>
+<text class="note" x="466" y="956" style="font-size:12.5px">trong gói Tầng 3.</text>
+<circle cx="814" cy="912" r="5" fill="#157A6B"/>
+<text class="ct" x="828" y="917" style="font-size:14.5px">Tự chủ</text>
+<text class="note" x="828" y="938" style="font-size:12.5px">Mỗi dịch vụ nền chạy riêng, thay thế được,</text>
+<text class="note" x="828" y="956" style="font-size:12.5px">không mở cổng; giấy phép ghi trong</text>
+<text class="note" x="828" y="974" style="font-size:12.5px">THIRD-PARTY.</text>
+</svg>

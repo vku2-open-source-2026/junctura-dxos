@@ -13,6 +13,8 @@ All notable changes to Junctura are recorded here. Versions follow
 - Replace Meilisearch (MIT plus BUSL-1.1 enterprise code) with Typesense 30.2 (GPL-3.0) for the derived search index; `MEILI_URL`/`MEILI_MASTER_KEY` become `SEARCH_URL`/`SEARCH_API_KEY` and the `meili-data` volume becomes `search-data`. Existing installs append `SEARCH_API_KEY` to `.env` and flag a rebuild (see `docs/RELEASE.md`). Search stays diacritic-insensitive.
 - Inventory Prometheus and Grafana in `THIRD-PARTY.md`.
 - Inventory Typesense in `THIRD-PARTY.md`.
+- Shorten the README to an entry page: move the command table to `docs/GETTING_STARTED.md` and the rehearsal record to `docs/RELEASE.md`, replace duplicated API, security, technology and document tables with short summaries, and drop the README roadmap and testing sections.
+- Replace the README Mermaid diagrams with a drawn image (`docs/images/architecture.svg`) and place the Console in Layer 2 in the README, `ARCHITECTURE.md` and `TIER_MODEL.md`.
 - Redraw the README architecture as a layered diagram with a service table, add a documentation map (`docs/README.md`) grouped by purpose.
 - Add a `demo/` folder and README section reserved for the technical demo video.
 - Let a partitioned provider app's backend redeem capability tickets without selecting a unit (migration 083).
