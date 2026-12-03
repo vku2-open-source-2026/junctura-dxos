@@ -48,7 +48,7 @@ Các gói ngành và ứng dụng ở repo riêng.
 1. **Đăng ký và phê duyệt ứng dụng** qua Console, người duyệt độc lập.
 2. **Công bố và cấp quyền chức năng** giữa hai ứng dụng, rồi gọi bằng vé dùng một lần.
 3. **Thu hồi quyền**: lần gọi lại bị từ chối.
-4. **Nhật ký kiểm toán**: sửa lén một sự kiện thì bị phát hiện (`npm run audit:demo`).
+4. **Nhật ký kiểm toán**: sửa lén một sự kiện thì bị phát hiện (`npm run audit:chain`).
 5. **Tìm kiếm và an toàn tệp**: tệp nhiễm mã độc bị chặn trước khi công bố.
 
 Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.md).
@@ -143,11 +143,11 @@ git clone https://github.com/vku2-open-source-2026/junctura-dxos.git
 cd junctura-dxos
 bash install.sh      # hoặc từng bước:
 npm run setup        # tạo .env với mật khẩu ngẫu nhiên
-npm run local:demo   # build, khởi động, tạo tài khoản và dữ liệu mô phỏng
+npm run local:bootstrap   # build, khởi động, tạo tài khoản và dữ liệu mô phỏng
 npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 ```
 
-`local:demo` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `demo:seed` và `demo:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
+`local:bootstrap` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `local:seed` và `local:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
 Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp `.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases/latest), kiểm tra bằng `sha256sum -c junctura-<phiên bản>.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.4.0.tar.gz`), vào thư mục `junctura-0.4.0` rồi chạy ba lệnh trên từ `npm run setup`.
 

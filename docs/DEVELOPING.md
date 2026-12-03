@@ -157,7 +157,7 @@ checks also require host OpenSSL. Run sequentially on a disposable test stack:
 ```sh
 npm run setup
 docker compose config --quiet
-npm run local:demo
+npm run local:bootstrap
 npm run healthcheck
 npm run test:console-container
 npm run test:integration
@@ -284,14 +284,14 @@ Layer 1 ships no domain scenario. Authorized setup tooling registers application
 capability versions and configures grants through the operator approval flow. Enrolled application
 backends then load demo records through the resource APIs. See [TIER_MODEL.md](TIER_MODEL.md).
 
-`npm run local:demo` runs `setup` when `.env` is missing, then `local:up`, `env:provision`,
-`demo:seed` and `demo:console`. `npm run env:provision` provisions tenant `demo` (read-only
+`npm run local:bootstrap` runs `setup` when `.env` is missing, then `local:up`, `env:provision`,
+`local:seed` and `local:console`. `npm run env:provision` provisions tenant `demo` (read-only
 account `demo`, the only public login hint) and tenant `production` (`admin1`–`admin3` plus
 the read-only judge `giamkhao`); passwords are generated at run time and stored in
 `.junctura/demo-accounts.json` (mode 0600). Only the `demo` account is also written to the
 public login hints. See [Operations](OPERATIONS.md).
 
-`npm run demo:seed` writes simulated applications, capabilities, grants, records, notes and
+`npm run local:seed` writes simulated applications, capabilities, grants, records, notes and
 files through the real API. It defaults to `--tenant demo`, is idempotent, and refuses
 `production`, `tenant-a` and `tenant-b`; use it only for demo-style tenants.
 `tests/demo-seed.test.mjs` covers reserved tenants, idempotent writes, pagination, object
