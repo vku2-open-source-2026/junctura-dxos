@@ -8,9 +8,12 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+## [0.4.1] - 2026-12-03
+
 - Make the OpenBao initialisation wait until the freshly unsealed Raft node is active before enabling mounts, which removes an intermittent `secrets-init` exit 2 (HTTP 500) on clean starts.
-- Move the Core and Console build base to `node:24.23.0-bookworm-slim` (Trivy HIGH/CRITICAL findings 40 → 25); `nginx:stable-bookworm` has no newer digest upstream, so its findings stay listed in `docs/SECURITY.md`.
-- Rename the local helper scripts so no `package.json` script carries a `demo` name: `local:demo` → `local:bootstrap`, `demo:seed` → `local:seed`, `demo:console` → `local:console`, `audit:demo` → `audit:chain`, `trust:demo` → `trust:graph`; the duplicate `demo:provision` is removed (use `env:provision`). Script files and the `demo` tenant keep their names.
+- Move the Core base to `node:24.23.0-bookworm-slim` (Trivy HIGH/CRITICAL findings 40 → 25) and the Console build stage to `node:26.13.1-bookworm-slim` (build only; the Console runtime image is nginx); `nginx:stable-bookworm` has no newer digest upstream, so its findings stay listed in `docs/SECURITY.md`.
+- Rename the local helper scripts so no `package.json` script carries a `demo` name: `local:demo` → `local:bootstrap`, `demo:seed` → `local:seed`, `demo:console` → `local:console`, `audit:demo` → `audit:chain`, `trust:demo` → `trust:graph`; the duplicate `demo:provision` is removed (use `env:provision`). Script files and the `demo` tenant keep their names. `install.sh`, the README and the docs use the new names, so the one-line installer works from this release on; v0.4.0 still ships the old names.
+- Update Console dependencies (`lucide-react` 1.84, `@types/react` 19.3.3, `@tailwindcss/vite` 4.3.5) and GitHub Actions (`checkout` 7, `setup-node` 7), and OpenBao to 2.7.3.
 
 ## [0.4.0] - 2026-12-03
 
