@@ -8,6 +8,11 @@ row-level security (RLS), owner-controlled RPC roles, independent approval by a 
 management principal (operators provision those principals as separate humans) and protected audit. The local loopback deployment is not
 production-certified. See [architecture](ARCHITECTURE.md) and the [Core API](CORE_API.md).
 
+## Reporting a vulnerability
+
+Use GitHub [Private Vulnerability Reporting](https://github.com/vku2-open-source-2026/junctura-dxos/security/advisories/new).
+Do not open a public issue for a vulnerability and do not post keys or real data.
+
 ## Trust boundaries
 
 - Ordinary API roles cannot administer private authority or access another tenant's
@@ -278,6 +283,8 @@ docker scout cves --format sarif <pinned-image>
 docker scout sbom --format spdx <pinned-image>
 ```
 
+CI also runs a pinned, checksum-verified gitleaks binary over the full history and Dependabot
+proposes npm, Actions, Docker and Compose updates weekly with a small open-PR limit.
 Never scan or upload a directory containing `.env`. CI audits the Console graph
 at the high-severity threshold; that does not clear the container release gate.
 
