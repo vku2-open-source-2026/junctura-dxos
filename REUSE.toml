@@ -21,6 +21,7 @@ path = [
   "docs/contracts/**/*.json",
   "docs/security/**",
   "infra/monitoring/**/*.json",
+  "demo/**/*.mp4",
 ]
 SPDX-FileCopyrightText = "2026 Junctura Contributors"
 SPDX-License-Identifier = "Apache-2.0"
