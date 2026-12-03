@@ -285,6 +285,7 @@ docker scout sbom --format spdx <pinned-image>
 
 CI also runs a pinned, checksum-verified gitleaks binary over the full history and Dependabot
 proposes npm, Actions, Docker and Compose updates weekly with a small open-PR limit.
+CodeQL scans the JavaScript on every pull request and weekly, and CI publishes an SPDX SBOM artifact.
 Reviewed false positives are listed by fingerprint in [`.gitleaksignore`](../.gitleaksignore).
 
 Trivy (2026-12-03) on the pinned third-party images, HIGH and CRITICAL only. Every finding
