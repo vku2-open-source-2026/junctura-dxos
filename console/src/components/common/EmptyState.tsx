@@ -23,7 +23,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`py-12 px-6 text-center border-2 border-dashed border-slate-200 dark:border-[#243843] rounded-md bg-slate-50/50 dark:bg-[#13242D]/30 ${className}`}
+      className={`py-6 px-6 text-center border-2 border-dashed border-slate-200 dark:border-[#243843] rounded-md bg-slate-50/50 dark:bg-[#13242D]/30 ${className}`}
     >
       <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-[#1B303B] flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3">
         {icon ?? <FolderSearch className="w-6 h-6" />}

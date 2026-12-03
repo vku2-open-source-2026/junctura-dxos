@@ -26,11 +26,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   const fn = hashPath()[0] === "platform" ? undefined : platformFunctionForScreen(screen);
   return (
     <div
-      className={`pb-5 mb-6 border-b border-slate-200/80 dark:border-[#243843] flex flex-col md:flex-row md:items-center md:justify-between gap-4 ${className}`}
+      className={`pb-3 mb-4 border-b border-slate-200/80 dark:border-[#243843] flex flex-col md:flex-row md:items-center md:justify-between gap-4 ${className}`}
     >
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-stone-ink dark:text-slate-100 font-sans">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-stone-ink dark:text-slate-100 font-sans">
             {title}
           </h1>
           {badges && <div className="flex items-center gap-1.5">{badges}</div>}

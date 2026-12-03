@@ -76,8 +76,6 @@ const SIDEBAR_LABELS = [
   "emergency",
   "audit",
   "workflows",
-  "traffic",
-  "requests",
   "settings",
 ] as const;
 

@@ -31,7 +31,7 @@ export const TrafficChart: React.FC<TrafficChartProps> = ({
   const numberLocale = language === "vi" ? "vi-VN" : "en-US";
 
   const width = large ? 960 : 760;
-  const height = large ? 330 : 240;
+  const height = large ? 300 : 180;
   const padding = { left: 42, right: 14, top: 14, bottom: 30 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;

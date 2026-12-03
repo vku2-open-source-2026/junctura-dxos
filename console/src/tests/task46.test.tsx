@@ -281,6 +281,37 @@ describe("Task 46 — folder file manager", () => {
     expect(screen.getByText("đơn…05.txt")).toBeInTheDocument();
   });
 
+  it("explains files stored by id instead of an empty folder, and lists apps with files first", async () => {
+    const summary = summaryFixture();
+    summary.applications.reverse(); // the application without files comes first in the API
+    installApiFetch([
+      (url) => {
+        if (url.includes("/v1/storage/files")) {
+          return json(200, {
+            application: { id: "app-records", name: "Sổ dữ liệu A" },
+            path: "/",
+            folders: [],
+            files: [],
+            truncated: false,
+          });
+        }
+        if (url.includes("/v1/storage/summary")) return json(200, summary);
+        return undefined;
+      },
+    ]);
+    await openScreen("files", viStrings.files.title);
+
+    expect(
+      await screen.findByText(viStrings.files.folderByIdTitle)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(viStrings.files.folderEmptyTitle)).toBeNull();
+    const names = screen
+      .getAllByRole("button")
+      .map((b) => b.textContent ?? "")
+      .filter((text) => text.includes("Sổ dữ liệu A") || text.includes("Phòng khám"));
+    expect(names[0]).toContain("Sổ dữ liệu A");
+  });
+
   it("returns to the root through the breadcrumb", async () => {
     const byPath = filesFixture();
     installApiFetch([
@@ -320,7 +351,7 @@ describe("Task 46 — organisation layout and recovery", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
     installApiFetch([url => url.includes("/v1/directory/units?") ? json(200, orgFixture()) : undefined]);
     await openScreen("orgs", viStrings.orgs.title);
-    expect(await screen.findByText(viStrings.appAccess.unitTree)).toBeInTheDocument();
+    expect(await screen.findByText(viStrings.appAccess.spaceLabel)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đơn vị A" })).toBeInTheDocument();
     expect(screen.queryByText(viStrings.orgs.relationsTitle)).toBeNull();
   });
@@ -343,7 +374,7 @@ describe("Task 46 — organisation layout and recovery", () => {
       screen.getByRole("button", { name: viStrings.common.retry })
     );
     expect(
-      await screen.findByText(viStrings.appAccess.unitTree)
+      await screen.findByText(viStrings.appAccess.spaceLabel)
     ).toBeInTheDocument();
   });
 });

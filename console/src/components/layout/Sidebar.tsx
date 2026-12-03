@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   MODULE_GROUPS,
+  DASHBOARD_SCREEN_IDS,
   SIDEBAR_ITEM_IDS,
   getModule,
   isModuleId,
@@ -50,9 +51,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? "docs"
       : currentScreen === "platform" && activeFunction
         ? PLATFORM_SIDEBAR_ITEM[activeFunction] ?? null
-        : isModuleId(currentScreen)
-          ? currentScreen
-          : null;
+        : (DASHBOARD_SCREEN_IDS as readonly ScreenId[]).includes(currentScreen)
+          ? "dashboard"
+          : isModuleId(currentScreen)
+            ? currentScreen
+            : null;
 
   const canSee = (id: ScreenId): boolean => {
     const module = getModule(id);

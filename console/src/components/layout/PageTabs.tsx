@@ -35,7 +35,7 @@ export const PageTabs: React.FC<PageTabsProps> = ({
   return (
     <nav
       aria-label={t.pageTabs.label}
-      className="mb-5 flex gap-5 overflow-x-auto border-b border-[var(--border)]"
+      className="mb-3 flex gap-5 overflow-x-auto border-b border-[var(--border)]"
     >
       {tabs.map((screen) => {
         const active = screen === currentScreen;

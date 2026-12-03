@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Round-node trust map. Layout never changes on selection: the chosen node grows,
 // its connections stay bright, everything else fades, and a detail card opens.
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { X } from "lucide-react";
 import type { TrustGraph, TrustGraphEdge, TrustGrantState } from "../../types";
 import { useI18n } from "../../locales/i18n";
@@ -21,6 +21,32 @@ export const EDGE_COLOR: Record<TrustGrantState, string> = {
 };
 const NODE_FILL = ["#E5F0F3", "#E6F5F3", "#FBF4EE", "#EDEFF6", "#F7ECE8", "#E4F2F0", "#F1EFE6", "#EEF1F2"];
 const SOON_MS = 7 * 86_400_000;
+const STATE_RANK: Record<TrustGrantState, number> = { active: 0, pending: 1, expired: 2, revoked: 3 };
+const IDLE_PER_ROW = 8;
+const IDLE_ROW_H = 112;
+
+/** All visible grants between one provider and one consumer, drawn as one arrow. */
+interface Pair {
+  key: string;
+  provider: string;
+  consumer: string;
+  grants: TrustGraphEdge[];
+  state: TrustGrantState;
+}
+
+export function groupPairs(edges: TrustGraphEdge[]): Pair[] {
+  const byKey = new Map<string, Pair>();
+  for (const e of edges) {
+    const key = `${e.providerAppId}>${e.consumerAppId}`;
+    const pair = byKey.get(key) ?? { key, provider: e.providerAppId, consumer: e.consumerAppId, grants: [], state: e.state };
+    pair.grants.push(e);
+    byKey.set(key, pair);
+  }
+  return [...byKey.values()].map((pair) => {
+    const grants = [...pair.grants].sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state]);
+    return { ...pair, grants, state: grants[0].state };
+  });
+}
 
 export function circleLayout(count: number): Array<{ x: number; y: number }> {
   if (count === 1) return [{ x: W / 2, y: H / 2 }];
@@ -47,7 +73,7 @@ function curve(from: { x: number; y: number }, to: { x: number; y: number }, lan
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]?.toUpperCase() ?? "").join("");
 const shortName = (n: string) => ([...n].length > 20 ? [...n].slice(0, 19).join("") + "…" : n);
 
-type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | null;
+type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | { kind: "pair"; id: string } | null;
 
 interface Props {
   graph: TrustGraph;
@@ -60,37 +86,44 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
   const { language } = useI18n();
   const s = TRUST_GRAPH_STRINGS[language];
   const canRevokeEdge = canRevoke && graph.readOnly !== true;
-  const [filter, setFilter] = useState<TrustGrantState | "all">("all");
+  const [filter, setFilter] = useState<TrustGrantState | "all">(() => (graph.edges.some((e) => e.state === "active") ? "active" : "all"));
   const [sel, setSel] = useState<Selection>(null);
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState(false);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-  const pos = useMemo(() => {
-    const pts = circleLayout(graph.nodes.length);
-    return new Map(graph.nodes.map((n, i) => [n.appId, { ...pts[i], color: NODE_FILL[i % NODE_FILL.length] }]));
-  }, [graph.nodes]);
+  const known = new Set(graph.nodes.map((n) => n.appId));
+  const edges = graph.edges.filter((e) => (filter === "all" || e.state === filter) && known.has(e.providerAppId) && known.has(e.consumerAppId));
+  const pairs = groupPairs(edges);
+  const idleNodes = graph.nodes.filter((n) => !edges.some((e) => e.providerAppId === n.appId || e.consumerAppId === n.appId));
+  const linked = graph.nodes.filter((n) => !idleNodes.includes(n));
+  const top = linked.length ? H : 70;
+  const idleRows = Math.ceil(idleNodes.length / IDLE_PER_ROW);
+  const height = idleNodes.length ? top + 44 + idleRows * IDLE_ROW_H : top;
+  const pos = (() => {
+    const circle = circleLayout(linked.length);
+    const map = new Map<string, { x: number; y: number; color: string }>();
+    graph.nodes.forEach((n, i) => {
+      const color = NODE_FILL[i % NODE_FILL.length];
+      const li = linked.indexOf(n);
+      if (li >= 0) return map.set(n.appId, { ...circle[li], color });
+      const ii = idleNodes.indexOf(n);
+      const inRow = Math.min(IDLE_PER_ROW, idleNodes.length - Math.floor(ii / IDLE_PER_ROW) * IDLE_PER_ROW);
+      map.set(n.appId, { x: (W * ((ii % IDLE_PER_ROW) + 1)) / (inRow + 1), y: top + 44 + Math.floor(ii / IDLE_PER_ROW) * IDLE_ROW_H + 40, color });
+    });
+    return map;
+  })();
   const name = (id: string) => graph.nodes.find((n) => n.appId === id)?.displayName ?? "—";
-  const edges = graph.edges.filter((e) => (filter === "all" || e.state === filter) && pos.has(e.providerAppId) && pos.has(e.consumerAppId));
-  const lanes = useMemo(() => {
-    const seen = new Map<string, number>();
-    return new Map(edges.map((e) => {
-      const k = `${e.providerAppId}>${e.consumerAppId}`;
-      const l = seen.get(k) ?? 0;
-      seen.set(k, l + 1);
-      return [e.grantId, l];
-    }));
-  }, [edges]);
 
   const selNode = sel?.kind === "node" ? sel.id : null;
   const selEdge = sel?.kind === "edge" ? graph.edges.find((e) => e.grantId === sel.id) ?? null : null;
-  const related = (e: TrustGraphEdge) =>
-    sel === null ||
-    (selNode !== null && (e.providerAppId === selNode || e.consumerAppId === selNode)) ||
-    (selEdge !== null && e.grantId === selEdge.grantId);
+  const selPair = sel?.kind === "pair" ? pairs.find((p) => p.key === sel.id) ?? null : null;
+  const pairOn = (p: Pair) => (selEdge !== null && p.grants.some((g) => g.grantId === selEdge.grantId)) || selPair?.key === p.key;
+  const pairLit = (p: Pair) => sel === null || (selNode !== null && (p.provider === selNode || p.consumer === selNode)) || pairOn(p);
   const nodeLit = (id: string) =>
     sel === null || selNode === id || (selEdge !== null && (selEdge.providerAppId === id || selEdge.consumerAppId === id)) ||
-    (selNode !== null && graph.edges.some((e) => related(e) && (e.providerAppId === id || e.consumerAppId === id)));
+    (selPair !== null && (selPair.provider === id || selPair.consumer === id)) ||
+    (selNode !== null && pairs.some((p) => pairLit(p) && (p.provider === id || p.consumer === id)));
   const soon = (e: TrustGraphEdge) => e.state === "active" && Date.parse(e.expiresAt) - now < SOON_MS;
   const fmt = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString(language === "vi" ? "vi-VN" : "en-GB", { dateStyle: "medium" }) : "—";
@@ -126,7 +159,7 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900/40">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={s.diagram(graph.nodes.length, graph.edges.length)}
+        <svg viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full" role="img" aria-label={s.diagram(graph.nodes.length, graph.edges.length)}
           onClick={(ev) => { if (ev.target === ev.currentTarget) pick(null); }}>
           <defs>
             {STATES.map((st) => (
@@ -135,31 +168,49 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
               </marker>
             ))}
           </defs>
-          {edges.map((e) => {
-            const target = selNode === e.consumerAppId ? R * 1.25 : R;
-            const p = curve(pos.get(e.providerAppId)!, pos.get(e.consumerAppId)!, lanes.get(e.grantId) ?? 0, target);
-            const on = selEdge?.grantId === e.grantId;
+          {linked.length === 0 && (
+            <text x={W / 2} y={top / 2 + 5} textAnchor="middle" fontSize="15" className="fill-slate-500">{s.noneInFilter}</text>
+          )}
+          {idleNodes.length > 0 && (
+            <g>
+              <line x1={16} x2={W - 16} y1={top + 8} y2={top + 8} stroke="#CBD5E1" strokeDasharray="4 4" />
+              <text x={16} y={top + 32} fontSize="14" fontWeight="600" className="fill-slate-600 dark:fill-slate-300">{s.idle(idleNodes.length)}</text>
+            </g>
+          )}
+          {pairs.map((pr) => {
+            const lead = pr.grants[0];
+            const multi = pr.grants.length > 1;
+            const target = selNode === pr.consumer ? R * 1.25 : R;
+            const p = curve(pos.get(pr.provider)!, pos.get(pr.consumer)!, 0, target);
+            const on = pairOn(pr);
+            const pick1 = multi ? { kind: "pair" as const, id: pr.key } : { kind: "edge" as const, id: lead.grantId };
             return (
-              <g key={e.grantId} data-testid={`tg-edge-${e.grantId}`} role="button" tabIndex={0}
-                aria-label={`${s.arrow(name(e.providerAppId), name(e.consumerAppId))} ${e.title ?? ""} — ${s.state[e.state]}`}
-                className="cursor-pointer outline-none" onClick={() => pick({ kind: "edge", id: e.grantId })}
-                onKeyDown={keyPick({ kind: "edge", id: e.grantId })}
-                style={{ opacity: related(e) ? 1 : 0.12, transition: "opacity 200ms" }}>
-                <title>{`${s.arrow(name(e.providerAppId), name(e.consumerAppId))}: ${e.title ?? ""}`}</title>
+              <g key={pr.key} data-testid={multi ? `tg-pair-${pr.key}` : `tg-edge-${lead.grantId}`} role="button" tabIndex={0}
+                aria-label={`${s.arrow(name(pr.provider), name(pr.consumer))} ${multi ? s.pairCount(pr.grants.length) : lead.title ?? ""} — ${s.state[pr.state]}`}
+                className="cursor-pointer outline-none" onClick={() => pick(pick1)}
+                onKeyDown={keyPick(pick1)}
+                style={{ opacity: pairLit(pr) ? 1 : 0.12, transition: "opacity 200ms" }}>
+                <title>{`${s.arrow(name(pr.provider), name(pr.consumer))}: ${multi ? s.pairCount(pr.grants.length) : lead.title ?? ""}`}</title>
                 <path d={p.d} fill="none" stroke="transparent" strokeWidth={16} />
-                <path d={p.d} fill="none" stroke={EDGE_COLOR[e.state]} strokeWidth={on ? 4.5 : 2.5}
-                  strokeDasharray={e.state === "revoked" ? "6 5" : e.state === "pending" ? "2 5" : undefined}
-                  markerEnd={`url(#tg-arrow-${e.state})`} style={{ transition: "stroke-width 200ms" }} />
-                {e.state === "active" && !reduced && (
+                <path d={p.d} fill="none" stroke={EDGE_COLOR[pr.state]} strokeWidth={on ? 4.5 : 2.5}
+                  strokeDasharray={pr.state === "revoked" ? "6 5" : pr.state === "pending" ? "2 5" : undefined}
+                  markerEnd={`url(#tg-arrow-${pr.state})`} style={{ transition: "stroke-width 200ms" }} />
+                {pr.state === "active" && !reduced && (
                   <circle r={3.5} fill={EDGE_COLOR.active}>
-                    <animateMotion dur={`${2.6 + (lanes.get(e.grantId) ?? 0) * 0.4}s`} repeatCount="indefinite" path={p.d} />
+                    <animateMotion dur="2.6s" repeatCount="indefinite" path={p.d} />
                   </circle>
                 )}
-                {soon(e) && !on && <circle cx={p.mx} cy={p.my} r={5} fill="#D08A1C" stroke="#fff" strokeWidth={1.5}><title>{s.soon}</title></circle>}
-                {on && e.title && (
+                {multi && (
+                  <g>
+                    <circle cx={p.mx} cy={p.my} r={11} fill={EDGE_COLOR[pr.state]} stroke="#fff" strokeWidth={1.5} />
+                    <text x={p.mx} y={p.my + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">{pr.grants.length}</text>
+                  </g>
+                )}
+                {!multi && soon(lead) && !on && <circle cx={p.mx} cy={p.my} r={5} fill="#D08A1C" stroke="#fff" strokeWidth={1.5}><title>{s.soon}</title></circle>}
+                {!multi && on && lead.title && (
                   <text x={p.mx} y={p.my - 7} textAnchor="middle" fontSize="14" fontWeight="600"
                     className="fill-slate-700 stroke-slate-50 dark:fill-slate-100 dark:stroke-slate-900" style={{ paintOrder: "stroke", strokeWidth: 4 }}>
-                    {e.title}
+                    {lead.title}
                   </text>
                 )}
               </g>
@@ -229,6 +280,25 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
                 </div>
               );
             })()}
+            {selPair && (
+              <div className="space-y-3 text-sm">
+                <p className="text-xs uppercase tracking-wide text-slate-500">{s.pairCard}</p>
+                <p className="pr-6 text-lg font-semibold text-slate-900 dark:text-slate-100">{s.pairCount(selPair.grants.length)}</p>
+                <p className="text-slate-700 dark:text-slate-200">{name(selPair.provider)} → {name(selPair.consumer)}</p>
+                <ul className="space-y-1.5">
+                  {selPair.grants.map((e) => (
+                    <li key={e.grantId}>
+                      <button type="button" onClick={() => pick({ kind: "edge", id: e.grantId })}
+                        className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-left hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                        <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: EDGE_COLOR[e.state] }} />
+                        {e.title ?? "—"}
+                        <span className="block text-xs text-slate-500">{s.state[e.state]}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {selEdge && (
               <div className="space-y-3 text-sm">
                 <p className="text-xs uppercase tracking-wide text-slate-500">{s.edgeCard}</p>

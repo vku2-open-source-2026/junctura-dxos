@@ -26,8 +26,20 @@ import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { TrafficChart } from "./TrafficChart";
 import { StatusLine } from "./StatusLine";
 import { GettingStarted } from "./GettingStarted";
-import { PendingPanel } from "./PendingPanel";
+import { usePendingApprovals } from "../../../services/pendingApprovals";
 import { formatClock, statusClass } from "./metrics";
+
+/** Paths the console itself polls; they would fill the table with its own traffic. */
+const OWN_POLLS = [
+  "/v1/metrics/",
+  "/v1/trust/graph",
+  "/health",
+  "/ready",
+];
+
+export function isConsolePoll(path: string): boolean {
+  return OWN_POLLS.some((prefix) => path === prefix || path.startsWith(prefix));
+}
 import { useRecentRequests, useTrafficSeries } from "./useMetrics";
 
 interface OverviewScreenProps {
@@ -61,7 +73,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
   const numberLocale = language === "vi" ? "vi-VN" : "en-US";
 
   const traffic = useTrafficSeries(60, 30_000);
-  const recent = useRecentRequests(6, 30_000);
+  const recent = useRecentRequests(40, 30_000);
   const [runningCases, setRunningCases] = useState<number | null>(null);
   const [casesError, setCasesError] = useState(false);
 
@@ -84,6 +96,11 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
     void loadRunningCases();
   }, [loadRunningCases]);
 
+  const pending = usePendingApprovals();
+  const visibleRequests = recent.items
+    .filter((request) => !isConsolePoll(request.path))
+    .slice(0, 6);
+
   const totals = traffic.series?.totals;
   const buckets = traffic.series?.buckets ?? [];
   const loading = traffic.loading || recent.loading;
@@ -100,7 +117,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
     new Intl.NumberFormat(numberLocale).format(value);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={d.title}
         subtitle={d.subtitle}
@@ -118,8 +135,6 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
       />
 
       <StatusLine />
-      <GettingStarted onNavigate={onNavigate} />
-      <PendingPanel onNavigate={onNavigate} />
 
       {traffic.error ? (
         traffic.error === "forbidden" ? (
@@ -176,6 +191,61 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
             />
           </div>
 
+          <Card>
+            <CardHeader>
+              <div className="min-w-0">
+                <CardTitle>{d.chartTitle}</CardTitle>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  {d.chartDesc}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onNavigate("traffic")}
+                rightIcon={<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {d.viewMore}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {loading && buckets.length === 0 ? (
+                <LoadingSkeleton rows={4} />
+              ) : empty ? (
+                <EmptyState
+                  title={d.noRequestsTitle}
+                  description={d.noRequestsDesc}
+                  icon={<Activity className="h-6 w-6" aria-hidden="true" />}
+                />
+              ) : (
+                <TrafficChart buckets={buckets} />
+              )}
+            </CardContent>
+          </Card>
+
+          {pending.items.length > 0 && (
+            <Card>
+              <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-medium text-[var(--text)]">
+                  {d.today.pendingStrip.replace(
+                    "{n}",
+                    number(pending.items.length)
+                  )}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onNavigate("queue")}
+                  rightIcon={
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  }
+                >
+                  {d.today.pendingStripOpen}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {canReadCases && (
             <Card>
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -216,41 +286,9 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
           <Card>
             <CardHeader>
               <div className="min-w-0">
-                <CardTitle>{d.chartTitle}</CardTitle>
-                <p className="mt-1 text-sm text-[var(--muted)]">
-                  {d.chartDesc}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onNavigate("traffic")}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {d.viewMore}
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {loading && buckets.length === 0 ? (
-                <LoadingSkeleton rows={4} />
-              ) : empty ? (
-                <EmptyState
-                  title={d.noRequestsTitle}
-                  description={d.noRequestsDesc}
-                  icon={<Activity className="h-6 w-6" aria-hidden="true" />}
-                />
-              ) : (
-                <TrafficChart buckets={buckets} />
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="min-w-0">
                 <CardTitle>{d.recentTitle}</CardTitle>
                 <p className="mt-1 text-sm text-[var(--muted)]">
-                  {d.recentDesc}
+                  {d.recentDesc} {d.recentFilteredNote}
                 </p>
               </div>
               <Button
@@ -269,9 +307,9 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
                 ) : (
                   <ErrorState message={d.recentError} onRetry={recent.refresh} />
                 )
-              ) : recent.loading && recent.items.length === 0 ? (
+              ) : recent.loading && visibleRequests.length === 0 ? (
                 <LoadingSkeleton rows={3} />
-              ) : recent.items.length === 0 ? (
+              ) : visibleRequests.length === 0 ? (
                 <EmptyState
                   title={d.noRequestsTitle}
                   description={d.noRequestsDesc}
@@ -295,7 +333,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
                       </tr>
                     </thead>
                     <tbody>
-                      {recent.items.slice(0, 6).map((request, index) => (
+                      {visibleRequests.map((request, index) => (
                         <tr
                           key={`${request.at}-${request.path}-${index}`}
                           className="border-b border-[var(--border)]/60 last:border-0"
@@ -337,6 +375,8 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({ onNavigate }) =>
           </Card>
         </>
       )}
+
+      <GettingStarted onNavigate={onNavigate} folded />
     </div>
   );
 };

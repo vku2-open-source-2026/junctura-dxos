@@ -105,6 +105,16 @@ export interface DirectoryUnit {
   name: string;
 }
 
+export interface DirectoryUnitType {
+  unitType: string;
+  name: string;
+}
+
+export interface DirectoryGroup {
+  group: string;
+  name: string;
+}
+
 export interface DirectoryMember {
   subject: string;
   groups: string[];

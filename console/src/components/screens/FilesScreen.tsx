@@ -67,10 +67,13 @@ export const FilesScreen: React.FC = () => {
 
   const applications = useMemo<FileApplication[]>(
     () =>
-      (summary?.applications ?? []).filter(
-        (app): app is FileApplication =>
-          app.files !== null && app.files !== undefined
-      ),
+      (summary?.applications ?? [])
+        .filter(
+          (app): app is FileApplication =>
+            app.files !== null && app.files !== undefined
+        )
+        // Applications that hold files first; the empty ones go to the bottom.
+        .sort((a, b) => b.files.count - a.files.count),
     [summary]
   );
 
@@ -92,7 +95,7 @@ export const FilesScreen: React.FC = () => {
   const maxBytes = Math.max(1, ...applications.map((app) => app.files.bytes));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={f.title}
         subtitle={f.subtitle}
