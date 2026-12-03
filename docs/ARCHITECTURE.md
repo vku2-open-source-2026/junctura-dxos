@@ -22,7 +22,7 @@ Two kinds of approval are kept apart:
 | Platform access | Register an application, publish a capability, share or revoke access, review break-glass access | Layer 1 (identity, security and zero-trust duties) |
 | Business decision | Approve a request, verify a document, complete a workflow step | Layer 2 shared administrative processes and Layer 3 sector business rules; Core only provides the execution and authorization mechanisms |
 
-The Junctura Console is the operator interface of Layer 1, comparable to Supabase Studio or the Directus Data Studio. It views platform state and decides platform access only; it never starts, completes, cancels or approves business work. Core runs fully without it (Compose profile `console`).
+The Junctura Console is the operator application of Layer 2, comparable to Supabase Studio or the Directus Data Studio. It lives in this repository so it ships with Core, but it is only a client of the Gateway like any other application. It views platform state and decides platform access only; it never starts, completes, cancels or approves business work. Core runs fully without it (Compose profile `console`).
 
 ## Layer 2 — Shared digital workspace
 
