@@ -14,7 +14,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
-[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [API](#api-chính) · [Tài liệu](#tài-liệu) · [Lộ trình](#lộ-trình) · [English](docs/README_EN.md)
+[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [API](#api-chính) · [Tài liệu](#tài-liệu) · [English](docs/README_EN.md)
 
 </div>
 
@@ -79,31 +79,15 @@ Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.
 
 ## Kiến trúc
 
-Ba tầng, đọc từ trên xuống: ứng dụng gọi xuống nền tảng, mọi lời gọi đều đi qua một cổng duy nhất.
+<p align="center">
+  <a href="docs/images/architecture.svg"><img src="docs/images/architecture.svg" alt="Kiến trúc Junctura DX-OS: máy khách, Tầng 2 và Tầng 3 cắm vào một điểm nối (Caddy và cổng API), Core headless chia sẻ năng lực bằng vé một lần, dịch vụ nền tự chủ có giấy phép rõ ràng" width="100%"></a>
+</p>
 
-```mermaid
-flowchart TB
-  classDef layer fill:#eef6f8,stroke:#176B80,stroke-width:1.5px,color:#10303a
-  classDef gate fill:#fff4e0,stroke:#c77a00,stroke-width:1.5px,color:#3a2600
-  classDef core fill:#e8f5ee,stroke:#18877A,stroke-width:1.5px,color:#0f3a33
-  classDef side fill:#f4f4f4,stroke:#777,stroke-dasharray:4 3,color:#222
+- **Tầng 1 · Junctura Core (repo này).** Nền tảng headless: không có giao diện người dùng cuối và không chứa nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất.
+- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đang xây dựng). **Console quản trị** cũng thuộc tầng này: nó nằm trong repo này để phát hành cùng Core, nhưng chỉ là một ứng dụng gọi API qua cổng như mọi ứng dụng khác. Core chạy đầy đủ khi tắt Console.
+- **Tầng 3 · Nghiệp vụ ngành.** Gói ngành và ứng dụng ở repo riêng. Các ứng dụng không gọi thẳng nhau mà trao đổi qua vé dùng một lần của Tầng 1.
 
-  T3["<b>Tầng 3 · Ứng dụng và gói ngành</b><br/>nghiệp vụ chuyên ngành, repo riêng, cắm-rút"]:::layer
-  T2["<b>Tầng 2 · Không gian làm việc dùng chung</b><br/>giao diện người dùng cuối · @junctura/ui · junctura-workspace"]:::layer
-  GW["<b>Cổng API</b> (Nginx)<br/>kiểm tra token · giới hạn tần suất · request-id<br/><i>điểm duy nhất mở ra ngoài</i>"]:::gate
-  CORE["<b>Tầng 1 · Junctura Core</b> (headless, không chứa nghiệp vụ)<br/>Registry · Cross-App Trust · Invocation · Composition · Protected Audit"]:::core
-  FND["<b>Foundation</b> · dịch vụ nền, chỉ nằm trong mạng nội bộ<br/>Định danh · Dữ liệu · Tệp · Quy trình · Bí mật · Tìm kiếm"]:::core
-  CON["Console quản trị<br/>chỉ xem + duyệt quyền truy cập"]:::side
-
-  T3 --> T2
-  T2 --> GW
-  T3 -. "gọi trực tiếp, trong giới hạn" .-> GW
-  CON --> GW
-  GW --> CORE
-  CORE --> FND
-```
-
-*Nét liền là lời gọi API; nét đứt là đường đi bị hạn chế. Đây là kiến trúc đích: repo này là Tầng 1 và Console, còn Tầng 2 và Tầng 3 ở repo riêng (Tầng 2 đang được xây dựng).*
+Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Bảo mật](docs/SECURITY.md).
 
 ### Bên trong Tầng 1
 
@@ -117,45 +101,17 @@ flowchart TB
 | Tìm kiếm | Typesense | Chỉ mục dẫn xuất, dựng lại được từ PostgreSQL; quyền luôn do PostgreSQL kiểm tra lại |
 | Giám sát (tùy chọn) | Prometheus + Grafana | Số liệu và bảng điều khiển, chỉ mở trên loopback |
 
-Chỉ cổng API mở ra ngoài; mọi dịch vụ khác nằm trong mạng nội bộ. Core chạy không quyền root trên hệ thống tệp chỉ đọc.
+Core và SDK dùng Node.js 24, không phụ thuộc gói npm khi chạy; Console dùng React, Vite, TypeScript; đóng gói bằng Docker Compose, CI bằng GitHub Actions. Phiên bản và giấy phép từng thành phần: [THIRD-PARTY.md](THIRD-PARTY.md).
 
-**Tầng 1 không chứa nghiệp vụ.** Lõi chỉ cung cấp năng lực dùng chung qua API. Quy trình, tên đơn vị, tên bộ dữ liệu và chức năng nghiệp vụ do gói ngành và ứng dụng Tầng 3 cung cấp khi chạy, nên tầng trên đổi nghiệp vụ mà không phải sửa lõi; `npm run check:neutral` chặn từ vựng nghiệp vụ lọt vào lõi.
-
-Tầng 2 là [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) — không gian năng lực số dùng chung, trung lập ngành: giao diện người dùng cuối, quản lý hồ sơ, công việc, bảng tin, danh bạ, thư viện `@junctura/ui` và đọc gói ngành. `junctura-workspace` đang được xây dựng. API hồ sơ, công việc, bảng tin và danh bạ cho Tầng 3 thuộc thiết kế đích. Các gói ngành và ứng dụng ở repo riêng. Ứng dụng Tầng 3 dùng Tầng 2 qua API của Workspace, dùng Tầng 1 trong giới hạn cho phép, và trao đổi với nhau chỉ qua vé dùng một lần của Tầng 1. Demo mức 2 và 3 là dự kiến. Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md).
-
-**Console là trang quản trị của lõi**, giống Supabase Studio hay Directus Data Studio: xem trạng thái nền tảng và duyệt **quyền truy cập**: duyệt hoặc thu hồi đăng ký ứng dụng, duyệt hoặc thu hồi quyền chia sẻ chức năng giữa các ứng dụng. Chức năng đã công bố, đồng ý của người dùng và truy cập ngoại lệ chỉ hiển thị để theo dõi (duyệt công bố và hậu kiểm truy cập ngoại lệ làm qua API). Console không chạy, hoàn thành, hủy hay duyệt **nghiệp vụ**. Tầng 2 xử lý quy trình quản trị dùng chung. Tầng 3 quyết định nghiệp vụ chuyên ngành. Core cung cấp cơ chế thực thi và phân quyền. Lõi chạy đầy đủ khi tắt Console. Chi tiết: [Kiến trúc](docs/ARCHITECTURE.md).
+Chỉ cổng API (sau proxy TLS) mở ra ngoài; mọi dịch vụ khác nằm trong mạng nội bộ. Core chạy không quyền root trên hệ thống tệp chỉ đọc.
 
 ### Một lần chia sẻ năng lực diễn ra thế nào
 
-```mermaid
-sequenceDiagram
-  participant A as Ứng dụng A (cung cấp)
-  participant J as Junctura
-  participant B as Ứng dụng B (sử dụng)
-  A->>J: Công bố chức năng + hợp đồng có phiên bản
-  A->>J: Cấp quyền cho B (người duyệt độc lập phê duyệt)
-  B->>J: Gọi chức năng
-  J->>J: Kiểm tra quyền, hợp đồng, hạn dùng
-  J->>A: Chuyển lời gọi kèm vé ủy quyền dùng một lần
-  A-->>J: Kết quả
-  J-->>B: Kết quả (ghi vào nhật ký kiểm toán)
-  A->>J: Thu hồi quyền
-  B->>J: Gọi lại → bị từ chối
-```
-
-### Mô hình bảo mật
-
-| Lớp | Cơ chế |
-| --- | --- |
-| Biên mạng | Chỉ cổng API công bố cổng ra ngoài; mọi dịch vụ khác nằm trên mạng Docker nội bộ. |
-| Xác thực | Mọi request tới `/v1`, `/v2` được kiểm tra token OIDC ngay tại cổng (Nginx `auth_request`) trước khi tới Core. |
-| Phân quyền | Vai trò đọc/ghi, ứng dụng phải được đăng ký và phê duyệt; quyền được xác định từ token đã xác minh, không tin header do client gửi. |
-| Cô lập dữ liệu | Row-Level Security bắt buộc trong PostgreSQL theo tenant và theo ứng dụng sở hữu. |
-| Phân tách nhiệm vụ | Người yêu cầu và người phê duyệt phải khác nhau cho ứng dụng, năng lực, quyền và quy trình ghép. |
-| Tệp tải lên | ClamAV quét trước khi lưu; tệp nhiễm mã độc bị từ chối. |
-| Bí mật | OpenBao giữ khóa và mật khẩu vận hành; không có bí mật trong mã nguồn. |
-| Kiểm toán | Nhật ký được bảo vệ ở mức cơ sở dữ liệu, ứng dụng không thể sửa hay xóa; niêm phong bằng chuỗi băm SHA-256 theo tenant để phát hiện mọi can thiệp. |
-| Container | Core chạy không quyền root, hệ thống tệp chỉ đọc, bỏ toàn bộ Linux capability. |
+1. Ứng dụng A công bố chức năng kèm hợp đồng có phiên bản.
+2. A cấp quyền cho ứng dụng B; một người duyệt độc lập phê duyệt.
+3. B gọi chức năng. Junctura kiểm tra quyền, hợp đồng và hạn dùng, rồi chuyển lời gọi tới A kèm vé ủy quyền dùng một lần.
+4. Kết quả trả về B và được ghi vào nhật ký kiểm toán.
+5. A thu hồi quyền; B gọi lại thì bị từ chối.
 
 ## Bắt đầu nhanh
 
@@ -202,112 +158,39 @@ Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp
 
 Lần chạy đầu cần tải image và bộ nhận diện mã độc của ClamAV (vài phút). Gặp lỗi: `npm run doctor`. Dừng mà vẫn giữ dữ liệu: `npm run local:down`. Sao lưu: `npm run backup`; khôi phục: `npm run restore -- backups/<thời-điểm> --yes` (xem [Vận hành](docs/OPERATIONS.md#backup-and-restore)).
 
-### Đăng ký ứng dụng đầu tiên
+### Bước tiếp theo
 
-```sh
-docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml up -d --wait
-npm run app:enroll -- lichhop --display-name "Lịch họp"
-```
-
-Lệnh đăng ký ứng dụng với phê duyệt độc lập và ghi thông tin chạy AppRole của ứng dụng vào
-`.env.app.lichhop.local`. Core ghi thông tin kết nối Gateway và OIDC vào OpenBao khi kích hoạt.
-
-### Gọi API từ ứng dụng
-
-Ví dụ sau dùng SDK Node.js trong repo. Xem [hướng dẫn khởi động ứng dụng](docs/GETTING_STARTED.md#bootstrap-a-server-side-application).
-
-```js
-import { createAppBootstrap, createJuncturaClient } from "./sdk/node/index.mjs";
-
-const loadBundle = createAppBootstrap({
-  url: process.env.JUNCTURA_OPENBAO_URL,
-  roleId: process.env.JUNCTURA_OPENBAO_ROLE_ID,
-  secretId: process.env.JUNCTURA_OPENBAO_SECRET_ID,
-});
-const junctura = createJuncturaClient(await loadBundle());
-
-const record = await junctura.createRecord("contacts", { name: "Nguyễn Văn A" });
-const same = await junctura.getRecord("contacts", record.id);
-```
-
-Ứng dụng cung cấp năng lực dùng `junctura.redeemTicket(...)` để đổi vé trước khi xử lý ([hướng dẫn SDK](sdk/node/README.md)). Ứng dụng viết bằng ngôn ngữ nào cũng tích hợp được qua HTTP + JSON + OIDC; SDK chỉ là lựa chọn tiện lợi cho Node.js.
-
-### Lệnh thường dùng
-
-| Lệnh | Tác dụng |
-| --- | --- |
-| `npm run setup` | Tạo `.env` với mật khẩu ngẫu nhiên (chỉ chạy một lần) |
-| `npm run local:demo` | Chạy demo cục bộ: `setup` (nếu cần), `local:up`, `env:provision`, `demo:seed`, `demo:console` |
-| `npm run local:up` / `local:down` / `local:status` | Khởi động, dừng (giữ dữ liệu), xem trạng thái hệ thống |
-| `npm run healthcheck` · `npm run doctor` | Kiểm tra sẵn sàng · kiểm tra lỗi cấu hình |
-| `npm run app:enroll -- <tên>` | Đăng ký và phê duyệt một ứng dụng mới |
-| `npm run trust:demo` · `-- token` | Tạo dữ liệu demo cho sơ đồ tin cậy (4 ứng dụng, 3 chức năng, 5 quyền) · in token người duyệt cho Console |
-| `npm run audit:demo` · `-- tamper` · `-- restore` | Demo kiểm tra toàn vẹn nhật ký: kiểm tra, sửa lén một sự kiện, khôi phục |
-| `npm run provider:pki -- <tên>…` | Tạo CA và chứng chỉ TLS cho dịch vụ cung cấp năng lực chạy nội bộ (Tầng 2/3) |
-| `npm run backup` · `npm run restore -- <thư-mục> --yes` | Sao lưu · khôi phục toàn bộ dữ liệu |
-| `npm run console` | Chạy Console ở chế độ phát triển |
-| `npm run env:provision` | Tạo/cập nhật tài khoản `demo`/`production`, quyền Console và login hints (`demo` only); `demo:provision` là bí danh |
-| `npm run demo:seed` | Nạp dữ liệu mô phỏng qua API thật; từ chối `production`, `tenant-a`, `tenant-b` |
-| `npm run demo:console` | Build lại Console kèm login hints ([hướng dẫn](docs/OPERATIONS.md#public-demo-server)) |
-| `npm test` · `npm run test:integration` | Kiểm thử đơn vị · kiểm thử tích hợp |
+- Đăng ký ứng dụng đầu tiên: [hướng dẫn cấp thông tin xác thực](docs/GETTING_STARTED.md#operator-tasks-issue-and-enroll-application-credentials).
+- Gọi API bằng Node SDK: [khởi động ứng dụng phía máy chủ](docs/GETTING_STARTED.md#bootstrap-a-server-side-application) · [SDK](sdk/node/README.md).
+- Mọi lệnh `npm run`: [bảng lệnh](docs/GETTING_STARTED.md#command-reference).
 
 ## API chính
 
 Mọi API đi qua cổng `http://127.0.0.1:8080` và yêu cầu `Authorization: Bearer <token>` (trừ health và OIDC).
 
-| Nhóm | Endpoint | Mô tả |
-| --- | --- | --- |
-| Định danh | `GET /v1/identity` | Danh tính đã xác minh: subject, tenant, vai trò |
-| Dữ liệu | `GET·POST /v2/data/{collection}` · `GET·PATCH·DELETE /v2/data/{collection}/{id}` | Bản ghi JSON riêng của ứng dụng, cô lập bằng RLS |
-| Tệp | `POST /v2/objects` · `GET·PUT·DELETE /v2/objects/{id}` | Tệp nhị phân riêng của ứng dụng, quét mã độc khi tải lên |
-| Chia sẻ | `POST /v2/resource-shares` · `DELETE /v2/resource-shares/{id}` | Chia sẻ một bản ghi/tệp cho ứng dụng khác, có hạn dùng |
-| Quy trình | `GET /v1/workflows/definitions` · `POST /v1/workflows/executions` | Khởi chạy, theo dõi, hoàn thành, hủy quy trình BPMN |
-| Ứng dụng | `POST /v1/applications` · `POST /v1/approvals` | Đăng ký ứng dụng và phê duyệt độc lập |
-| Thống kê | `GET /v1/applications/stats` | Số đếm và mốc thời gian theo tenant, chỉ cần `audit.read` |
-| Năng lực | `GET /v1/capabilities` · `POST /v1/capabilities/{id}/versions` | Công bố và tra cứu năng lực có phiên bản |
-| Cấp quyền | `POST /v1/trust/grants` · `POST /v1/trust/grants/{id}/revoke` | Cấp, kích hoạt và thu hồi quyền giữa ứng dụng |
-| Đồng ý của tôi | `GET`/`POST /v1/me/consents` · `POST /v1/me/consents/{id}/revoke` | Người dân cho phép ứng dụng nào được gọi chức năng nào về mình, vì mục đích gì, đến khi nào; thu hồi tức thì |
-| Truy cập ngoại lệ (break-glass) | `GET /v1/emergency-accesses` · `POST …/{id}/review` | Danh sách truy cập ngoại lệ không cần đồng ý và hậu kiểm (cần `trust.approve`) |
-| Ai đã xem dữ liệu của tôi | `GET /v1/me/data-access` | Các lần gọi năng lực có liên quan đến người đang đăng nhập: cơ sở nào, lúc nào, mục đích gì |
-| Sơ đồ tin cậy | `GET /v1/trust/graph` | Ứng dụng và quyền giữa chúng, kèm trạng thái và hạn dùng (cần `trust.write` hoặc `trust.approve`) |
-| Thực thi | `POST /v1/capability-executions` · `POST /v1/compositions` | Gọi một năng lực hoặc chạy quy trình ghép nhiều năng lực |
-| Kiểm toán | `POST /v1/audit-events/verify` | Niêm phong và kiểm tra toàn vẹn chuỗi băm nhật ký (cần quyền `audit.read`) |
-
-Đặc tả đầy đủ: [Foundation OpenAPI](docs/contracts/foundation-api.openapi.json) (44 thao tác) và [Capability OpenAPI](docs/contracts/capability-api-v1.openapi.json).
-
-## Công nghệ
-
-| Thành phần | Công nghệ |
+| Nhóm | Endpoint tiêu biểu |
 | --- | --- |
-| Định danh, SSO | Keycloak 26 |
-| Cổng API | Nginx |
-| Dữ liệu có cấu trúc | PostgreSQL 17, PostgREST |
-| Lưu trữ tệp | SeaweedFS, ClamAV |
-| Quy trình | Flowable 8 (BPMN 2.0) |
-| Quản lý bí mật | OpenBao |
-| Core, SDK | Node.js 24 (không phụ thuộc npm khi chạy) |
-| Console | React, Vite, TypeScript |
-| Đóng gói, CI | Docker Compose, GitHub Actions |
+| Dữ liệu | `GET·POST /v2/data/{collection}` · `GET·PATCH·DELETE /v2/data/{collection}/{id}` |
+| Tệp | `POST /v2/objects` · `GET·PUT·DELETE /v2/objects/{id}` |
+| Chia sẻ | `POST /v2/resource-shares` · `DELETE /v2/resource-shares/{id}` |
+| Quy trình | `GET /v1/workflows/definitions` · `POST /v1/workflows/executions` |
+| Năng lực và quyền | `GET /v1/capabilities` · `POST /v1/trust/grants` · `POST /v1/capability-executions` |
+| Kiểm toán | `POST /v1/audit-events/verify` |
 
-Phiên bản chính xác và giấy phép của từng thành phần: [THIRD-PARTY.md](THIRD-PARTY.md).
+Đặc tả đầy đủ (route, quyền, payload): [Core API](docs/CORE_API.md) · [Foundation OpenAPI](docs/contracts/foundation-api.openapi.json) · [Capability OpenAPI](docs/contracts/capability-api-v1.openapi.json).
 
 ## Tài liệu
 
+[Bản đồ tài liệu](docs/README.md) xếp mọi tài liệu theo mục đích đọc. Các tài liệu chính:
+
 | | |
 | --- | --- |
-| [Bản đồ tài liệu](docs/README.md) | Tìm đúng tài liệu theo mục đích: hướng dẫn, tác vụ, tra cứu, giải thích |
-| [Hướng dẫn bắt đầu](docs/GETTING_STARTED.md) | Cài đặt, đăng ký ứng dụng, gọi API, SDK |
-| [Kiến trúc](docs/ARCHITECTURE.md) | Ba tầng, dịch vụ, ranh giới tin cậy, quyết định chính |
-| [Mô hình ba tầng](docs/TIER_MODEL.md) | Vai trò từng tầng, repo theo tầng, luật gọi, lưu trữ, ba mức demo |
-| [Core API](docs/CORE_API.md) · [OpenAPI](docs/contracts/foundation-api.openapi.json) | Route, quyền, payload, quy tắc retry, quy trình do ứng dụng cung cấp |
-| [Nâng cấp 0.2.0 → 0.3.0](docs/UPGRADE-0.3.md) | Thay đổi phá vỡ, ví dụ request và checklist smoke test cho ứng dụng Tầng 3 |
-| [Chia sẻ năng lực](docs/CAPABILITIES.md) | Đăng ký ứng dụng, registry, cấp quyền, gọi và ghép năng lực |
-| [Bảo mật](docs/SECURITY.md) | Ranh giới tin cậy, phân quyền tài nguyên, kiểm toán, kết quả quét |
-| [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) | Khởi động, bí mật, quét mã độc, sao lưu, server demo, đóng gói |
-| [Console](docs/CONSOLE.md) | Trang quản trị: phạm vi, màn hình, thuật ngữ |
-| [Phát triển](docs/DEVELOPING.md) | Quy trình đóng góp, module, migration, giấy phép |
-| [Đối chiếu đề thi OLP'26](docs/OLP_REQUIREMENTS.md) | Yêu cầu của đề, thể lệ chấm và cách Junctura đáp ứng |
-| [Tài liệu lưu trữ](docs/archive/README.md) | Ghi chép thiết kế và rà soát cũ, chỉ để tham khảo lịch sử |
+| [Hướng dẫn bắt đầu](docs/GETTING_STARTED.md) | Cài đặt, đăng ký ứng dụng, gọi API, bảng lệnh |
+| [Kiến trúc](docs/ARCHITECTURE.md) · [Mô hình ba tầng](docs/TIER_MODEL.md) | Ba tầng, dịch vụ, ranh giới tin cậy, luật gọi |
+| [Core API](docs/CORE_API.md) · [Chia sẻ năng lực](docs/CAPABILITIES.md) | Route, quyền, payload; registry, cấp quyền, gọi và ghép năng lực |
+| [Bảo mật](docs/SECURITY.md) · [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) | Phân quyền, kiểm toán; sao lưu, server demo; đóng gói |
+| [Phát triển](docs/DEVELOPING.md) · [Đóng góp](CONTRIBUTING.md) | Quy trình, module, migration, giấy phép |
+| [Đối chiếu đề thi OLP'26](docs/OLP_REQUIREMENTS.md) | Yêu cầu của đề và cách Junctura đáp ứng |
 
 ## Cấu trúc thư mục
 
@@ -323,35 +206,6 @@ examples/       Ví dụ tích hợp qua HTTP và SDK
 docs/           Kiến trúc, API, vận hành, bảo mật, đặc tả OpenAPI
 ```
 
-## Kiểm thử
-
-GitHub Actions chạy ở mỗi lần push: kiểm tra giấy phép SPDX/REUSE, kiểm thử đơn vị, build và khởi động toàn bộ hệ thống, rồi kiểm thử tích hợp với dịch vụ thật — định danh, dữ liệu, tệp, quy trình, chia sẻ năng lực, kiểm toán và khôi phục dữ liệu.
-
-```sh
-npm run check && npm test          # kiểm tra mã nguồn và kiểm thử đơn vị
-npm run test:integration           # kiểm thử tích hợp
-```
-
-### Diễn tập cài từ gói nguồn
-
-Gói nguồn `0.3.0` (cây ứng viên trên nền commit `2167687`) được giải nén và cài
-trên máy Linux có 2 vCPU, 15.6 GiB RAM, Node.js 24 và Docker Compose. `setup` mất
-0.5 giây, `doctor` mất 1.4 giây và `local:up` mất 313 giây đến khi Foundation
-và Console sẵn sàng. `healthcheck` mất 1 giây. Cả 10 ca smoke tích hợp qua
-trong 81 giây. Hạ stack mất 14 giây.
-
-Quy trình tái hiện và định dạng báo cáo nằm trong [hướng dẫn phát hành](docs/RELEASE.md#fresh-isolated-installation).
-
-## Lộ trình
-
-- [x] **v0.1.0 — Tầng 1:** Foundation, chia sẻ năng lực (Registry, Trust, Invocation, Composition), kiểm toán, sao lưu/khôi phục, CI.
-- [x] Nhật ký kiểm toán niêm phong bằng chuỗi băm SHA-256, kiểm tra toàn vẹn ngay trên Console.
-- [x] Sơ đồ tin cậy (Trust Graph) giữa các ứng dụng trên Console, thu hồi quyền ngay trên sơ đồ.
-- [x] **v0.2.0 — Console quản trị:** Console đọc hoàn toàn từ API thật (nhật ký kiểm toán, lưu lượng, người dùng, tổ chức, dữ liệu, tệp, quy trình), đăng nhập qua Keycloak.
-- [ ] **v0.3.0 — Tầng 2 (junctura-workspace):** không gian năng lực số dùng chung — giao diện hồ sơ, công việc, bảng tin, danh bạ, thư viện `@junctura/ui`, trung lập ngành.
-- [ ] **Tầng 3:** các gói ngành và ứng dụng ở repo riêng theo [mô hình ba tầng](docs/TIER_MODEL.md).
-- [ ] Giám sát hệ thống (Prometheus, Grafana) và triển khai thử nghiệm trên Internet.
-
 ## Đóng góp
 
 Mọi đóng góp đều được hoan nghênh. Báo lỗi và đề xuất tại [Issues](https://github.com/vku2-open-source-2026/junctura-dxos/issues); trước khi gửi Pull Request, đọc [hướng dẫn phát triển](docs/DEVELOPING.md). Commit theo chuẩn Conventional Commits và không bao giờ commit tệp `.env` hay khóa bí mật. Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).
@@ -364,4 +218,4 @@ Junctura là phần mềm tự do, phát hành theo [Apache License 2.0](LICENSE
 - Mỗi tệp mã nguồn đều ghi giấy phép bằng tiêu đề [SPDX](https://spdx.dev/) (`SPDX-License-Identifier: Apache-2.0`); các tệp không chứa được chú thích (JSON, dữ liệu) được khai báo trong [REUSE.toml](REUSE.toml). Dự án tuân thủ chuẩn [REUSE 3.3](https://reuse.software/), kiểm tra bằng `reuse lint`.
 <!-- REUSE-IgnoreEnd -->
 - Toàn văn giấy phép: [LICENSE](LICENSE) · thông báo bản quyền: [NOTICE](NOTICE).
-- Thành phần bên thứ ba giữ giấy phép riêng, đều là giấy phép nguồn mở: các dịch vụ (Keycloak, PostgreSQL, PostgREST, Nginx, SeaweedFS, ClamAV, Flowable, OpenBao) chạy như chương trình độc lập trong container chính thức, không chép hay sửa mã nguồn của chúng; thư viện đóng gói vào Console chỉ dùng MIT/ISC. Danh sách, phiên bản và nghĩa vụ tại [THIRD-PARTY.md](THIRD-PARTY.md).
+- Thành phần bên thứ ba giữ giấy phép riêng, đều là nguồn mở, chạy như dịch vụ độc lập trong container chính thức; dự án không chép hay sửa mã nguồn của chúng. Danh sách, phiên bản và nghĩa vụ: [THIRD-PARTY.md](THIRD-PARTY.md).

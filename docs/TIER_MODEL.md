@@ -14,14 +14,14 @@ Junctura DX-OS chia hệ thống thành ba tầng để mỗi tầng giữ một
 **Được làm**
 - Cung cấp năng lực dùng chung qua API công khai, có định danh, phân quyền và ghi vết.
 - Lưu mọi trạng thái của hệ thống: bản ghi, tệp, quy trình, định danh và bí mật.
-- Chạy đầy đủ khi không có Console; Console chỉ là trang quản trị của lõi.
+- Chạy đầy đủ khi không có Console; Console là ứng dụng quản trị Tầng 2 gọi lõi qua cổng API như mọi ứng dụng khác.
 
 **Không được làm**
 - Ghi cứng tên ngành, tên ứng dụng, tên đơn vị hay quy trình nghiệp vụ.
 - Chạy nghiệp vụ ngành hoặc thay ứng dụng ra quyết định nghiệp vụ.
 - Trở thành giao diện người dùng cuối của một ngành.
 
-**Repo trong org:** `junctura-dxos` — lõi headless, Console quản trị và SDK `@junctura/server-client`.
+**Repo trong org:** `junctura-dxos` — lõi headless và SDK `@junctura/server-client`. Repo này cũng chứa Console quản trị (ứng dụng Tầng 2) để phát hành cùng lõi.
 
 ## Tầng 2 — Không gian năng lực số
 
@@ -37,7 +37,7 @@ Junctura DX-OS chia hệ thống thành ba tầng để mỗi tầng giữ một
 - Ghi cứng tên ngành, tên ứng dụng hoặc quy tắc nghiệp vụ chuyên ngành.
 - Tự quyết định nghiệp vụ thay cho ứng dụng Tầng 3.
 
-**Repo trong org:** `junctura-workspace` — không gian làm việc chung, thư viện `@junctura/ui`. Repo đang được dựng.
+**Repo trong org:** `junctura-workspace` — không gian làm việc chung, thư viện `@junctura/ui`. Repo đang được dựng. Console quản trị cũng thuộc tầng này nhưng nằm trong `junctura-dxos`.
 
 ## Tầng 3 — Nền tảng kinh doanh số
 

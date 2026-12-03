@@ -323,6 +323,25 @@ For your own provider integration, read the ordered HTTP recipe in
 The [Capability OpenAPI](contracts/capability-api-v1.openapi.json) is authoritative
 for exact request bodies, independent permissions, ETags and supported states.
 
+## Command reference
+
+| Command | Effect |
+| --- | --- |
+| `npm run setup` | Create `.env` with random passwords (run once) |
+| `npm run local:demo` | Local demo: `setup` (if needed), `local:up`, `env:provision`, `demo:seed`, `demo:console` |
+| `npm run local:up` / `local:down` / `local:status` | Start, stop (data is kept) and inspect the stack |
+| `npm run healthcheck` · `npm run doctor` | Readiness check · configuration diagnosis |
+| `npm run app:enroll -- <name>` | Register and approve a new application |
+| `npm run trust:demo` · `-- token` | Seed the trust-graph demo (4 applications, 3 capabilities, 5 grants) · print the approver token for the Console |
+| `npm run audit:demo` · `-- tamper` · `-- restore` | Audit-chain integrity demo: verify, tamper with one event, restore |
+| `npm run provider:pki -- <name>…` | Create a CA and TLS certificates for internal Layer-2/3 capability providers |
+| `npm run backup` · `npm run restore -- <directory> --yes` | Back up · restore all data |
+| `npm run console` | Run the Console in development mode |
+| `npm run env:provision` | Create or update the `demo`/`production` accounts, Console permissions and login hints (`demo` only); `demo:provision` is an alias |
+| `npm run demo:seed` | Load simulated data through the real API; refuses `production`, `tenant-a` and `tenant-b` |
+| `npm run demo:console` | Rebuild the Console with login hints ([guide](OPERATIONS.md#public-demo-server)) |
+| `npm test` · `npm run test:integration` | Unit tests · integration tests |
+
 ## Troubleshooting
 
 | Symptom | Next action |
