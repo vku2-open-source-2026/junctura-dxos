@@ -388,7 +388,7 @@ groups, including `tenant-a` and `tenant-b`.
 | Console permissions in `app_private.principals` | `npm run env:provision` |
 | `console/public/login-hints.json` (Git-ignored, mode `0644`, `demo` only) | `npm run env:provision` when `demo` is selected |
 | `.junctura/demo-accounts.json` (Git-ignored, mode `0600`, all environment passwords) | `npm run env:provision` |
-| Simulated applications, capabilities, grants, records, notes and files | `npm run demo:seed` |
+| Simulated applications, capabilities, grants, records, notes and files | `npm run local:seed` |
 | A Layer-3 scenario of its own | the Layer-3 pack or application repository's setup script |
 
 ```sh
@@ -414,8 +414,8 @@ business definitions to other tenants.
 ```sh
 npm run local:up
 npm run env:provision
-npm run demo:seed
-npm run demo:console
+npm run local:seed
+npm run local:console
 curl -fsS https://demo.example/healthz
 curl -fsS -H 'Accept: application/json' https://demo.example/login-hints.json
 ```
@@ -425,7 +425,7 @@ Core denies its registrations, approvals and revocations. Type passwords from
 `.junctura/demo-accounts.json` for `audit-inspector`, `admin1`–`admin3` and `giamkhao`. Console tokens stay in
 tab memory; reload signs out.
 
-`demo:seed` writes simulated data through the real Gateway as the demo backend applications.
+`local:seed` writes simulated data through the real Gateway as the demo backend applications.
 It defaults to `--tenant demo`, is idempotent, and refuses `production`, `tenant-a` and
 `tenant-b`; use it only for demo-style tenants. Object uploads follow the normal quarantine,
 scan and commit flow, and a scanner failure stops the seed before metadata is written.
@@ -495,17 +495,17 @@ the Keycloak user, ends its sessions and disables the Console principal, then ex
 provisioning other accounts. To issue a new window after locking, re-run provisioning with
 `--judge-expires <future-date>`.
 
-For updates, back up, update the checkout, run `local:up`, `env:provision`, `demo:seed` and
-`demo:console`. Provisioning is idempotent and normally preserves passwords from the private
+For updates, back up, update the checkout, run `local:up`, `env:provision`, `local:seed` and
+`local:console`. Provisioning is idempotent and normally preserves passwords from the private
 file. To rotate the selected tenants' passwords and rebuild hints:
 
 ```sh
 npm run env:provision -- --reset-passwords
-npm run demo:console
+npm run local:console
 ```
 
 Only for a disposable demo reset: keep `.env`, run `docker compose --profile console down -v`,
-then `npm run local:up`, `npm run env:provision`, `npm run demo:seed`, `npm run demo:console`
+then `npm run local:up`, `npm run env:provision`, `npm run local:seed`, `npm run local:console`
 and the Layer-3 setup. This destroys all named volumes, including every database, objects and
 OpenBao state.
 
@@ -523,7 +523,7 @@ Demo security checklist:
 | No prefilled account | Rebuild Console after `env:provision`; fetch hints with `Accept: application/json`. |
 | `401` / `login_failed` | Route `/identity/` to Gateway; match `PUBLIC_URL` to the public origin. |
 | Users page says `missing` | Run `env:provision` to upsert the environment principals for the current issuer. |
-| Empty data pages | Run `demo:seed`, or the Layer-3 scenario repository's setup, against the running stack. |
+| Empty data pages | Run `local:seed`, or the Layer-3 scenario repository's setup, against the running stack. |
 | Judge still active after the expiry date | Re-run `env:provision -- --tenants production`, or use `--disable-judge`; expiry is applied only when the script runs. |
 | Wrong issuer after changing `PUBLIC_URL` | For disposable data, reset as above and reprovision; to keep real data, follow [Changing `PUBLIC_URL` on a running deployment](#changing-public_url-on-a-running-deployment). |
 

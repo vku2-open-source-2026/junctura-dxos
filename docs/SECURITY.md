@@ -242,12 +242,12 @@ For a development stack, enroll a demo app first, e.g. `npm run app:enroll -- de
 helper provisions `junctura-demo-auditor-<tenant>` with only `audit.read`:
 
 ```sh
-npm run audit:demo              # default verify and seal through Gateway/Core/SQL
-npm run audit:demo -- verify    # explicit verification
-npm run audit:demo -- tamper    # alter sealed event #2 directly in PostgreSQL
-npm run audit:demo              # reports content_modified at #2
-npm run audit:demo -- restore   # undo the demo alteration
-npm run audit:demo -- token     # short-lived auditor token for the Console
+npm run audit:chain              # default verify and seal through Gateway/Core/SQL
+npm run audit:chain -- verify    # explicit verification
+npm run audit:chain -- tamper    # alter sealed event #2 directly in PostgreSQL
+npm run audit:chain              # reports content_modified at #2
+npm run audit:chain -- restore   # undo the demo alteration
+npm run audit:chain -- token     # short-lived auditor token for the Console
 ```
 
 Fixture cleanup can break sealed chains; demonstrate on a separate stack. Back up audit

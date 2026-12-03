@@ -137,7 +137,7 @@ npm run tenant:transfer-rehearse -- --from old-tenant --to new-tenant \
 ```
 
 For sample records, files, a consent and a completed technical checkpoint on an
-isolated demo-style stack, run `npm run demo:seed` and then
+isolated demo-style stack, run `npm run local:seed` and then
 `flock /tmp/jx-stack.lock npm run tenant:rehearsal-seed -- --tenant demo`.
 The seed script refuses reserved tenants and non-`jx-` Compose projects, and
 reuses fixed identifiers so a rerun replays instead of duplicating. If the
