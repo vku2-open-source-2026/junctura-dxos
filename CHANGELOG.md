@@ -8,6 +8,18 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-03
+
+### Security
+
+- Send `Strict-Transport-Security: max-age=31536000` and drop the `Server` header on the public edge (Caddy example in `docs/OPERATIONS.md`).
+- Run the Gateway with all capabilities dropped except `CHOWN`, `SETUID` and `SETGID`, and `no-new-privileges` on the Gateway and search containers; cap search memory at 1 GiB (measured to need more than 512 MiB when rebuilding).
+- Update `ws` to 8.23.1 in the Console (high-severity advisory GHSA-37g9-w4hg-h9qr).
+- Add a pinned, checksum-verified gitleaks scan, CodeQL analysis and an SPDX SBOM to CI, and weekly Dependabot updates for npm, GitHub Actions, Docker and Compose.
+- Add `CODE_OF_CONDUCT.md`, a pull-request template and private vulnerability reporting instructions.
+
+### Changed
+
 - `npm run doctor` accepts a bare HTTPS `PUBLIC_URL` (public deployment behind a reverse proxy) and counts `*_INTERNAL_PROVIDER_ORIGINS` as approved origins, so a healthy public installation no longer reports two false failures.
 - Refuse Keycloak administration (`/identity/admin`, master realm) at the Gateway for any request that arrives through a public proxy (`X-Forwarded-For` present); loopback operator tooling is unchanged.
 - Serve the Console entry page at `/` for any `Accept` header instead of a bare 404 for clients that do not ask for `text/html`.
