@@ -295,6 +295,7 @@ stay open until a re-pinned digest is scanned clean; Junctura does not patch the
 | --- | --- | --- |
 | `nginx:stable-bookworm@sha256:552e7481…` (Debian 12.12) | 82 (8 CRITICAL, 74 HIGH) | OpenSSL CVE-2026-31789, GnuTLS CVE-2026-33845, Brotli CVE-2026-111497, Perl CVE-2026-13221 |
 | `typesense/typesense:30.2@sha256:610f2d34…` (Ubuntu 22.04) | 6 HIGH | apt CVE-2026-109518, OpenSSL CVE-2026-45447 |
+
 Never scan or upload a directory containing `.env`. CI audits the Console graph
 at the high-severity threshold; that does not clear the container release gate.
 
