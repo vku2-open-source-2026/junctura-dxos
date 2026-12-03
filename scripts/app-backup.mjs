@@ -164,7 +164,7 @@ export const stateClassification = Object.freeze([
   { kind: "audit_evidence", tables: ["app_private.audit", "app_private.audit_app_payloads"], owner: "actor_app_id", support: "backup" },
   { kind: "audit_policy", tables: ["app_private.audit_app_units", "app_private.audit_app_delegates"], owner: "app_id", support: "backup" },
   { kind: "audit_rate", tables: ["app_private.audit_app_rate"], owner: "app_id", support: "excluded" },
-  { kind: "search_projection", tables: ["Meilisearch index", "app_private.search_index_jobs", "app_private.search_generations"], owner: "tenant", support: "derived" },
+  { kind: "search_projection", tables: ["Typesense collection", "app_private.search_index_jobs", "app_private.search_generations"], owner: "tenant", support: "derived" },
   { kind: "event_projection", tables: ["app_private.event_heads", "app_private.event_notifications", "app_private.event_observed_tasks"], owner: "tenant", support: "derived" },
   { kind: "audit_chain_head", tables: ["app_private.audit_chain_heads"], owner: "tenant", support: "excluded" },
   { kind: "directory_state", tables: ["app_private.directory_*"], owner: "tenant", support: "prerequisite" },
