@@ -29,7 +29,7 @@ test("installer verifies downloaded Node.js and never overwrites configuration",
 test("installer falls back to building when prebuilt images are unavailable", { skip }, () => {
   assert.match(script, /docker manifest inspect "\$IMAGE_PREFIX-core:\$version"/);
   assert.match(script, /--no-build --wait/);
-  assert.match(script, /npm run --silent local:demo/);
+  assert.match(script, /npm run --silent local:bootstrap/);
 });
 
 test("documentation shows the one-line install", { skip }, () => {
