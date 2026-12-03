@@ -18,7 +18,7 @@ Junctura DX-OS chia hệ thống thành ba tầng để mỗi tầng giữ một
 
 **Không được làm**
 - Ghi cứng tên ngành, tên ứng dụng, tên đơn vị hay quy trình nghiệp vụ.
-- Biết ứng dụng thuộc ngành hay luồng dữ liệu nào: lõi chỉ biết mã ứng dụng và tên do ứng dụng tự đặt. Tách luồng theo ngành (y tế, giáo dục…) là việc của Tầng 2, dùng ranh giới có sẵn của lõi là tổ chức (tenant) và đơn vị; lõi không có khái niệm "luồng".
+- Biết ứng dụng thuộc ngành hay luồng dữ liệu nào: lõi chỉ biết mã ứng dụng và tên do ứng dụng tự đặt. Tách luồng theo từng ngành là việc của Tầng 2, dùng ranh giới có sẵn của lõi là tổ chức (tenant) và đơn vị; lõi không có khái niệm "luồng".
 - Chạy nghiệp vụ ngành hoặc thay ứng dụng ra quyết định nghiệp vụ.
 - Trở thành giao diện người dùng cuối của một ngành.
 
