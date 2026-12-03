@@ -283,7 +283,9 @@ docker scout cves --format sarif <pinned-image>
 docker scout sbom --format spdx <pinned-image>
 ```
 
-CI also runs a pinned, checksum-verified gitleaks binary over the full history.
+CI also runs a pinned, checksum-verified gitleaks binary over the full history, and
+`npm run check:hygiene` refuses bot or AI authors, committers and co-author trailers and tool-attribution
+text in commits and pull requests. Dependency updates are ordinary reviewed commits; no update bot is configured.
 CodeQL scans the JavaScript on every pull request and weekly, and CI publishes an SPDX SBOM artifact.
 Reviewed false positives are listed by fingerprint in [`.gitleaksignore`](../.gitleaksignore).
 

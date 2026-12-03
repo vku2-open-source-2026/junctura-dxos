@@ -16,6 +16,7 @@
     "check:contracts": "python -B scripts/check-contracts.py",
     "check:reuse": "node scripts/check-reuse.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:hygiene": "node scripts/check-commit-hygiene.mjs",
     "test:contract-validator": "python -B scripts/check-contracts.py --self-test",
     "test": "node --test \"tests/*.test.mjs\"",
     "healthcheck": "node --env-file-if-exists=.env scripts/check-health.mjs --ready",

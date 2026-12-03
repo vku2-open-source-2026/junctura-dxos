@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Keep bots and AI tools out of the history: add `npm run check:hygiene`, run by CI on every pull request, which refuses a bot or AI author/committer (name or e-mail), co-author trailers naming one, and tool-attribution text in commit messages and the pull request title/body.
 ## [0.4.1] - 2026-12-03
 
 - Make the OpenBao initialisation wait until the freshly unsealed Raft node is active before enabling mounts, which removes an intermittent `secrets-init` exit 2 (HTTP 500) on clean starts.
