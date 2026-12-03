@@ -296,7 +296,7 @@ upstream republishes; Junctura does not patch these images:
 | Image | Findings | Examples |
 | --- | --- | --- |
 | `nginx:stable-bookworm@sha256:552e7481…` (Debian 12.12) | 82 (8 CRITICAL, 74 HIGH) | OpenSSL CVE-2026-31789, GnuTLS CVE-2026-33845, Brotli CVE-2026-111497, Perl CVE-2026-13221 |
-| `node:24.23.0-bookworm-slim@sha256:f3690d9d…` (Debian 12, Core and Console build base; was 40 findings at 24.21.0) | 25 HIGH | libpam CVE-2025-6020, libzstd CVE-2026-124851, tar CVE-2026-140230 |
+| `node:24.23.0-bookworm-slim@sha256:f3690d9d…` (Debian 12, Core base; was 40 findings at 24.21.0) | 25 HIGH | libpam CVE-2025-6020, libzstd CVE-2026-124851, tar CVE-2026-140230 |
 | `typesense/typesense:30.2@sha256:610f2d34…` (Ubuntu 22.04) | 6 HIGH | apt CVE-2026-109518, OpenSSL CVE-2026-45447 |
 
 Never scan or upload a directory containing `.env`. CI audits the Console graph
