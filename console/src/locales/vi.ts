@@ -2938,7 +2938,7 @@ export const vi = {
   },
   "catalog": {
     "title": "Danh mục chức năng",
-    "subtitle": "Các chức năng đã công bố trên nền tảng và ứng dụng nào đang dùng. Ứng dụng tự xin dùng; quản trị chỉ xem và duyệt.",
+    "subtitle": "Các chức năng đã công bố trên nền tảng và ứng dụng nào đang dùng. Ứng dụng tự xin dùng; quản trị chỉ xem và duyệt. Tên ứng dụng do ứng dụng tự đặt; lõi nối theo mã.",
     "colName": "Chức năng",
     "colProvider": "Ứng dụng cung cấp",
     "colVersion": "Phiên bản",

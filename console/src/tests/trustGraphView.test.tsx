@@ -114,3 +114,35 @@ describe("TrustGraphView — one arrow per pair", () => {
     expect(screen.getByTestId("tg-edge-m3")).toBeTruthy();
   });
 });
+
+describe("Tree view — the directory as the Core returns it", () => {
+  it("shows the platform with a flat list of applications and no invented level", async () => {
+    const { installApiFetch, json } = await import("./apiMock");
+    installApiFetch([
+      (url) =>
+        url.includes("/v1/directory/organizations")
+          ? json(200, {
+              truncated: false,
+              relations: [{ from: "a", to: "b", label: "Tra cứu liên hệ" }],
+              root: {
+                id: "junctura",
+                name: "junctura",
+                kind: "platform",
+                children: [
+                  { id: "a", name: "Danh bạ", kind: "application", children: [] },
+                  { id: "b", name: "Văn bản", kind: "application", children: [] },
+                ],
+              },
+            })
+          : undefined,
+    ]);
+    const { DirectoryTreeView } = await import("../components/explainers/DirectoryTreeView");
+    render(<I18nProvider><DirectoryTreeView /></I18nProvider>);
+    expect(await screen.findByText("Danh bạ")).toBeTruthy();
+    expect(screen.getByText("Văn bản")).toBeTruthy();
+    expect(screen.getByText("junctura")).toBeTruthy();
+    expect(screen.queryByText("Tổ chức")).toBeNull();
+    expect(screen.getByText(/Lõi không có tầng tổ chức hay đơn vị ở giữa/)).toBeTruthy();
+    expect(screen.getByText("Tra cứu liên hệ")).toBeTruthy();
+  });
+});

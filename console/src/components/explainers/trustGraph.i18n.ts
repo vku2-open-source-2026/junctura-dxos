@@ -4,7 +4,7 @@ import type { TrustGrantState } from "../../types";
 
 const vi = {
   title: "Sơ đồ kết nối",
-  desc: "Mỗi vòng tròn là một ứng dụng. Mũi tên đi từ ứng dụng cung cấp chức năng tới ứng dụng được dùng; con số trên mũi tên là số quyền giữa hai ứng dụng. Ứng dụng chưa nối với ai nằm ở hàng riêng bên dưới. Bấm một ứng dụng hoặc một mũi tên để xem chi tiết.",
+  desc: "Mỗi vòng tròn là một ứng dụng. Mũi tên đi từ ứng dụng cung cấp chức năng tới ứng dụng được dùng; con số trên mũi tên là số quyền giữa hai ứng dụng. Ứng dụng chưa nối với ai nằm ở hàng riêng bên dưới. Bấm một ứng dụng hoặc một mũi tên để xem chi tiết. Tên ứng dụng do chính ứng dụng đặt khi đăng ký; lõi chỉ nối các ứng dụng với nhau theo mã.",
   all: "Tất cả",
   state: { active: "Đang hiệu lực", pending: "Chờ duyệt", expired: "Hết hạn", revoked: "Đã thu hồi" } as Record<TrustGrantState, string>,
   appState: { active: "Đang hoạt động", pending: "Chờ duyệt", suspended: "Tạm ngưng", revoked: "Đã thu hồi" } as Record<string, string>,
@@ -38,9 +38,9 @@ const vi = {
   modeLabel: "Cách xem",
   modeMap: "Sơ đồ",
   modeTree: "Cây",
-  treeDesc: "Tổ chức, đơn vị và ứng dụng đúng như Danh bạ của lõi đang ghi.",
+  treeDesc: "Nền tảng và các ứng dụng đúng như Danh bạ của lõi đang ghi. Lõi không có tầng tổ chức hay đơn vị ở giữa và không biết ứng dụng thuộc ngành nào; việc tách luồng theo ngành do Tầng 2 quyết định.",
   treeKind: { platform: "Nền tảng", organization: "Tổ chức", application: "Ứng dụng" } as Record<string, string>,
-  treeEmpty: "Danh bạ chưa có tổ chức hay ứng dụng nào.",
+  treeEmpty: "Danh bạ chưa có ứng dụng nào.",
   treeNoChildren: "Chưa có mục con",
   treeRelations: "Quan hệ giữa các mục",
   treeTruncated: "Cây dài quá nên chỉ hiện một phần.",
@@ -50,7 +50,7 @@ export type TrustGraphStrings = typeof vi;
 
 const en: TrustGraphStrings = {
   title: "Connection map",
-  desc: "Each circle is an application. Arrows go from the application offering a function to the one allowed to use it; the number on an arrow is how many grants run between the two. Applications connected to nobody sit in a separate row below. Click an application or an arrow for details.",
+  desc: "Each circle is an application. Arrows go from the application offering a function to the one allowed to use it; the number on an arrow is how many grants run between the two. Applications connected to nobody sit in a separate row below. Click an application or an arrow for details. Application names are chosen by the applications themselves when they register; the core only links applications by identifier.",
   all: "All",
   state: { active: "Active", pending: "Awaiting approval", expired: "Expired", revoked: "Revoked" },
   appState: { active: "Active", pending: "Awaiting approval", suspended: "Suspended", revoked: "Revoked" },
@@ -84,9 +84,9 @@ const en: TrustGraphStrings = {
   modeLabel: "View",
   modeMap: "Map",
   modeTree: "Tree",
-  treeDesc: "Organizations, units and applications exactly as the core directory records them.",
+  treeDesc: "The platform and its applications exactly as the core directory records them. The core has no organization or unit level in between and does not know which sector an application belongs to; separating flows by sector is a Layer 2 decision.",
   treeKind: { platform: "Platform", organization: "Organization", application: "Application" },
-  treeEmpty: "The directory has no organization or application yet.",
+  treeEmpty: "The directory has no application yet.",
   treeNoChildren: "Nothing below",
   treeRelations: "Relations between entries",
   treeTruncated: "The tree is long, so only part of it is shown.",

@@ -2933,7 +2933,7 @@ export const en: typeof vi = {
   },
   "catalog": {
     "title": "Capability catalog",
-    "subtitle": "Functions published on the platform and which applications use them. Applications request access themselves; administrators only view and approve.",
+    "subtitle": "Functions published on the platform and which applications use them. Applications request access themselves; administrators only view and approve. Application names are chosen by the applications; the core links them by identifier.",
     "colName": "Capability",
     "colProvider": "Provider application",
     "colVersion": "Version",
