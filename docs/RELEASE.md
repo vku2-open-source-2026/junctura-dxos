@@ -13,7 +13,8 @@ final GitHub Release is authorized by this workflow.
 Use semantic `MAJOR.MINOR.PATCH-rc.N` versions in root `package.json` for candidates
 and `MAJOR.MINOR.PATCH` for an owner-approved final version. `v0.1.0` is the Layer 1
 competition release, `v0.2.0` adds the live-API Console and `v0.3.0` adds delegated
-workflow cases, the capability catalog and the source-installation rehearsal; see
+workflow cases, the capability catalog and the source-installation rehearsal, and `v0.4.0` replaces
+Meilisearch with Typesense and hardens the public edge, containers and CI; see
 [Publishing a GitHub Release](#publishing-a-github-release). Versioning
 does not change the existing `/v1` and `/v2` API contracts. Additive database versions
 are independent; applied migrations are immutable. No downgrade migration is supplied.
@@ -242,13 +243,13 @@ The owner publishes a final version from a committed `main` checkout after CI pa
 ```sh
 npm run release:package
 npm run release:verify
-git tag -a v0.3.0 -m "Junctura v0.3.0"
-git push origin v0.3.0
+git tag -a v0.4.0 -m "Junctura v0.4.0"
+git push origin v0.4.0
 ```
 
-On GitHub, create a release from tag `v0.3.0` and attach `junctura-0.3.0.tar.gz`,
-`junctura-0.3.0.tar.gz.sha256` and `junctura-0.3.0.manifest.json`. Users verify the
-download with `sha256sum -c junctura-0.3.0.tar.gz.sha256` (or
-`Get-FileHash junctura-0.3.0.tar.gz` on Windows) before extracting. List unresolved
+On GitHub, create a release from tag `v0.4.0` and attach `junctura-0.4.0.tar.gz`,
+`junctura-0.4.0.tar.gz.sha256` and `junctura-0.4.0.manifest.json`. Users verify the
+download with `sha256sum -c junctura-0.4.0.tar.gz.sha256` (or
+`Get-FileHash junctura-0.4.0.tar.gz` on Windows) before extracting. List unresolved
 upstream image advisories from [SECURITY_REVIEW.md](SECURITY.md) under
 **Known issues**; they are tracked, not hidden.
