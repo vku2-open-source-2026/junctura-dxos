@@ -82,6 +82,12 @@ For regression tests install `requirements-contracts.txt`, host OpenSSL and Cons
 dependencies. Run the commands in [DEVELOPING](DEVELOPING.md) sequentially whenever
 they restart shared services. Do not run recovery/fault suites on a real data stack.
 
+Recorded rehearsal (`0.3.0` source package, candidate tree on commit `2167687`, Linux
+host with 2 vCPU, 15.6 GiB RAM, Node.js 24 and Docker Compose): `setup` took 0.5 s,
+`doctor` 1.4 s and `local:up` 313 s until Foundation and Console were ready;
+`healthcheck` took 1 s, all 10 integration smoke cases passed in 81 s, and tearing
+the stack down took 14 s.
+
 ## Tenant transfer preflight and isolated rehearsal
 
 Run the preflight on an isolated restore of the tenant and pass both IDs and the
