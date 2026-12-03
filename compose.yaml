@@ -222,6 +222,15 @@ services:
     volumes:
       - search-data:/data
     networks: [searchnet]
+    security_opt:
+      - no-new-privileges:true
+    # Typesense keeps collections in memory and a rebuild holds the old and new
+    # generations at once: about 110 MiB idle, about 710 MiB for two generations
+    # of 100k small documents. Raise the limit for larger indexes.
+    deploy:
+      resources:
+        limits:
+          memory: 1G
     healthcheck:
       test: [CMD-SHELL, 'bash -c ''exec 3<>/dev/tcp/127.0.0.1/8108; printf "GET /health HTTP/1.0\r\n\r\n" >&3; head -n1 <&3 | grep -q " 200"''']
       interval: 5s
@@ -381,6 +390,15 @@ services:
       - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "127.0.0.1:${PORT:-8080}:8080"
+    # The official nginx image starts as root, then drops to the nginx user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       core:
         condition: service_healthy
