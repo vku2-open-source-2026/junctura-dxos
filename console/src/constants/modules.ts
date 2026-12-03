@@ -142,10 +142,10 @@ export const SIDEBAR_ITEM_IDS = [
   "emergency",
   "audit",
   "workflows",
-  "traffic",
-  "requests",
   "settings",
 ] as const satisfies readonly ModuleId[];
+
+// Traffic and recent requests are tabs of the home page, so the sidebar does not repeat them.
 
 export type SidebarItemId = (typeof SIDEBAR_ITEM_IDS)[number];
 

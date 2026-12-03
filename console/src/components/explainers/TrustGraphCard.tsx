@@ -7,7 +7,8 @@ import { ApiError, api } from "../../services/apiClient";
 import { useI18n } from "../../locales/i18n";
 import { ForbiddenNotice } from "../common/ForbiddenNotice";
 import { TrustGraphView } from "./TrustGraphView";
-import { DirectoryTreeView } from "./DirectoryTreeView";
+import { FunctionTreeView } from "./FunctionTreeView";
+import { LayersView } from "./LayersView";
 import { TRUST_GRAPH_STRINGS } from "./trustGraph.i18n";
 
 export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => void }> = ({ canRevoke = false, onChanged }) => {
@@ -16,7 +17,7 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
   const [graph, setGraph] = useState<TrustGraph | null>(null);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
-  const [mode, setMode] = useState<"map" | "tree">("map");
+  const [mode, setMode] = useState<"map" | "functions" | "layers">("map");
 
   const load = useCallback(async () => {
     try {
@@ -47,24 +48,26 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{s.title}</h3>
         <div role="group" aria-label={s.modeLabel} className="flex gap-1">
-          {(["map", "tree"] as const).map((m) => (
+          {(["map", "functions", "layers"] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
               className={`rounded-full border px-3 py-1 text-sm ${mode === m
                 ? "border-slate-800 bg-slate-800 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
                 : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`}>
-              {m === "map" ? s.modeMap : s.modeTree}
+              {m === "map" ? s.modeMap : m === "functions" ? s.modeFunctions : s.modeLayers}
             </button>
           ))}
         </div>
       </div>
-      {mode === "tree" ? (
-        <DirectoryTreeView />
+      {mode === "layers" ? (
+        <LayersView />
       ) : forbidden ? (
         <ForbiddenNotice className="my-6" />
       ) : failed ? (
         <p role="alert" className="py-8 text-center text-sm text-rose-700 dark:text-rose-300">
           {language === "vi" ? "Chưa tải được sơ đồ. Thử lại sau." : "Could not load the map. Try again later."}
         </p>
+      ) : graph && mode === "functions" ? (
+        <FunctionTreeView graph={graph} />
       ) : graph ? (
         <TrustGraphView
           graph={graph}

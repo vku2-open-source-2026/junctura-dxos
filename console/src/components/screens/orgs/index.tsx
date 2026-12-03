@@ -35,12 +35,26 @@ const UnitDetail: React.FC<{ unit: DirectoryUnit }> = ({ unit }) => {
     return () => { current = false; };
   }, [unit.unit]);
 
+  const groupCounts = [...members.items.reduce((map, member) => {
+    member.groups.forEach(group => map.set(group, (map.get(group) ?? 0) + 1));
+    return map;
+  }, new Map<string, number>())].sort(([x], [y]) => x.localeCompare(y));
+
   return (
     <Card>
-      <CardHeader><CardTitle>{unit.name}</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{unit.name}</CardTitle><span className="text-sm text-[var(--muted)]">{a.unitTypeLabel}: {unit.unitType}</span></CardHeader>
       <CardContent className="space-y-5">
         {loading && <p role="status">{a.loading}</p>}
         <section>
+          <h3 className="font-semibold">{a.groups}</h3>
+          {!loading && groupCounts.length === 0 && <p className="text-sm text-[var(--muted)]">{a.noGroups}</p>}
+          <ul className="flex flex-wrap gap-2 pt-1 text-sm">
+            {groupCounts.map(([group, count]) => <li key={group} className="rounded-full border border-[var(--border)] px-2.5 py-0.5">
+              {group}<span className="ml-1.5 text-[var(--muted)]">{a.groupCount.replace("{n}", String(count))}</span>
+            </li>)}
+          </ul>
+        </section>
+        <section className="border-t border-[var(--border)] pt-4">
           <h3 className="font-semibold">{a.members}</h3>
           {memberError ? <p role="alert">{a.failed}</p> : (
             <>
@@ -103,8 +117,9 @@ export const OrganizationsScreen: React.FC = () => {
   }, [nonce]);
 
   const unit = units.items.find(item => item.unit === unitKey);
+  const unitTypes = [...new Set(units.items.map(item => item.unitType))].sort((x, y) => x.localeCompare(y));
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader title={t.orgs.title} subtitle={a.orgSubtitle}
         actions={<Button variant="outline" isLoading={loading} onClick={() => setNonce(value => value + 1)}>{t.common.refresh}</Button>} />
       {error === 403 ? <ForbiddenNotice /> : error ? (
@@ -117,13 +132,16 @@ export const OrganizationsScreen: React.FC = () => {
             <CardContent>
               <p className="flex items-center gap-2 font-semibold"><Building2 size={16} aria-hidden="true" />{user?.tenantId}</p>
               {units.items.length === 0 && <p className="text-sm text-[var(--muted)]">{a.noUnits}</p>}
-              <ul className="ml-2 border-l border-[var(--border)] pl-3">
-                {units.items.map(item => <li key={item.unit}>
-                  <button type="button" aria-pressed={item.unit === unitKey}
-                    className="w-full break-words rounded px-2 py-1.5 text-left text-sm aria-pressed:bg-[var(--surface-alt)] aria-pressed:font-semibold"
-                    onClick={() => setUnitKey(item.unit)}>{item.name}</button>
-                </li>)}
-              </ul>
+              {unitTypes.map(type => <div key={type} className="ml-2 border-l border-[var(--border)] pl-3 pt-2">
+                <p className="text-xs uppercase tracking-wide text-[var(--muted)]">{a.unitTypeLabel}: {type}</p>
+                <ul>
+                  {units.items.filter(item => item.unitType === type).map(item => <li key={item.unit}>
+                    <button type="button" aria-pressed={item.unit === unitKey}
+                      className="w-full break-words rounded px-2 py-1.5 text-left text-sm aria-pressed:bg-[var(--surface-alt)] aria-pressed:font-semibold"
+                      onClick={() => setUnitKey(item.unit)}>{item.name}</button>
+                  </li>)}
+                </ul>
+              </div>)}
               {units.nextCursor && <Button size="sm" variant="outline" onClick={() => {
                 void api.listDirectoryUnits(units.nextCursor ?? undefined)
                   .then(page => setUnits({ ...page, items: [...units.items, ...page.items] }))

@@ -105,10 +105,26 @@ export const UsersScreen: React.FC = () => {
     });
   }, [items, query, orgFilter, kindFilter, nameFor]);
 
+  const groups = useMemo(() => {
+    const order: Array<[DirectoryPrincipal["kind"], string, string]> = [
+      ["admin", u.kindAdmin, u.groupAdminHint],
+      ["application", u.kindApplication, u.groupApplicationHint],
+      [null, u.kindUnknown, u.groupUnknownHint],
+    ];
+    return order
+      .map(([kind, label, hint]) => ({
+        kind,
+        label,
+        hint,
+        rows: displayed.filter((principal) => (principal.kind ?? null) === kind),
+      }))
+      .filter((group) => group.rows.length > 0);
+  }, [displayed, u]);
+
   const selectedName = selected ? nameFor(selected) : "";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={u.title}
         subtitle={u.subtitle}
@@ -233,7 +249,15 @@ export const UsersScreen: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {displayed.map((principal) => {
+                    {groups.map((group) => (
+                      <React.Fragment key={String(group.kind)}>
+                    <tr className="bg-[var(--accent-soft)]/40">
+                      <th scope="colgroup" colSpan={5} className="px-2 py-2 text-left text-sm font-semibold text-[var(--text)]">
+                        {group.label} · {group.rows.length}
+                        <span className="ml-2 font-normal text-[var(--muted)]">{group.hint}</span>
+                      </th>
+                    </tr>
+                    {group.rows.map((principal) => {
                       const isSelf = user?.id === principal.subject;
                       return (
                         <tr
@@ -288,6 +312,8 @@ export const UsersScreen: React.FC = () => {
                         </tr>
                       );
                     })}
+                      </React.Fragment>
+                    ))}
                   </tbody>
                 </table>
               </div>

@@ -154,8 +154,6 @@ describe("Task 34 — grouped sidebar", () => {
       viStrings.modules.emergency.label,
       viStrings.modules.audit.label,
       viStrings.modules.workflows.label,
-      viStrings.modules.traffic.label,
-      viStrings.modules.requests.label,
       viStrings.modules.settings.label,
       viStrings.platform.docsApi,
     ]);

@@ -79,7 +79,7 @@ export const WorkflowsScreen: React.FC = () => {
     : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={w.title}
         subtitle={w.subtitle}
