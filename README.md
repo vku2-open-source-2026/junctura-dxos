@@ -14,7 +14,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
-[Giới thiệu](#giới-thiệu) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [API](#api-chính) · [Tài liệu](#tài-liệu) · [Lộ trình](#lộ-trình) · [English](docs/README_EN.md)
+[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [API](#api-chính) · [Tài liệu](#tài-liệu) · [Lộ trình](#lộ-trình) · [English](docs/README_EN.md)
 
 </div>
 
@@ -36,6 +36,22 @@ Trong một tổ chức, mỗi phòng ban thường vận hành phần mềm ri�
 Đơn vị A dùng App X và Đơn vị B dùng App Y. App X công bố năng lực `view-record`. App Y gọi năng lực sau khi được cấp quyền, mỗi lượt gọi đều có nhật ký. Hai đơn vị cũng có thể dùng chung App X, với dữ liệu tách theo đơn vị trong token.
 
 Các gói ngành và ứng dụng ở repo riêng.
+
+## Video demo kỹ thuật
+
+<!-- TODO: nhúng video khi đã quay xong. Đặt bản đầy đủ tại demo/junctura-dxos-demo.mp4 và bản ngắn
+     tự chạy trên GitHub tại demo/junctura-dxos-demo.gif, rồi thay dòng "Video đang được thực hiện"
+     bằng ảnh GIF kèm liên kết tới tệp mp4. Xem demo/README.md. -->
+
+*Video đang được thực hiện.* Nội dung dự kiến, chạy trên server demo [junctura.studio](https://junctura.studio):
+
+1. **Đăng ký và phê duyệt ứng dụng** qua Console, người duyệt độc lập.
+2. **Công bố và cấp quyền chức năng** giữa hai ứng dụng, rồi gọi bằng vé dùng một lần.
+3. **Thu hồi quyền**: lần gọi lại bị từ chối.
+4. **Nhật ký kiểm toán**: sửa lén một sự kiện thì bị phát hiện (`npm run audit:demo`).
+5. **Tìm kiếm và an toàn tệp**: tệp nhiễm mã độc bị chặn trước khi công bố.
+
+Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.md).
 
 ## Tính năng nổi bật
 
@@ -63,47 +79,43 @@ Các gói ngành và ứng dụng ở repo riêng.
 
 ## Kiến trúc
 
-Sơ đồ dưới đây là kiến trúc đích.
+Ba tầng, đọc từ trên xuống: ứng dụng gọi xuống nền tảng, mọi lời gọi đều đi qua một cổng duy nhất.
 
 ```mermaid
 flowchart TB
-  subgraph L3["Tầng 3 · gói ngành và ứng dụng nghiệp vụ (cắm-rút)"]
-    SECTOR_PACK["Các gói ngành"]
-    SECTOR_APPS["Các ứng dụng ở repo riêng"]
-  end
+  classDef layer fill:#eef6f8,stroke:#176B80,stroke-width:1.5px,color:#10303a
+  classDef gate fill:#fff4e0,stroke:#c77a00,stroke-width:1.5px,color:#3a2600
+  classDef core fill:#e8f5ee,stroke:#18877A,stroke-width:1.5px,color:#0f3a33
+  classDef side fill:#f4f4f4,stroke:#777,stroke-dasharray:4 3,color:#222
 
-  subgraph L2["Tầng 2 · không gian năng lực số dùng chung"]
-    WORKSPACE["junctura-workspace<br/>giao diện dùng chung · @junctura/ui<br/>đọc gói ngành"]
-  end
+  T3["<b>Tầng 3 · Ứng dụng và gói ngành</b><br/>nghiệp vụ chuyên ngành, repo riêng, cắm-rút"]:::layer
+  T2["<b>Tầng 2 · Không gian làm việc dùng chung</b><br/>giao diện người dùng cuối · @junctura/ui · junctura-workspace"]:::layer
+  GW["<b>Cổng API</b> (Nginx)<br/>kiểm tra token · giới hạn tần suất · request-id<br/><i>điểm duy nhất mở ra ngoài</i>"]:::gate
+  CORE["<b>Tầng 1 · Junctura Core</b> (headless, không chứa nghiệp vụ)<br/>Registry · Cross-App Trust · Invocation · Composition · Protected Audit"]:::core
+  FND["<b>Foundation</b> · dịch vụ nền, chỉ nằm trong mạng nội bộ<br/>Định danh · Dữ liệu · Tệp · Quy trình · Bí mật · Tìm kiếm"]:::core
+  CON["Console quản trị<br/>chỉ xem + duyệt quyền truy cập"]:::side
 
-  OPS["Console quản trị<br/>chỉ xem · duyệt quyền truy cập"]
-
-  GW["Cổng API · Nginx<br/>xác thực · giới hạn tần suất · request-id"]
-
-  subgraph CORE["Junctura Core (Tầng 1 · headless)"]
-    direction TB
-    subgraph CAP["Capability"]
-      REG["Registry"]
-      TRUST["Cross-App Trust"]
-      EXEC["Invocation · Composition"]
-      AUD["Protected Audit"]
-    end
-    subgraph FND["Foundation"]
-      ID["Keycloak<br/>SSO · OIDC"]
-      DB["PostgreSQL + PostgREST<br/>Row-Level Security"]
-      OBJ["SeaweedFS + ClamAV<br/>tệp · quét mã độc"]
-      WF["Flowable<br/>BPMN"]
-      SEC["OpenBao<br/>bí mật"]
-    end
-  end
-
-  SECTOR_APPS --> WORKSPACE
-  SECTOR_APPS -->|"giới hạn"| GW
-  WORKSPACE --> GW
-  SECTOR_PACK -.->|"đọc khi triển khai"| WORKSPACE
-  OPS --> GW
-  GW --> CAP --> FND
+  T3 --> T2
+  T2 --> GW
+  T3 -. "gọi trực tiếp, trong giới hạn" .-> GW
+  CON --> GW
+  GW --> CORE
+  CORE --> FND
 ```
+
+*Nét liền là lời gọi API; nét đứt là đường đi bị hạn chế. Đây là kiến trúc đích: repo này là Tầng 1 và Console, còn Tầng 2 và Tầng 3 ở repo riêng (Tầng 2 đang được xây dựng).*
+
+### Bên trong Tầng 1
+
+| Năng lực | Dịch vụ (đều là phần mềm nguồn mở) | Vai trò |
+| --- | --- | --- |
+| Định danh / SSO | Keycloak | Đăng nhập OIDC, cấp token cho người dùng và ứng dụng |
+| Dữ liệu có cấu trúc | PostgreSQL + PostgREST | Bản ghi theo phiên bản, Row-Level Security, nhật ký kiểm toán nối chuỗi băm |
+| Tệp | SeaweedFS + ClamAV | Lưu tệp; tệp chỉ được công bố sau khi quét sạch mã độc |
+| Quy trình | Flowable | Động cơ BPMN, chỉ gọi qua REST |
+| Bí mật | OpenBao | Bí mật của ứng dụng lúc chạy |
+| Tìm kiếm | Typesense | Chỉ mục dẫn xuất, dựng lại được từ PostgreSQL; quyền luôn do PostgreSQL kiểm tra lại |
+| Giám sát (tùy chọn) | Prometheus + Grafana | Số liệu và bảng điều khiển, chỉ mở trên loopback |
 
 Chỉ cổng API mở ra ngoài; mọi dịch vụ khác nằm trong mạng nội bộ. Core chạy không quyền root trên hệ thống tệp chỉ đọc.
 
@@ -147,6 +159,19 @@ sequenceDiagram
 
 ## Bắt đầu nhanh
 
+### Thử ngay, không cần cài
+
+Server demo công khai trả lời mà không cần đăng nhập:
+
+```sh
+curl -fsS https://junctura.studio/health
+curl -fsS https://junctura.studio/identity/realms/junctura/.well-known/openid-configuration
+```
+
+Mở [junctura.studio](https://junctura.studio) để vào Console; tài khoản chỉ xem `demo` được gợi ý sẵn trên trang đăng nhập.
+
+### Chạy trên máy của bạn
+
 **Yêu cầu:** Docker Engine (hoặc Docker Desktop) với Docker Compose ≥ 2.20. Khuyến nghị RAM 16 GB (dành ≥ 8 GB cho Docker). Không cần cài sẵn Node.js.
 
 ```sh
@@ -168,7 +193,7 @@ npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 
 `local:demo` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `demo:seed` và `demo:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
-Hoặc dùng bản phát hành: tải `junctura-0.3.0.tar.gz` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases), kiểm tra bằng `sha256sum -c junctura-0.3.0.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.3.0.tar.gz`), vào thư mục `junctura-0.3.0` rồi chạy ba lệnh trên từ `npm run setup`.
+Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp `.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases/latest), kiểm tra bằng `sha256sum -c junctura-<phiên bản>.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.3.0.tar.gz`), vào thư mục `junctura-0.3.0` rồi chạy ba lệnh trên từ `npm run setup`.
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
@@ -270,6 +295,7 @@ Phiên bản chính xác và giấy phép của từng thành phần: [THIRD-PAR
 
 | | |
 | --- | --- |
+| [Bản đồ tài liệu](docs/README.md) | Tìm đúng tài liệu theo mục đích: hướng dẫn, tác vụ, tra cứu, giải thích |
 | [Hướng dẫn bắt đầu](docs/GETTING_STARTED.md) | Cài đặt, đăng ký ứng dụng, gọi API, SDK |
 | [Kiến trúc](docs/ARCHITECTURE.md) | Ba tầng, dịch vụ, ranh giới tin cậy, quyết định chính |
 | [Mô hình ba tầng](docs/TIER_MODEL.md) | Vai trò từng tầng, repo theo tầng, luật gọi, lưu trữ, ba mức demo |

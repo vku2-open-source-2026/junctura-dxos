@@ -26,14 +26,14 @@ Competition requirements, current Junctura coverage and submission checklist.
 - Gói `junctura-0.3.0.tar.gz`, SHA-256 `88375fbd6e5d48dbf626b0c5ab29b1da13d9e538ef3e5c3ca7c401f4de7c1a89`; dựng bằng `release:package` và qua `release:verify` với 611 tệp nguồn được phép.
 - Máy: 2 vCPU, 15.6 GiB RAM, Node.js 24.22.2 và Docker Compose; cài trong thư mục tạm mới với tên Compose riêng.
 - Thời gian: `setup` 0,5 giây; `doctor` 1,4 giây; `local:up` 313 giây; `healthcheck` 1 giây; 10 ca smoke tích hợp 81 giây; hạ stack 14 giây.
-- Kết quả: healthcheck qua, cả 10 ca smoke qua, README của gói không cần sửa bước nào; stack đã hạ và không sửa nội dung `/home/nguyen/junctura-dxos`.
+- Kết quả: healthcheck qua, cả 10 ca smoke qua, README của gói không cần sửa bước nào; stack đã hạ và không sửa nội dung the shared working copy.
 
 ## Diễn tập chuyển tenant (30/11/2026)
 
 **Môi trường.** Worktree `jx-dx-final`, Compose project `jx-dx-final`, Gateway
 `http://127.0.0.1:18080`, tenant nguồn `demo`, tenant đích `demo-moi` (tên hiển thị
 "Đơn vị mới"). Stack thử riêng của worktree; không dùng stack chung và không đụng
-`/home/nguyen/junctura-dxos`.
+thư mục làm việc chung.
 
 **Dữ liệu mẫu.** Tạo qua API thật và công cụ có sẵn trên stack cô lập:
 

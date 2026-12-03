@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
+import { createSearchIndex } from "../src/modules/search/typesense.mjs";
 import { handleSearch, decodeSearchCursor, encodeSearchCursor, drainTenant, startSearchIndexer } from "../src/modules/search/search.mjs";
-import { createMeilisearch } from "../src/modules/search/meilisearch.mjs";
+
 import { HttpError } from "../src/platform/http/http.mjs";
 
 const config = { dataUrl: "http://data.invalid", dataSecret: "z".repeat(32),
-  searchUrl: "http://meili.invalid", searchKey: "k".repeat(32), objectsUrl: "http://filer.invalid" };
+  searchUrl: "http://search.invalid", searchKey: "k".repeat(32), objectsUrl: "http://filer.invalid" };
 const identity = { tenantId: "tenant-a", issuer: "https://identity.invalid", subject: "reader", clientId: "console",
   roles: ["core-reader"] };
 const generation = "66666666-6666-4666-8666-666666666666";
@@ -34,36 +35,51 @@ const respond = async (url, init) => {
 };
 
 const data = (value, status = 200) => Response.json({ status, ...(status === 200 ? { value } : { error: value }) });
-const accepted = taskUid => Response.json({ taskUid }, { status: 202 });
-const succeeded = () => Response.json({ status: "succeeded" });
+// An override answers 202 for "accepted"; the emulated engine turns it into success.
+const accepted = () => Response.json({}, { status: 202 });
 const signed = (value, secret = config.dataSecret) =>
   `${Buffer.from(JSON.stringify(value)).toString("base64url")}.${
     createHmac("sha256", secret).update(Buffer.from(JSON.stringify(value)).toString("base64url")).digest("base64url")}`;
 
-function meiliRoutes(overrides = {}) {
-  let task = 0;
+// Emulates the Typesense endpoints the adapter uses and translates them to the
+// compact override shapes below: search/listing receive the query, documents
+// the rendered document list, purgeIds the removed ids.
+function searchRoutes(overrides = {}) {
+  const isSearch = target => target.host === "search.invalid";
+  const fromOverride = (answer, ok = 200) => answer.status === 202 ? Response.json({}, { status: ok }) : answer;
+  const hitsOf = async answer => {
+    if (answer.status === 404) return Response.json({ results: [{ code: 404 }] });
+    const { hits = [] } = await answer.json();
+    return Response.json({ results: [{ hits: hits.map(document =>
+      ({ document: { id: document.id, payload: JSON.stringify(document) } })) }] });
+  };
   return [
-    [target => target.host === "meili.invalid" && target.pathname === `/indexes/${index}/search`,
-      (target, init) => {
-        const body = JSON.parse(init.body);
-        return body.filter !== undefined
-          ? overrides.listing?.(body) ?? Response.json({ hits: [] })
-          : overrides.search?.(body) ?? Response.json({ hits: [] });
+    [target => isSearch(target) && target.pathname === "/multi_search",
+      async (target, init) => {
+        const { q, limit, offset, sort_by: sort, filter_by: filter } = JSON.parse(init.body).searches[0];
+        return hitsOf(filter !== undefined
+          ? overrides.listing?.({ filter, limit }) ?? Response.json({ hits: [] })
+          : overrides.search?.({ q, limit, offset, sort }) ?? Response.json({ hits: [] }));
       }],
-    [target => target.host === "meili.invalid" && target.pathname === `/indexes/${index}/documents`,
-      (target, init) => overrides.documents?.(JSON.parse(init.body)) ?? accepted(++task)],
-    [target => target.host === "meili.invalid" && target.pathname === `/indexes/${index}/documents/delete-batch`,
-      (target, init) => overrides.purgeIds?.(JSON.parse(init.body)) ?? accepted(++task)],
-    [target => target.host === "meili.invalid" && target.pathname === `/indexes/${index}/settings`,
-      (target, init) => overrides.settings?.(JSON.parse(init.body)) ?? accepted(++task)],
-    [target => target.host === "meili.invalid" && target.pathname === "/indexes",
-      (target, init) => overrides.create?.(JSON.parse(init.body)) ?? accepted(++task)],
-    [target => target.host === "meili.invalid" && target.pathname === `/indexes/${index}`,
+    [target => isSearch(target) && target.pathname === `/collections/${index}/documents`,
+      (target, init) => {
+        if (init.method === "DELETE") {
+          const filter = target.searchParams.get("filter_by");
+          const ids = [...filter.matchAll(/`([^`]+)`/g)].map(match => match[1]);
+          return fromOverride(overrides.purgeIds?.(ids) ?? Response.json({}, { status: 202 }));
+        }
+        const stored = JSON.parse(init.body);
+        assert.equal(target.searchParams.get("action"), "upsert");
+        assert.deepEqual(Object.keys(stored).sort().filter(key => key !== "text"),
+          ["id", "kind", "payload", "resourceId", "sortId"], "only the search fields are indexed");
+        return fromOverride(overrides.documents?.([JSON.parse(stored.payload)]) ?? Response.json({}, { status: 202 }));
+      }],
+    [target => isSearch(target) && target.pathname === "/collections",
+      (target, init) => overrides.create?.(JSON.parse(init.body)) ?? Response.json({}, { status: 201 })],
+    [target => isSearch(target) && target.pathname === `/collections/${index}`,
       (target, init) => init.method === "DELETE"
-        ? overrides.drop?.() ?? Response.json({ taskUid: ++task }, { status: 202 })
-        : Response.json({ uid: index })],
-    [target => target.host === "meili.invalid" && /^\/tasks\/\d+$/.test(target.pathname),
-      (target, init) => overrides.task?.(Number(target.pathname.split("/").at(-1))) ?? succeeded()],
+        ? overrides.drop?.() ?? Response.json({}, { status: 200 })
+        : Response.json({ name: index })],
   ];
 }
 
@@ -96,9 +112,9 @@ test("pagination skips blocked candidates without losing visible hits", async t 
             item: { type: "record", recordRef: { collection: "notes", id: candidate.id } } })),
         generation });
     }),
-    ...meiliRoutes({ search: body => {
+    ...searchRoutes({ search: body => {
       pages++;
-      if (pages === 1) { assert.equal(body.offset, 0); assert.equal(body.sort[0], "id:asc"); return Response.json({ hits }); }
+      if (pages === 1) { assert.equal(body.offset, 0); assert.equal(body.sort, "_text_match:desc,sortId:asc", "ranked hits tie-break on the immutable id"); return Response.json({ hits }); }
       assert.equal(body.offset, 3);
       return Response.json({ hits: hits.slice(3) });
     } }),
@@ -119,7 +135,7 @@ test("a fully blocked batch produces an empty page and never a cursor", async t 
   routes = [
     dataRoute(async body => body.operation === "scope" ? data(scope)
       : data({ items: [], generation })),
-    ...meiliRoutes({ search: () => Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }) }),
+    ...searchRoutes({ search: () => Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }) }),
   ];
   const page = await search("/v1/search?q=hello&limit=5");
   assert.deepEqual(page, { items: [], nextCursor: null });
@@ -138,7 +154,7 @@ test("duplicate resource ids in one batch are approved per hit, not per id", asy
         .map(candidate => ({ position: candidate.position,
           item: { type: "record", recordRef: { collection: "notes", id: candidate.id } } })), generation });
     }),
-    ...meiliRoutes({ search: () => Response.json({ hits: [stale, current] }) }),
+    ...searchRoutes({ search: () => Response.json({ hits: [stale, current] }) }),
   ];
   const page = await search("/v1/search?q=hello");
   assert.deepEqual(page.items, [{ type: "record", recordRef: { collection: "notes", id: current.resourceId } }],
@@ -149,7 +165,7 @@ test("cursors bind to the query, caller, scope and generation, and fail closed",
   t.mock.method(globalThis, "fetch", respond);
   routes = [
     dataRoute(async body => body.operation === "scope" ? data(scope) : data({ items: [], generation })),
-    ...meiliRoutes({ search: () => Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }) }),
+    ...searchRoutes({ search: () => Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }) }),
   ];
   const stale = encodeSearchCursor("hello", identity, scope, "77777777-7777-4777-8777-777777777777", 0, config.dataSecret);
   await assert.rejects(search(`/v1/search?q=hello&cursor=${stale}`), error =>
@@ -178,18 +194,18 @@ test("cursors bind to the query, caller, scope and generation, and fail closed",
 
 test("a tenant that never built its index answers an empty page", async t => {
   t.mock.method(globalThis, "fetch", respond);
-  let meiliSearches = 0;
+  let engineSearches = 0;
   routes = [
     dataRoute(async () => data({ generation: null, actor: identity.tenantId, management: [], shares: [] })),
-    ...meiliRoutes({ search: () => { meiliSearches++; return Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }); } }),
+    ...searchRoutes({ search: () => { engineSearches++; return Response.json({ hits: [hit("record", "55555555-5555-4555-8555-555555555551")] }); } }),
   ];
   const page = await search();
   assert.deepEqual(page, { items: [], nextCursor: null });
-  assert.equal(meiliSearches, 0, "no index exists for a generation-less tenant");
+  assert.equal(engineSearches, 0, "no index exists for a generation-less tenant");
   // A generation whose index vanished answers empty instead of failing.
   routes = [
     dataRoute(async () => data(scope)),
-    ...meiliRoutes({ search: () => Response.json({}, { status: 404 }) }),
+    ...searchRoutes({ search: () => Response.json({}, { status: 404 }) }),
   ];
   assert.deepEqual(await search(), { items: [], nextCursor: null });
 });
@@ -231,7 +247,7 @@ test("the worker rebuilds from PostgreSQL, fences every write and retires the ol
       if (body.operation === "renew" || body.operation === "release") return data(true);
       return data("invalid_operation", 400);
     }),
-    ...meiliRoutes({
+    ...searchRoutes({
       documents: body => {
         documents++;
         assert.deepEqual(Object.keys(body[0]).sort(), ["collection", "generation", "id", "incarnation", "kind",
@@ -250,7 +266,7 @@ test("the worker rebuilds from PostgreSQL, fences every write and retires the ol
         return accepted(documents);
       },
       listing: body => {
-        assert.equal(body.filter, `kind = "record" AND resourceId = "${recordId}"`);
+        assert.equal(body.filter, `kind:=\`record\` && resourceId:=\`${recordId}\``);
         return Response.json({ hits: [
           { id: `record-${recordId}-${incarnation}-v1-r2-full` },
           { id: `record-${recordId}-${incarnation}-v1-r2-management` },
@@ -262,13 +278,13 @@ test("the worker rebuilds from PostgreSQL, fences every write and retires the ol
           "only the immutable id of the superseded version is removed");
         return accepted(++documents + 100);
       },
-      drop: () => { dropped.push(old); return Response.json({ taskUid: 900 }, { status: 202 }); },
+      
     }),
-    [(target, init) => target.host === "meili.invalid" &&
-      target.pathname === `/indexes/junctura-search-tenant-a-${old}` && init.method === "DELETE",
-      () => { dropped.push(old); return Response.json({ taskUid: 901 }, { status: 202 }) }],
+    [(target, init) => target.host === "search.invalid" &&
+      target.pathname === `/collections/junctura-search-tenant-a-${old}` && init.method === "DELETE",
+      () => { dropped.push(old); return Response.json({}, { status: 200 }) }],
   ];
-  await drainTenant(config, createMeilisearch(config), "tenant-a");
+  await drainTenant(config, createSearchIndex(config), "tenant-a");
   assert.deepEqual(drops, [{ jobIds: ["7"], retryJobIds: [] }]);
   assert.equal(documents, 3, "both projections and the superseded cleanup ran");
   assert.deepEqual(dropped, [old, old], "the retired generation dropped its index at acquire and at finish");
@@ -298,20 +314,17 @@ test("an unusable index write keeps the job queued and a lost lease stops the dr
       if (body.operation === "release") return data(true);
       return data("invalid_operation", 400);
     }),
-    ...meiliRoutes({
+    ...searchRoutes({
       documents: () => {
         writes++;
-        if (writes === 1) return Response.json({ missing: true }, { status: 202 });
-        if (writes === 2) return accepted(99);
-        return Response.json({ status: "failed" });
+        return Response.json({}, { status: writes === 1 ? 503 : 400 });
       },
-      task: uid => Response.json({ status: uid === 99 ? "failed" : "succeeded" }),
     }),
   ];
-  await assert.rejects(drainTenant(config, createMeilisearch(config), "tenant-a"),
+  await assert.rejects(drainTenant(config, createSearchIndex(config), "tenant-a"),
     error => error.status === 409, "a lost lease ends the drain");
   assert.deepEqual(drops, [{ jobIds: [], retryJobIds: ["3"] }],
-    "a missing task id and a failed task keep the job queued");
+    "an unavailable and a rejected write keep the job queued");
   assert.equal(renewAfterDrop, false, "the drain stops before renewing a lost lease");
 });
 
@@ -339,16 +352,16 @@ test("a temporary filer outage keeps the object job and a clean miss purges it",
       failures++;
       return failures === 1 ? Promise.reject(new Error("filer down")) : new Response(null, { status: 404 });
     }],
-    ...meiliRoutes({
+    ...searchRoutes({
       listing: body => {
-        assert.equal(body.filter, `kind = "object" AND resourceId = "${objectId}"`);
+        assert.equal(body.filter, `kind:=\`object\` && resourceId:=\`${objectId}\``);
         return Response.json({ hits: [{ id: `object-${objectId}-v${staleVersion}` }] });
       },
       purgeIds: body => { purged.push(...body); return accepted(50); },
     }),
   ];
-  await drainTenant(config, createMeilisearch(config), "tenant-a");
-  await drainTenant(config, createMeilisearch(config), "tenant-a");
+  await drainTenant(config, createSearchIndex(config), "tenant-a");
+  await drainTenant(config, createSearchIndex(config), "tenant-a");
   assert.deepEqual(purged, [`object-${objectId}-v${staleVersion}`],
     "the first pass fails on the filer outage and the second pass removes the stale document by id");
   assert.deepEqual(drops, [{ jobIds: [], retryJobIds: ["4"] }, { jobIds: ["4"], retryJobIds: [] }]);
@@ -377,13 +390,13 @@ test("a newer render or a lost lease stops the superseded cleanup", async t => {
           searchable: ["code"], sensitive: [], data: { code: "hello again" } });
       return data(true);
     }),
-    ...meiliRoutes({
+    ...searchRoutes({
       documents: () => accepted(60),
       listing: () => Response.json({ hits: [{ id: `record-${recordId}-44444444-4444-4444-8444-444444444444-v0-r1-full` }] }),
       purgeIds: body => { purged.push(...body); return accepted(61); },
     }),
   ];
-  await drainTenant(config, createMeilisearch(config), "tenant-a");
+  await drainTenant(config, createSearchIndex(config), "tenant-a");
   assert.deepEqual(purged, [], "a superseded render never deletes documents");
 });
 
@@ -401,12 +414,12 @@ test("a rebuild yields when outstanding jobs are waiting for retry", async t => 
     assert.equal(operation, "release");
     return data(true);
   })];
-  assert.equal(await drainTenant(config, createMeilisearch(config), "tenant-a"), true);
+  assert.equal(await drainTenant(config, createSearchIndex(config), "tenant-a"), true);
   assert.deepEqual(operations, ["acquire", "jobs", "finish", "release"]);
 });
 
 test("an unusable adapter configuration fails closed", async t => {
-  assert.throws(() => createMeilisearch({ searchUrl: "http://meili.invalid" }), HttpError);
+  assert.throws(() => createSearchIndex({ searchUrl: "http://search.invalid" }), HttpError);
   assert.equal(startSearchIndexer({ ...config, searchUrl: undefined }), undefined);
   t.mock.method(globalThis, "fetch", respond);
   routes = [];
