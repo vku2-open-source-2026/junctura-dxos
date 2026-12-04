@@ -23,6 +23,7 @@ import { PageHeader } from "../../layout/PageHeader";
 import { Button } from "../../common/Button";
 import { Badge, type BadgeVariant } from "../../common/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../common/Card";
+import { DetailDrawer } from "../../common/DetailDrawer";
 import { EmptyState } from "../../common/EmptyState";
 import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
@@ -109,6 +110,7 @@ export const LineageScreen: React.FC = () => {
   );
   const [lineage, setLineage] = useState<RecordLineage | null>(null);
   const [state, setState] = useState<LoadState>("idle");
+  const [returnFocusTo, setReturnFocusTo] = useState<HTMLElement | null>(null);
   const lookupRequest = useRef(0);
   const lastHash = useRef<string | undefined>(undefined);
 
@@ -184,6 +186,13 @@ export const LineageScreen: React.FC = () => {
     []
   );
 
+  const clearResult = useCallback(() => {
+    lookupRequest.current += 1;
+    setLineage(null);
+    setState("idle");
+    setReturnFocusTo(null);
+  }, []);
+
   useEffect(() => {
     if (!allowed) return;
     void loadApplications();
@@ -204,9 +213,7 @@ export const LineageScreen: React.FC = () => {
       if (params.has("id")) {
         void runLookup(owner, coll, id);
       } else {
-        lookupRequest.current += 1;
-        setLineage(null);
-        setState("idle");
+        clearResult();
       }
     };
     loadHash();
@@ -216,22 +223,31 @@ export const LineageScreen: React.FC = () => {
       lastHash.current = undefined;
       window.removeEventListener("hashchange", loadHash);
     };
-  }, [allowed, runLookup]);
+  }, [allowed, clearResult, runLookup]);
 
-  const lookupForm = () => {
+  const closeDrawer = useCallback(() => {
+    clearResult();
+    const params = hashQueryParams();
+    params.delete("id");
+    window.history.replaceState(null, "", `#/lineage?${params.toString()}`);
+    lastHash.current = window.location.hash;
+  }, [clearResult]);
+
+  const openResult = (owner: string, coll: string, id: string) => {
     window.history.replaceState(
       null,
       "",
       `#/lineage?${new URLSearchParams({
-        ownerAppId,
-        collection: collection.trim(),
-        id: recordId.trim(),
+        ownerAppId: owner,
+        collection: coll.trim(),
+        id: id.trim(),
       }).toString()}`
     );
     lastHash.current = window.location.hash;
-    void runLookup(ownerAppId, collection, recordId);
+    void runLookup(owner, coll, id);
   };
 
+  const lookupForm = () => openResult(ownerAppId, collection, recordId);
   const ownerValid = uuidPattern.test(ownerAppId);
   const collectionValid = collectionPattern.test(collection.trim());
   const idValid = uuidPattern.test(recordId.trim());
@@ -239,20 +255,18 @@ export const LineageScreen: React.FC = () => {
   const knownCollections = collectionsByApp[ownerAppId] ?? [];
   const appName = (id: string): string => applications.find((app) => app.id === id)?.name ?? id;
 
-  const pickRecord = (id: string) => {
+  const pickRecord = (id: string, trigger: HTMLButtonElement) => {
     setRecordId(id);
-    window.history.replaceState(null, "", `#/lineage?${new URLSearchParams({ ownerAppId, collection: collection.trim(), id }).toString()}`);
-    lastHash.current = window.location.hash;
-    void runLookup(ownerAppId, collection, id);
+    setReturnFocusTo(trigger);
+    openResult(ownerAppId, collection, id);
   };
 
-  const pickRecent = (entry: RecentLookup) => {
+  const pickRecent = (entry: RecentLookup, trigger: HTMLButtonElement) => {
     setOwnerAppId(entry.ownerAppId);
     setCollection(entry.collection);
     setRecordId(entry.id);
-    window.history.replaceState(null, "", `#/lineage?${new URLSearchParams({ ownerAppId: entry.ownerAppId, collection: entry.collection, id: entry.id }).toString()}`);
-    lastHash.current = window.location.hash;
-    void runLookup(entry.ownerAppId, entry.collection, entry.id);
+    setReturnFocusTo(trigger);
+    openResult(entry.ownerAppId, entry.collection, entry.id);
   };
 
   const errorMessage = (): string => {
@@ -288,6 +302,7 @@ export const LineageScreen: React.FC = () => {
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
+                  setReturnFocusTo((event.nativeEvent as SubmitEvent).submitter);
                   lookupForm();
                 }}
                 className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-end"
@@ -351,7 +366,6 @@ export const LineageScreen: React.FC = () => {
                 </label>
                 <Button
                   type="submit"
-                  isLoading={state === "loading"}
                   disabled={!canLookup}
                   leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
                 >
@@ -382,7 +396,7 @@ export const LineageScreen: React.FC = () => {
                       <li key={`${entry.ownerAppId}:${entry.collection}:${entry.id}`}>
                         <button
                           type="button"
-                          onClick={() => pickRecent(entry)}
+                          onClick={(event) => pickRecent(entry, event.currentTarget)}
                           title={`${appName(entry.ownerAppId)} · ${entry.collection} · ${entry.id}`}
                           className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text)] hover:bg-[var(--accent-soft)]"
                         >
@@ -402,7 +416,7 @@ export const LineageScreen: React.FC = () => {
             <RecordPicker ownerAppId={ownerAppId} collection={collection.trim()} selectedId={recordId.trim()} onPick={pickRecord} />
           )}
 
-          {state === "idle" ? (
+          {state === "idle" && (
             <Card>
               <CardContent>
                 <EmptyState
@@ -412,284 +426,293 @@ export const LineageScreen: React.FC = () => {
                 />
               </CardContent>
             </Card>
-          ) : state === "loading" ? (
-            <Card>
-              <CardContent>
-                <p className="sr-only">{t.common.loading}</p>
-                <LoadingSkeleton rows={5} />
-              </CardContent>
-            </Card>
-          ) : state === "forbidden" ? (
-            <div className="space-y-2">
-              <ForbiddenNotice />
-              <p className="text-sm text-[var(--muted)]">{l.permissionError}</p>
-            </div>
-          ) : state !== "ready" || !lineage ? (
-            <ErrorState
-              title={l.errorTitle}
-              message={errorMessage()}
-              onRetry={lookupForm}
-            />
-          ) : (
-            <div className="space-y-4">
+          )}
+          <DetailDrawer
+            isOpen={state !== "idle"}
+            onClose={closeDrawer}
+            title={collectionValid && idValid ? `${collection.trim()} · ${recordId.trim().slice(0, 8)}…` : l.title}
+            width="xl"
+            returnFocusTo={returnFocusTo}
+          >
+            {state === "loading" ? (
               <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <History className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-                    {l.originTitle}
-                  </CardTitle>
-                </CardHeader>
                 <CardContent>
-                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originApp}</dt>
-                      <dd className="font-medium text-[var(--text)]">
-                        {appLabel(
-                          lineage.record.ownerAppId,
-                          lineage.record.ownerAppName
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originUnit}</dt>
-                      <dd className="font-medium text-[var(--text)]">
-                        {lineage.record.resourceUnit ?? l.notAvailable}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originCreatedAt}</dt>
-                      <dd className="font-medium text-[var(--text)]">
-                        {formatDate(lineage.record.createdAt)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originVersion}</dt>
-                      <dd className="font-mono text-[var(--text)]">
-                        {lineage.record.version}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originArchived}</dt>
-                      <dd>
-                        <Badge
-                          variant={lineage.record.archivedAt ? "warning" : "success"}
-                        >
-                          {lineage.record.archivedAt
-                            ? l.archivedAt.replace(
-                                "{date}",
-                                formatDate(lineage.record.archivedAt)
-                              )
-                            : l.notArchived}
-                        </Badge>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">{l.originRecord}</dt>
-                      <dd className="break-all font-mono text-xs text-[var(--text)]">
-                        {lineage.record.collection}/{lineage.record.id}
-                      </dd>
-                    </div>
-                  </dl>
+                  <p className="sr-only">{t.common.loading}</p>
+                  <LoadingSkeleton rows={5} />
                 </CardContent>
               </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Link2 className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-                    {l.sharesTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className={lineage.shares.length === 0 ? "" : "p-0"}>
-                  {lineage.shares.length === 0 ? (
-                    <p className="text-sm text-[var(--muted)]">{l.sharesEmpty}</p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <caption className="sr-only">{l.sharesTitle}</caption>
-                        <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                          <tr>
-                            <th className="px-5 py-3">{l.colGrantee}</th>
-                            <th className="px-5 py-3">{l.colAction}</th>
-                            <th className="px-5 py-3">{l.colCreatedAt}</th>
-                            <th className="px-5 py-3">{l.colExpiresAt}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border)]/60">
-                          {lineage.shares.map((share) => (
-                            <tr key={share.shareId}>
-                              <td className="px-5 py-3 text-[var(--text)]">
-                                {appLabel(share.granteeAppId, share.granteeAppName)}
-                              </td>
-                              <td className="px-5 py-3 font-mono text-xs text-[var(--text)]">
-                                {share.action}
-                              </td>
-                              <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
-                                {formatDate(share.createdAt)}
-                              </td>
-                              <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
-                                {formatDate(share.expiresAt)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ShieldCheck
-                      className="h-5 w-5 text-[var(--accent)]"
-                      aria-hidden="true"
-                    />
-                    {l.consentsTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className={lineage.consents.length === 0 ? "" : "p-0"}>
-                  {lineage.consents.length === 0 ? (
-                    <p className="text-sm text-[var(--muted)]">{l.consentsEmpty}</p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <caption className="sr-only">{l.consentsTitle}</caption>
-                        <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                          <tr>
-                            <th className="px-5 py-3">{l.colConsentTarget}</th>
-                            <th className="px-5 py-3">{l.colStatus}</th>
-                            <th className="px-5 py-3">{l.colGrantedAt}</th>
-                            <th className="px-5 py-3">{l.colRevokedAt}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border)]/60">
-                          {lineage.consents.map((consent) => (
-                            <tr key={consent.consentId}>
-                              <td className="px-5 py-3 text-[var(--text)]">
-                                {consentTarget(consent) ?? l.notAvailable}
-                              </td>
-                              <td className="px-5 py-3">
-                                <Badge variant={CONSENT_VARIANT[consent.status]}>
-                                  {l[`state_${consent.status}`]}
-                                </Badge>
-                              </td>
-                              <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
-                                {formatDate(consent.grantedAt)}
-                              </td>
-                              <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
-                                {formatDate(consent.revokedAt)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+            ) : state === "forbidden" ? (
+              <div className="space-y-2">
+                <ForbiddenNotice />
+                <p className="text-sm text-[var(--muted)]">{l.permissionError}</p>
+              </div>
+            ) : state !== "ready" || !lineage ? (
+              <ErrorState
+                title={l.errorTitle}
+                message={errorMessage()}
+                onRetry={lookupForm}
+              />
+            ) : (
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Clock
+                      <History className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+                      {l.originTitle}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originApp}</dt>
+                        <dd className="font-medium text-[var(--text)]">
+                          {appLabel(
+                            lineage.record.ownerAppId,
+                            lineage.record.ownerAppName
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originUnit}</dt>
+                        <dd className="font-medium text-[var(--text)]">
+                          {lineage.record.resourceUnit ?? l.notAvailable}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originCreatedAt}</dt>
+                        <dd className="font-medium text-[var(--text)]">
+                          {formatDate(lineage.record.createdAt)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originVersion}</dt>
+                        <dd className="font-mono text-[var(--text)]">
+                          {lineage.record.version}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originArchived}</dt>
+                        <dd>
+                          <Badge
+                            variant={lineage.record.archivedAt ? "warning" : "success"}
+                          >
+                            {lineage.record.archivedAt
+                              ? l.archivedAt.replace(
+                                  "{date}",
+                                  formatDate(lineage.record.archivedAt)
+                                )
+                              : l.notArchived}
+                          </Badge>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)]">{l.originRecord}</dt>
+                        <dd className="break-all font-mono text-xs text-[var(--text)]">
+                          {lineage.record.collection}/{lineage.record.id}
+                        </dd>
+                      </div>
+                    </dl>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Link2 className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+                      {l.sharesTitle}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className={lineage.shares.length === 0 ? "" : "p-0"}>
+                    {lineage.shares.length === 0 ? (
+                      <p className="text-sm text-[var(--muted)]">{l.sharesEmpty}</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <caption className="sr-only">{l.sharesTitle}</caption>
+                          <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
+                            <tr>
+                              <th className="px-5 py-3">{l.colGrantee}</th>
+                              <th className="px-5 py-3">{l.colAction}</th>
+                              <th className="px-5 py-3">{l.colCreatedAt}</th>
+                              <th className="px-5 py-3">{l.colExpiresAt}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]/60">
+                            {lineage.shares.map((share) => (
+                              <tr key={share.shareId}>
+                                <td className="px-5 py-3 text-[var(--text)]">
+                                  {appLabel(share.granteeAppId, share.granteeAppName)}
+                                </td>
+                                <td className="px-5 py-3 font-mono text-xs text-[var(--text)]">
+                                  {share.action}
+                                </td>
+                                <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
+                                  {formatDate(share.createdAt)}
+                                </td>
+                                <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
+                                  {formatDate(share.expiresAt)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ShieldCheck
                         className="h-5 w-5 text-[var(--accent)]"
                         aria-hidden="true"
                       />
-                      {l.accessesTitle}
+                      {l.consentsTitle}
                     </CardTitle>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        window.location.hash = "#/audit";
-                        window.dispatchEvent(new HashChangeEvent("hashchange"));
-                      }}
-                      leftIcon={
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      }
-                    >
-                      {l.verifyIntegrity}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className={lineage.accesses.length === 0 ? "" : "p-0"}>
-                  {lineage.accesses.length === 0 ? (
-                    <p className="text-sm text-[var(--muted)]">{l.accessesEmpty}</p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <caption className="sr-only">{l.accessesTitle}</caption>
-                        <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                          <tr>
-                            <th className="px-5 py-3">{l.colAt}</th>
-                            <th className="px-5 py-3">{l.colAction}</th>
-                            <th className="px-5 py-3">{l.colActor}</th>
-                            <th className="px-5 py-3">{l.colUnit}</th>
-                            <th className="px-5 py-3">{l.colOutcome}</th>
-                            <th className="px-5 py-3">{l.colAuditEvent}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border)]/60">
-                          {lineage.accesses.map((access) => (
-                            <tr
-                              key={access.auditId}
-                              className="align-top"
-                            >
-                              <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
-                                {formatDate(access.at)}
-                              </td>
-                              <td className="px-5 py-3 font-mono text-xs text-[var(--text)]">
-                                {access.action}
-                              </td>
-                              <td className="px-5 py-3 text-[var(--text)]">
-                                {appLabel(access.actorAppId, access.actorAppName)}
-                              </td>
-                              <td className="px-5 py-3 text-[var(--muted)]">
-                                {access.unit ?? l.notAvailable}
-                              </td>
-                              <td className="px-5 py-3">
-                                <Badge
-                                  variant={
-                                    access.outcome === "success"
-                                      ? "success"
-                                      : "destructive"
-                                  }
-                                >
-                                  {access.outcome}
-                                </Badge>
-                              </td>
-                              <td className="px-5 py-3">
-                                <span className="block break-all font-mono text-xs text-[var(--text)]">
-                                  {access.auditId}
-                                </span>
-                                <span className="text-xs text-[var(--muted)]">
-                                  {l.revision}: {access.revision}
-                                </span>
-                              </td>
+                  </CardHeader>
+                  <CardContent className={lineage.consents.length === 0 ? "" : "p-0"}>
+                    {lineage.consents.length === 0 ? (
+                      <p className="text-sm text-[var(--muted)]">{l.consentsEmpty}</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <caption className="sr-only">{l.consentsTitle}</caption>
+                          <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
+                            <tr>
+                              <th className="px-5 py-3">{l.colConsentTarget}</th>
+                              <th className="px-5 py-3">{l.colStatus}</th>
+                              <th className="px-5 py-3">{l.colGrantedAt}</th>
+                              <th className="px-5 py-3">{l.colRevokedAt}</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]/60">
+                            {lineage.consents.map((consent) => (
+                              <tr key={consent.consentId}>
+                                <td className="px-5 py-3 text-[var(--text)]">
+                                  {consentTarget(consent) ?? l.notAvailable}
+                                </td>
+                                <td className="px-5 py-3">
+                                  <Badge variant={CONSENT_VARIANT[consent.status]}>
+                                    {l[`state_${consent.status}`]}
+                                  </Badge>
+                                </td>
+                                <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
+                                  {formatDate(consent.grantedAt)}
+                                </td>
+                                <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
+                                  {formatDate(consent.revokedAt)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <CardTitle className="flex items-center gap-2">
+                        <Clock
+                          className="h-5 w-5 text-[var(--accent)]"
+                          aria-hidden="true"
+                        />
+                        {l.accessesTitle}
+                      </CardTitle>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          window.location.hash = "#/audit";
+                          window.dispatchEvent(new HashChangeEvent("hashchange"));
+                        }}
+                        leftIcon={
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        }
+                      >
+                        {l.verifyIntegrity}
+                      </Button>
                     </div>
-                  )}
-                  <div className="border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={lookupForm}
-                      leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                    >
-                      {t.common.refresh}
-                    </Button>
-                    <span className="ml-2">{l.generatedAt.replace("{date}", formatDate(lineage.generatedAt))}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
+                  </CardHeader>
+                  <CardContent className={lineage.accesses.length === 0 ? "" : "p-0"}>
+                    {lineage.accesses.length === 0 ? (
+                      <p className="text-sm text-[var(--muted)]">{l.accessesEmpty}</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <caption className="sr-only">{l.accessesTitle}</caption>
+                          <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--muted)]">
+                            <tr>
+                              <th className="px-5 py-3">{l.colAt}</th>
+                              <th className="px-5 py-3">{l.colAction}</th>
+                              <th className="px-5 py-3">{l.colActor}</th>
+                              <th className="px-5 py-3">{l.colUnit}</th>
+                              <th className="px-5 py-3">{l.colOutcome}</th>
+                              <th className="px-5 py-3">{l.colAuditEvent}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]/60">
+                            {lineage.accesses.map((access) => (
+                              <tr
+                                key={access.auditId}
+                                className="align-top"
+                              >
+                                <td className="whitespace-nowrap px-5 py-3 text-[var(--muted)]">
+                                  {formatDate(access.at)}
+                                </td>
+                                <td className="px-5 py-3 font-mono text-xs text-[var(--text)]">
+                                  {access.action}
+                                </td>
+                                <td className="px-5 py-3 text-[var(--text)]">
+                                  {appLabel(access.actorAppId, access.actorAppName)}
+                                </td>
+                                <td className="px-5 py-3 text-[var(--muted)]">
+                                  {access.unit ?? l.notAvailable}
+                                </td>
+                                <td className="px-5 py-3">
+                                  <Badge
+                                    variant={
+                                      access.outcome === "success"
+                                        ? "success"
+                                        : "destructive"
+                                    }
+                                  >
+                                    {access.outcome}
+                                  </Badge>
+                                </td>
+                                <td className="px-5 py-3">
+                                  <span className="block break-all font-mono text-xs text-[var(--text)]">
+                                    {access.auditId}
+                                  </span>
+                                  <span className="text-xs text-[var(--muted)]">
+                                    {l.revision}: {access.revision}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    <div className="border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={lookupForm}
+                        leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                      >
+                        {t.common.refresh}
+                      </Button>
+                      <span className="ml-2">{l.generatedAt.replace("{date}", formatDate(lineage.generatedAt))}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </DetailDrawer>
         </>
       )}
     </div>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "../../locales/i18n";
 
@@ -11,6 +11,7 @@ interface DetailDrawerProps {
   subtitle?: string;
   children: React.ReactNode;
   width?: "md" | "lg" | "xl";
+  returnFocusTo?: HTMLElement | null;
 }
 
 export const DetailDrawer: React.FC<DetailDrawerProps> = ({
@@ -20,8 +21,16 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   subtitle,
   children,
   width = "lg",
+  returnFocusTo,
 }) => {
   const { t } = useI18n();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen || returnFocusTo === undefined) return;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => returnFocusTo?.focus({ preventScroll: true });
+  }, [isOpen, returnFocusTo]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) onClose();
@@ -74,6 +83,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
             )}
           </div>
           <button
+            ref={closeButton}
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
             aria-label={t.common.close}

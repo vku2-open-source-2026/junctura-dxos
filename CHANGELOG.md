@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Console: show record lineage results in a right-side drawer when selecting a record, submitting a lookup, or opening a direct link.
 - Console: accounts that would show the same name (for example two independent approvers) now show the client they sign in through and the start of their subject, so the Users screen no longer lists indistinguishable rows.
 - Core and Console: new read-only `GET /v1/lineage/records/{collection}?ownerAppId=` (migration 085, same `junctura_lineage_api` role and `audit.read` gate as the existing lineage read) lists the record references of one collection, newest first, with `limit`, `createdFrom`, `createdTo` and a keyset `cursor`: identifier, creation time, version, archive time, unit and whether a consent subject exists, never record content or the consent subject. The Console lineage screen uses it to show the records of the chosen collection in a table, so a record is picked instead of its UUID typed.
 - Console: the lineage form ("Dữ liệu này từ đâu") lets people pick the collection of the chosen application from a list with record counts, enables the lookup only when application, collection and a valid record ID are all given, and keeps recent lookups (identifiers only, in this browser) as shortcuts. UI only: no Core, API or SQL change.

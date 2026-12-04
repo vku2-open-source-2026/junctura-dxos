@@ -159,18 +159,22 @@ describe("Data lineage screen", () => {
       name: viStrings.lineage.title,
     });
 
-    const access = await screen.findByRole("table", { name: viStrings.lineage.accessesTitle });
-    expect(screen.getByText("Sổ dữ liệu A", { selector: "dd" })).toBeInTheDocument();
-    expect(screen.getByText("unit-a", { selector: "dd" })).toBeInTheDocument();
-    expect(screen.getByText(viStrings.lineage.notArchived)).toBeInTheDocument();
-    const shares = screen.getByRole("table", { name: viStrings.lineage.sharesTitle });
+    const dialog = within(await screen.findByRole("dialog", {
+      name: `${COLLECTION} · ${RECORD_ID.slice(0, 8)}…`,
+    }));
+    const access = await dialog.findByRole("table", { name: viStrings.lineage.accessesTitle });
+    expect(dialog.getByRole("button", { name: viStrings.common.close })).toHaveFocus();
+    expect(dialog.getByText("Sổ dữ liệu A", { selector: "dd" })).toBeInTheDocument();
+    expect(dialog.getByText("unit-a", { selector: "dd" })).toBeInTheDocument();
+    expect(dialog.getByText(viStrings.lineage.notArchived)).toBeInTheDocument();
+    const shares = dialog.getByRole("table", { name: viStrings.lineage.sharesTitle });
     expect(within(shares).getByText("Ứng dụng nhận")).toBeInTheDocument();
     expect(within(shares).getByText("read")).toBeInTheDocument();
     expect(within(access).getByText("Ứng dụng đọc")).toBeInTheDocument();
     expect(within(access).getByText("55555555-5555-4555-8555-555555555555")).toBeInTheDocument();
     expect(within(access).getByText(`${viStrings.lineage.revision}: 0`)).toBeInTheDocument();
-    expect(screen.getByText(viStrings.lineage.state_active)).toBeInTheDocument();
-    expect(screen.getByText(viStrings.lineage.state_revoked)).toBeInTheDocument();
+    expect(dialog.getByText(viStrings.lineage.state_active)).toBeInTheDocument();
+    expect(dialog.getByText(viStrings.lineage.state_revoked)).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls.find(([url]) => String(url).includes(`/v1/lineage/records/${COLLECTION}/`))!;
     expect(url).toBe(`/api/v1/lineage/records/${COLLECTION}/${RECORD_ID}?ownerAppId=${OWNER_ID}`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
@@ -233,48 +237,30 @@ describe("Data lineage screen", () => {
     expect(screen.getByRole("button", { name: viStrings.audit.verifyButton })).toBeInTheDocument();
   });
 
-  it("shows a clear permission error on 403", async () => {
-    installApiFetch([
-      lineageRoute(403, { error: "audit_permission_required" }),
-    ]);
+  it.each([
+    [403, "audit_permission_required", viStrings.lineage.permissionError],
+    [404, "not_found", viStrings.lineage.notFound],
+    [400, "invalid_request", viStrings.lineage.invalidParams],
+  ])("shows the %i error inside the drawer", async (status, error, message) => {
+    installApiFetch([lineageRoute(status, { error })]);
     openHash(
       `lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=${RECORD_ID}`
     );
-    await screen.findByRole("heading", {
-      level: 1,
-      name: viStrings.lineage.title,
-    });
-    expect(
-      await screen.findByText(viStrings.lineage.permissionError)
-    ).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
   });
 
-  it("shows a clear not-found error on 404", async () => {
-    installApiFetch([lineageRoute(404, { error: "not_found" })]);
-    openHash(
-      `lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=${RECORD_ID}`
-    );
-    await screen.findByRole("heading", {
-      level: 1,
-      name: viStrings.lineage.title,
-    });
-    expect(
-      await screen.findByText(viStrings.lineage.notFound)
-    ).toBeInTheDocument();
-  });
+  it("opens the drawer for an invalid link and closes it on an id-less hash", async () => {
+    const fetchMock = installApiFetch([lineageRoute()]);
+    const base = `/#/lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`;
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=invalid`);
+    const dialog = await screen.findByRole("dialog", { name: viStrings.lineage.title });
+    expect(within(dialog).getByText(viStrings.lineage.invalidParams)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes(`/${COLLECTION}/invalid?`))).toBe(false);
 
-  it("shows an invalid-parameter error on 400", async () => {
-    installApiFetch([lineageRoute(400, { error: "invalid_request" })]);
-    openHash(
-      `lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=${RECORD_ID}`
-    );
-    await screen.findByRole("heading", {
-      level: 1,
-      name: viStrings.lineage.title,
-    });
-    expect(
-      await screen.findByText(viStrings.lineage.invalidParams)
-    ).toBeInTheDocument();
+    window.history.replaceState(null, "", base);
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("is reachable from the audit group page tabs", async () => {
@@ -323,15 +309,49 @@ describe("Record picker", () => {
     expect(screen.queryByRole("button", { name: viStrings.lineage.pickerMore })).toBeNull();
   });
 
-  it("looks the picked record up without typing its ID", async () => {
+  it("shows the picked record in the drawer and restores focus on Escape", async () => {
     const calls: string[] = [];
     const fetchMock = installApiFetch([pageRoute(calls), lineageRoute()]);
     openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
-    await screen.findByRole("table", { name: viStrings.lineage.pickerTitle });
-    fireEvent.click(screen.getByRole("button", { name: `${viStrings.lineage.pickerView} ${RECORD_ID.slice(0, 8)}` }));
-    await screen.findByRole("table", { name: viStrings.lineage.accessesTitle });
+    const table = await screen.findByRole("table", { name: viStrings.lineage.pickerTitle });
+    const pick = within(table).getByRole("button", { name: `${viStrings.lineage.pickerView} ${RECORD_ID.slice(0, 8)}` });
+    fireEvent.click(pick);
+    const dialog = within(screen.getByRole("dialog"));
+    const close = dialog.getByRole("button", { name: viStrings.common.close });
+    expect(close).toHaveFocus();
+    await dialog.findByRole("table", { name: viStrings.lineage.accessesTitle });
     expect(fetchMock.mock.calls.some(([url]) => String(url) === `/api/v1/lineage/records/${COLLECTION}/${RECORD_ID}?ownerAppId=${OWNER_ID}`)).toBe(true);
     expect((screen.getByPlaceholderText(viStrings.lineage.recordIdPlaceholder) as HTMLInputElement).value).toBe(RECORD_ID);
+    expect(window.location.hash).toContain(`&id=${RECORD_ID}`);
+
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(window.location.hash).toBe(`#/lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
+    expect(pick).toHaveFocus();
+    expect(table).toBeInTheDocument();
+
+    fireEvent.click(pick);
+    const reopened = screen.getByRole("dialog");
+    await within(reopened).findByRole("table", { name: viStrings.lineage.accessesTitle });
+    fireEvent.click(reopened);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(pick).toHaveFocus();
+  });
+
+  it("opens while loading and ignores a result that arrives after closing", async () => {
+    let resolveLookup!: (response: Response) => void;
+    const pendingLookup = new Promise<Response>((resolve) => { resolveLookup = resolve; });
+    installApiFetch([
+      (url) => url.includes(`/${RECORD_ID}?`) ? pendingLookup : undefined,
+      lineageRoute(),
+    ]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=${RECORD_ID}`);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(viStrings.common.loading)).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await act(async () => resolveLookup(json(200, lineageFixture())));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(localStorage.getItem("junctura.console.lineage.recent")).toBeNull();
   });
 
   it("sends the chosen days as a UTC range and rejects a reversed range", async () => {
@@ -472,7 +492,12 @@ describe("Records screen lineage action", () => {
     const id = screen.getByLabelText(viStrings.lineage.recordId);
     expect(id).toHaveValue("");
     fireEvent.change(id, { target: { value: RECORD_ID } });
-    fireEvent.click(screen.getByRole("button", { name: viStrings.lineage.lookup }));
-    await screen.findByText(`${COLLECTION}/${RECORD_ID}`);
+    const submit = screen.getByRole("button", { name: viStrings.lineage.lookup });
+    fireEvent.click(submit);
+    const dialog = within(screen.getByRole("dialog"));
+    await dialog.findByText(`${COLLECTION}/${RECORD_ID}`);
+    fireEvent.click(dialog.getByRole("button", { name: viStrings.common.close }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(submit).toHaveFocus();
   });
 });
