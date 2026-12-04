@@ -8,7 +8,11 @@ test("account cursors bind tenant, issuer and filters, and the route requires a 
   const reader = { tenantId: "tenant-a", issuer: "https://identity.example.invalid", subject: "reader",
     clientId: "management", roles: ["core-reader"] };
   const config = { dataUrl: "https://data.example.invalid", dataSecret: "x".repeat(32) };
-  const account = subject => ({ subject, displayName: "Sample Name", kind: "staff", enabled: true, units: [], management: [] });
+  const account = subject => ({ subject, displayName: "Sample Name", kind: "staff", enabled: true, units: [],
+    management: [], applications: subject === "a" ? [
+      { appId: "393ae46d-8367-40a4-8626-a655ee7db624", clientId: "portal", name: "Portal" },
+      { appId: "ae89ee1a-5a7e-4e12-ab07-dedc58be7e9f", clientId: "workspace", name: null },
+    ] : [] });
   const payloads = [];
   const rpc = t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(url, `${config.dataUrl}/rpc/directory_accounts`);
@@ -56,4 +60,35 @@ test("account cursors bind tenant, issuer and filters, and the route requires a 
     await assert.rejects(read(filters, { ...reader, ...changes }), { status: 403 });
   }
   assert.equal(rpc.mock.callCount(), calls);
+});
+
+test("a direct account reader can list unit types through the tenant-scoped read RPC", async t => {
+  const reader = { tenantId: "tenant-a", issuer: "https://identity.example.invalid", subject: "reader",
+    clientId: "management", roles: ["core-reader"] };
+  const config = { dataUrl: "https://data.example.invalid", dataSecret: "x".repeat(32) };
+  const item = { unitType: "office", name: "Office" };
+  const rpc = t.mock.method(globalThis, "fetch", async (url, init) => {
+    const claims = JSON.parse(Buffer.from(init.headers.Authorization.split(".")[1], "base64url"));
+    assert.equal(claims.tenant_id, reader.tenantId);
+    assert.equal(claims.iss, reader.issuer);
+    if (url.endsWith("/directory_command")) {
+      assert.deepEqual(JSON.parse(init.body), { operation: "unit_type_list", payload: { limit: 1 } });
+      return Response.json({ status: 403, error: "forbidden" });
+    }
+    assert.equal(url, `${config.dataUrl}/rpc/directory_account_units`);
+    assert.equal(claims.directory_direct_reader, true);
+    assert.deepEqual(JSON.parse(init.body), { payload: { limit: 1, unitTypes: true } });
+    return Response.json({ status: 200, value: { items: [item], total: 2 } });
+  });
+  const url = new URL("http://core/v1/directory/unit-types?limit=1");
+  await handleDirectory({ method: "GET" }, {
+    setHeader() {},
+    writeHead(status) { assert.equal(status, 200); },
+    end(body) {
+      const page = JSON.parse(body);
+      assert.deepEqual(page.items, [item]);
+      assert.deepEqual(JSON.parse(Buffer.from(page.nextCursor, "base64url")), { k: "office" });
+    },
+  }, reader, config, url);
+  assert.equal(rpc.mock.callCount(), 2);
 });

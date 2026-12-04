@@ -131,7 +131,7 @@ describe("Account names and roles", () => {
       url => url.includes("/v1/identity")
         ? json(200, { subject: "me", tenantId: "t", roles: ["core-reader"], consoleRole: "viewer" }) : undefined,
       url => url.includes("/v1/directory/accounts") ? json(200, { nextCursor: null, items: kinds.map((kind, index) => ({
-        subject: `s${index}`, displayName: `Tài khoản ${index}`, kind, enabled: true, units: [], management: [],
+        subject: `s${index}`, displayName: `Tài khoản ${index}`, kind, enabled: true, applications: [], units: [], management: [],
       })) }) : undefined,
     ]);
     await openScreen("users");

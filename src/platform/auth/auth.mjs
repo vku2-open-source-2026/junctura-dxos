@@ -92,9 +92,13 @@ function humanAuditOperation(path, method) {
 
 function managementAppId(path, method) {
   if (path === "/v1/applications" && method === "GET") return null;
-  const match = /^\/v1\/applications\/([^/]+)(?:\/(assignments|oidc-keys)(?:\/([^/]+))?)?$/.exec(path);
+  const match = /^\/v1\/applications\/([^/]+)(?:\/(accounts|assignments|oidc-keys)(?:\/([^/]+))?)?$/.exec(path);
   if (!match || !uuidPattern.test(match[1])) return undefined;
   const [, appId, kind, assignmentId] = match;
+  if (kind === "accounts") {
+    if (assignmentId ? method === "PUT" || method === "DELETE" : method === "GET") return appId;
+    return undefined;
+  }
   if (assignmentId) {
     return kind === "assignments" && method === "DELETE" && uuidPattern.test(assignmentId) ? appId : undefined;
   }
@@ -118,6 +122,9 @@ export async function logAccessDenial(config, identity, requestId, code, fetcher
 async function enforceAccess(config, fetcher, request, identity, claims, exchange) {
   const path = request.url?.split("?", 1)[0];
   const checkOnly = path === "/internal/auth";
+  const targetAppId = identity.actor ? undefined : checkOnly ? null : managementAppId(path, request.method);
+  // The registry RPC checks app-level authority without selecting a data unit.
+  const accountRegistry = Boolean(targetAppId && path.startsWith(`/v1/applications/${targetAppId}/accounts`));
   const consentRequest = consentRequestRoute.test(path);
   const write = Boolean(request.method && !["GET", "HEAD", "OPTIONS"].includes(request.method)) &&
     !consentRequest && !(request.method === "POST" && path === "/v1/audit-events/verify");
@@ -141,14 +148,14 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
     headers: { Authorization: `Bearer ${signInternalToken(config.dataSecret, {
       role: "junctura_app_access_api", aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 15,
       tenant_id: identity.tenantId, iss: identity.issuer, client_id: identity.clientId, sub: identity.subject,
-      app_unit: typeof claims.junctura_unit === "string" ? claims.junctura_unit : undefined,
+      app_unit: !accountRegistry && typeof claims.junctura_unit === "string" ? claims.junctura_unit : undefined,
       units: identity.units, client_roles: clientRoles, console_role: consoleRole,
       actor_sub: identity.actor?.sub, actor_unit: identity.actorUnit, delegated_writer: identity.delegatedWriter,
     })}`, "Content-Type": "application/json" },
     body: JSON.stringify({ payload: { requestId: requestIdFor(request), write: !exchange && !checkOnly && write, ...resource,
       // The gateway check has no target. The public route checks the specific app.
-      managementAppId: identity.actor ? undefined : checkOnly ? null : managementAppId(path, request.method),
-      userRoute: Boolean(exchange) || checkOnly || path === "/v1/identity" || path === "/v1/search" ||
+      managementAppId: targetAppId,
+      userRoute: Boolean(exchange) || checkOnly || accountRegistry || path === "/v1/identity" || path === "/v1/search" ||
         path === "/v1/capabilities/catalog" || path === "/v1/trust/access-requests" ||
         path?.startsWith("/v1/trust/access-requests/") || scopedRoute.test(path) || consentRequest ||
         (!identity.actor && (humanTaskOperation(path, request.method) ||

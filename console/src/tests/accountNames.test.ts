@@ -5,7 +5,7 @@ import { uniqueAccountNames } from "../components/screens/users/userMeta";
 import type { DirectoryAccount } from "../types";
 
 function account(subject: string, displayName: string | null): DirectoryAccount {
-  return { subject, displayName, kind: "unclassified", enabled: true, management: [], units: [] };
+  return { subject, displayName, kind: "unclassified", enabled: true, applications: [], management: [], units: [] };
 }
 
 describe("uniqueAccountNames", () => {

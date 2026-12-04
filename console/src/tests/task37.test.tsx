@@ -76,8 +76,8 @@ describe("Task 37 — users table", () => {
     const requests: URLSearchParams[] = [];
     const unit = { id: "office-a", name: "Đơn vị xét duyệt", groups: [] };
     const items = [
-      { subject: "admin-1", displayName: "Nguyễn Văn A", kind: "admin", enabled: true, units: [unit], management: [] },
-      { subject: "staff-1", displayName: "Trần Văn B", kind: "staff", enabled: true, units: [], management: [] },
+      { subject: "admin-1", displayName: "Nguyễn Văn A", kind: "admin", enabled: true, applications: [], units: [unit], management: [] },
+      { subject: "staff-1", displayName: "Trần Văn B", kind: "staff", enabled: true, applications: [], units: [], management: [] },
     ];
     installApiFetch([
       url => url.includes("/v1/directory/units?") ? json(200, {

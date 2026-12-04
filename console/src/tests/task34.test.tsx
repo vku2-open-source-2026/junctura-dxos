@@ -92,6 +92,7 @@ function accountsFixture() {
     items: [
       {
         subject: "test-operator", enabled: true, displayName: "Nguyễn Văn A", kind: "admin",
+        applications: [],
         units: [{ id: "unit-a", name: "Đơn vị xét duyệt Đà Nẵng", groups: [{ id: "team-a", name: "Nhóm duyệt" }] }],
         management: [
           { clientId: "console", enabled: true, permissions: ["applications.write"] },
@@ -100,6 +101,7 @@ function accountsFixture() {
       },
       {
         subject: "another-account", enabled: false, displayName: null, kind: "application",
+        applications: [],
         units: [], management: [],
       },
     ],
