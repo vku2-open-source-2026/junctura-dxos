@@ -15,10 +15,10 @@ import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { SearchFilterBar } from "../../common/SearchFilterBar";
-import { accountNameOf, organizationOf } from "./userMeta";
+import { ACCOUNT_ROLE_ORDER, accountNameOf, accountRoleOf, appsOfAccount, organizationOf, type AccountRole } from "./userMeta";
 import { UserPermissionsDrawer } from "./UserPermissionsDrawer";
 
-type KindFilter = "all" | "admin" | "application" | "unknown";
+type KindFilter = "all" | AccountRole;
 
 const SELECT_CLASS =
   "rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-sm text-[var(--text)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]";
@@ -77,13 +77,6 @@ export const UsersScreen: React.FC = () => {
     return api.subscribe(() => void load());
   }, [load]);
 
-  const kindLabel = (principal: DirectoryPrincipal) =>
-    principal.kind === "admin"
-      ? u.kindAdmin
-      : principal.kind === "application"
-        ? u.kindApplication
-        : u.kindUnknown;
-
   // An account belongs to the applications whose owner it is (application.ownerSubject).
   const ownedBy = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -108,6 +101,20 @@ export const UsersScreen: React.FC = () => {
     [ownedBy, portalOrder, u]
   );
 
+  const roleLabels: Record<AccountRole, string> = useMemo(
+    () => ({ admin: u.kindAdmin, application: u.kindApplication, portalStaff: u.rolePortalStaff, approver: u.roleApprover, directory: u.roleDirectory, viewer: u.roleViewer, other: u.roleOther }),
+    [u]
+  );
+  const roleHints: Record<AccountRole, string> = useMemo(
+    () => ({ admin: u.groupAdminHint, application: u.groupApplicationHint, portalStaff: u.groupPortalHint, approver: u.groupApproverHint, directory: u.groupDirectoryHint, viewer: u.groupViewerHint, other: u.groupUnknownHint }),
+    [u]
+  );
+  const roleOf = useCallback((principal: DirectoryPrincipal) => accountRoleOf(principal, ownedBy.has(principal.subject)), [ownedBy]);
+  const appsFor = useCallback(
+    (principal: DirectoryPrincipal) => appsOfAccount(principal, ownedBy.get(principal.subject) ?? [], apps),
+    [ownedBy, apps]
+  );
+
   const organizations = useMemo(() => {
     const values = new Set<string>();
     for (const principal of items) {
@@ -124,7 +131,7 @@ export const UsersScreen: React.FC = () => {
       if (orgFilter !== "all" && organization !== orgFilter) {
         return false;
       }
-      if (kindFilter !== "all" && (principal.kind ?? "unknown") !== kindFilter) {
+      if (kindFilter !== "all" && roleOf(principal) !== kindFilter) {
         return false;
       }
       if (!needle) return true;
@@ -137,37 +144,32 @@ export const UsersScreen: React.FC = () => {
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [items, query, orgFilter, kindFilter, nameFor]);
+  }, [items, query, orgFilter, kindFilter, nameFor, roleOf]);
 
   const groups = useMemo(() => {
-    const isApplication = (p: DirectoryPrincipal) => p.kind === "application" || (p.kind !== "admin" && ownedBy.has(p.subject));
-    const order: Array<["admin" | "application" | "unknown", string, string, (p: DirectoryPrincipal) => boolean]> = [
-      ["admin", u.kindAdmin, u.groupAdminHint, (p) => p.kind === "admin"],
-      ["application", u.kindApplication, u.groupApplicationHint, isApplication],
-      ["unknown", u.kindUnknown, u.groupUnknownHint, (p) => p.kind !== "admin" && !isApplication(p)],
-    ];
-    return order
-      .map(([kind, label, hint, test]) => {
-        const rows = displayed.filter(test);
-        const sections = new Map<string, DirectoryPrincipal[]>();
-        if (kind === "application") {
+    return ACCOUNT_ROLE_ORDER
+      .map((role) => {
+        const rows = displayed.filter((p) => roleOf(p) === role);
+        const bySection = new Map<string, DirectoryPrincipal[]>();
+        const sectioned = role === "application" || role === "portalStaff";
+        if (sectioned) {
           for (const row of rows) {
-            const key = (ownedBy.get(row.subject) ?? []).join(" · ");
-            sections.set(key, [...(sections.get(key) ?? []), row]);
+            const key = appsFor(row).join(" · ");
+            bySection.set(key, [...(bySection.get(key) ?? []), row]);
           }
         }
         return {
-          kind,
-          label,
-          hint,
+          kind: role,
+          label: roleLabels[role],
+          hint: roleHints[role],
           rows,
-          sections: kind === "application"
-            ? [...sections].sort(([x], [y]) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y, locale)))
+          sections: sectioned
+            ? [...bySection].sort(([x], [y]) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y, locale)))
             : [["", rows] as [string, DirectoryPrincipal[]]],
         };
       })
       .filter((group) => group.rows.length > 0);
-  }, [displayed, u, ownedBy, locale]);
+  }, [displayed, roleOf, appsFor, roleLabels, roleHints, locale]);
 
   const selectedName = selected ? nameFor(selected) : "";
 
@@ -240,7 +242,7 @@ export const UsersScreen: React.FC = () => {
                     ))}
                   </select>
                   <label className="sr-only" htmlFor="user-kind-filter">
-                    {u.filterKind}
+                    {u.filterRole}
                   </label>
                   <select
                     id="user-kind-filter"
@@ -250,10 +252,10 @@ export const UsersScreen: React.FC = () => {
                     }
                     className={SELECT_CLASS}
                   >
-                    <option value="all">{u.allKinds}</option>
-                    <option value="admin">{u.kindAdmin}</option>
-                    <option value="application">{u.kindApplication}</option>
-                    <option value="unknown">{u.kindUnknown}</option>
+                    <option value="all">{u.allRoles}</option>
+                    {ACCOUNT_ROLE_ORDER.map((role) => (
+                      <option key={role} value={role}>{roleLabels[role]}</option>
+                    ))}
                   </select>
                 </div>
               }
@@ -286,7 +288,7 @@ export const UsersScreen: React.FC = () => {
                         {u.tableUnit}
                       </th>
                       <th scope="col" className="px-2 py-2 font-semibold">
-                        {u.tableKind}
+                        {u.tableRole}
                       </th>
                       <th scope="col" className="px-2 py-2 font-semibold">
                         {u.tableStatus}
@@ -307,7 +309,7 @@ export const UsersScreen: React.FC = () => {
                     </tr>
                     {group.sections.map(([section, rows]) => (
                       <React.Fragment key={section || "none"}>
-                      {group.kind === "application" && (
+                      {(group.kind === "application" || group.kind === "portalStaff") && (
                         <tr>
                           <th scope="colgroup" colSpan={5} className="border-b border-[var(--border)] px-2 py-1.5 pl-6 text-left text-xs font-semibold text-[var(--muted)]">
                             <span className="inline-flex items-center gap-1.5">
@@ -322,7 +324,7 @@ export const UsersScreen: React.FC = () => {
                       const isSelf = user?.id === principal.subject;
                       return (
                         <tr
-                          key={principal.subject}
+                          key={`${principal.subject}:${principal.managementClient}`}
                           className="border-b border-[var(--border)]/60 last:border-0"
                         >
                           <td className="px-2 py-3">
@@ -344,7 +346,7 @@ export const UsersScreen: React.FC = () => {
                             {organizationOf(principal, u.noOrganization)}
                           </td>
                           <td className="px-2 py-3">
-                            <Badge variant="default">{kindLabel(principal)}</Badge>
+                            <Badge variant="default">{roleLabels[roleOf(principal)]}</Badge>
                           </td>
                           <td className="px-2 py-3">
                             <Badge
@@ -392,6 +394,7 @@ export const UsersScreen: React.FC = () => {
       <UserPermissionsDrawer
         principal={selected}
         name={selectedName}
+        roleLabel={selected ? roleLabels[roleOf(selected)] : ""}
         onClose={() => setSelected(null)}
       />
     </div>

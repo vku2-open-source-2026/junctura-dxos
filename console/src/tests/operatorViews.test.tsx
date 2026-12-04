@@ -212,6 +212,33 @@ describe("Sidebar, users and units", () => {
     expect(screen.queryByText(new RegExp(`${viStrings.users.kindUnknown} · `))).toBeNull();
   });
 
+  it("gives every account a role from its permissions and ties portal staff to their application", async () => {
+    const principal = (subject: string, managementClient: string, permissions: string[]) => ({
+      subject, issuer: "i", managementClient, permissions, enabled: true, displayName: null, organization: null, jobTitle: null, kind: null,
+    });
+    installApiFetch([
+      (url) => url.includes("/v1/directory/principals")
+        ? json(200, { truncated: false, items: [
+            principal("s1", "health-portal-web", ["audit.read"]),
+            principal("s2", "console", ["applications.approve", "trust.approve", "audit.read"]),
+            principal("s3", "console", ["directory.write"]),
+            principal("s4", "console", ["audit.read"]),
+            principal("s5", "console", []),
+          ] }) : undefined,
+      (url) => url.includes("/v1/applications?")
+        ? json(200, { items: [
+            { appId: "a1", displayName: "Cổng sức khỏe", ownerSubject: "x", state: "active", oauthClientId: "health-portal-backend-demo" },
+            { appId: "a2", displayName: "Cổng đã thu hồi", ownerSubject: "x", state: "revoked", oauthClientId: "health-portal-old" },
+          ], nextCursor: null }) : undefined,
+    ]);
+    await openScreen("users");
+    expect(await screen.findByText(`${viStrings.users.ownerApps}: Cổng sức khỏe`)).toBeTruthy();
+    for (const label of [viStrings.users.rolePortalStaff, viStrings.users.roleApprover, viStrings.users.roleDirectory, viStrings.users.roleViewer, viStrings.users.roleOther]) {
+      expect(screen.getAllByText(new RegExp(`^${label}( · 1)?$`)).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByText(new RegExp(`${viStrings.users.kindUnknown}`))).toBeNull();
+  });
+
   it("groups units by type name and shows group and member names, never keys", async () => {
     installApiFetch([
       (url) => url.includes("/v1/directory/units?")

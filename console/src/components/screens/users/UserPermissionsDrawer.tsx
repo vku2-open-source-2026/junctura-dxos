@@ -10,24 +10,19 @@ import { groupPermissions, organizationOf } from "./userMeta";
 interface UserPermissionsDrawerProps {
   principal: DirectoryPrincipal | null;
   name: string;
+  roleLabel: string;
   onClose: () => void;
 }
 
 export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({
   principal,
   name,
+  roleLabel,
   onClose,
 }) => {
   const { t } = useI18n();
   const u = t.users;
   const permissionNames = u.permissionNames as Record<string, string>;
-  const kindLabel = principal
-    ? principal.kind === "admin"
-      ? u.kindAdmin
-      : principal.kind === "application"
-        ? u.kindApplication
-        : u.kindUnknown
-    : "";
 
   return (
     <DetailDrawer
@@ -39,7 +34,7 @@ export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({
       {principal && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default">{kindLabel}</Badge>
+            <Badge variant="default">{roleLabel}</Badge>
             <Badge variant={principal.enabled ? "success" : "outline"}>
               {principal.enabled ? u.statusEnabled : u.statusDisabled}
             </Badge>
@@ -53,7 +48,7 @@ export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({
             </div>
             {principal.jobTitle && (
               <div>
-                <dt className="text-xs text-[var(--muted)]">{u.tableRole}</dt>
+                <dt className="text-xs text-[var(--muted)]">{u.jobTitle}</dt>
                 <dd className="mt-0.5 text-[var(--text)]">
                   {principal.jobTitle}
                 </dd>
