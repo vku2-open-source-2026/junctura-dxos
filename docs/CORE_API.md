@@ -124,6 +124,7 @@ Methods are included with each family; action suffixes are described in the link
 | `/v1/events` (GET) | Live task, record status and consent references over SSE | Bearer with `core-reader` and current resource authorization | Live events below |
 | `/v1/queues/{queue}` and its message, lease and dead-letter routes | Deliver background jobs across applications | Active enrolled backend with queue access | Message queues below |
 | `/v1/audit-events` (GET, POST), `/v1/audit-events:export` (GET), `/v1/audit-events/verify` (POST) | Append, query, export and verify the tenant audit chain | Active app writer for append. App self, assigned regulator or management `audit.read` for reads. Management `audit.read` for verify. | Application audit log below and [SECURITY.md](SECURITY.md) |
+| `/v1/lineage/records/{collection}` (GET) | Record references of one collection, newest first, to pick a record: identifier, creation time, version, archive time, unit and whether a consent subject exists; never content | Management `audit.read` with a verified issuer and client ID | Record lineage below |
 | `/v1/lineage/records/{collection}/{id}` (GET) | Owner, sharing, consent and audit history of one record | Management `audit.read` with a verified issuer and client ID | Record lineage below |
 | `/v1/metrics/traffic`, `/requests`, `/features` (GET) | Per-tenant, process-local traffic observations | Management `audit.read`; verified client ID | Traffic metrics below |
 | `/v1/directory/principals`, `/organizations` (GET) | Tenant principal/application directory | Management `audit.read` | Tenant directory below |
@@ -1000,6 +1001,17 @@ record owner, with `consumerAppId` or `recipientUnit` and `status`), `accesses` 
 `resourceId` is the record, in the management structural projection), `audit` (`verifyHint`) and `generatedAt`.
 The function never returns record `data` or the consent subject identifier, and SQL enforces tenant/permission through the
 private `junctura_lineage_api` role. Core signs an internal token with the verified caller's identity and tenant.
+
+`GET /v1/lineage/records/{collection}?ownerAppId=<uuid>` lists the record references of one collection owned by
+`ownerAppId`, newest first, so a person can pick a record instead of knowing its UUID. Optional `limit` (1–100, default
+50), `createdFrom` (inclusive) and `createdTo` (exclusive) take UTC timestamps ending in `Z`; `cursor` is the opaque
+`nextCursor` of the previous page and continues the same ordering (`createdAt`, then `id`, both descending). The body
+carries `ownerAppId`, `ownerAppName`, `collection`, `items` and `nextCursor` (`null` after the last page); each item
+holds only `id`, `createdAt`, `version`, `archivedAt`, `resourceUnit` and `hasConsentSubject`. It requires management
+`audit.read` with a verified issuer and client ID, sends `no-store` and accepts no other query parameters. A malformed
+collection, `ownerAppId`, `limit`, timestamp or cursor returns `400`; an application of another tenant returns `404`; a
+missing permission returns `403`. The function never returns record `data` or the consent subject identifier, and SQL
+enforces tenant and permission through the same private `junctura_lineage_api` role (migration 085).
 
 ## Internal protected audit contract
 

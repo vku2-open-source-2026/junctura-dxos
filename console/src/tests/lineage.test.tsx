@@ -120,8 +120,23 @@ function appStats() {
   };
 }
 
+const REF_ID = "66666666-6666-4666-8666-666666666666";
+function refList(extra: Record<string, unknown> = {}) {
+  return {
+    ownerAppId: OWNER_ID, ownerAppName: "Sổ dữ liệu A", collection: COLLECTION, nextCursor: null,
+    items: [
+      { id: RECORD_ID, createdAt: "2026-11-10T09:30:00.000Z", version: 2, archivedAt: null, resourceUnit: "unit-a", hasConsentSubject: true },
+      { id: REF_ID, createdAt: "2026-11-09T08:00:00.000Z", version: 1, archivedAt: "2026-11-09T09:00:00.000Z", resourceUnit: null, hasConsentSubject: false },
+    ],
+    ...extra,
+  };
+}
+
 function lineageRoute(status = 200, body: unknown = lineageFixture()) {
   return (url: string) => {
+    if (/\/v1\/lineage\/records\/[^/?]+\?/.test(url)) {
+      return status === 200 ? json(200, refList()) : json(status, { error: "x" });
+    }
     if (url.includes("/v1/lineage/records/")) {
       return json(status, body);
     }
@@ -156,7 +171,7 @@ describe("Data lineage screen", () => {
     expect(within(access).getByText(`${viStrings.lineage.revision}: 0`)).toBeInTheDocument();
     expect(screen.getByText(viStrings.lineage.state_active)).toBeInTheDocument();
     expect(screen.getByText(viStrings.lineage.state_revoked)).toBeInTheDocument();
-    const [url, init] = fetchMock.mock.calls.find(([url]) => String(url).includes("/v1/lineage/"))!;
+    const [url, init] = fetchMock.mock.calls.find(([url]) => String(url).includes(`/v1/lineage/records/${COLLECTION}/`))!;
     expect(url).toBe(`/api/v1/lineage/records/${COLLECTION}/${RECORD_ID}?ownerAppId=${OWNER_ID}`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
     expect(fetchMock.mock.calls.some(([url]) => /\/v[12]\/data\//.test(String(url)))).toBe(false);
@@ -279,6 +294,75 @@ describe("Data lineage screen", () => {
   });
 });
 
+describe("Record picker", () => {
+  beforeEach(resetState);
+
+  const pageRoute = (calls: string[]) => (url: string) => {
+    if (/\/v1\/lineage\/records\/[^/?]+\?/.test(url)) {
+      calls.push(url);
+      const first = !url.includes("cursor=");
+      return json(200, first ? refList({ nextCursor: "abc_DEF-1" }) : refList({
+        items: [{ id: "77777777-7777-4777-8777-777777777777", createdAt: "2026-11-08T07:00:00.000Z", version: 1, archivedAt: null, resourceUnit: "unit-b", hasConsentSubject: false }],
+      }));
+    }
+    return undefined;
+  };
+
+  it("lists record references newest first, without any content, and pages with the cursor", async () => {
+    const calls: string[] = [];
+    installApiFetch([pageRoute(calls), lineageRoute()]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
+    const table = await screen.findByRole("table", { name: viStrings.lineage.pickerTitle });
+    expect(within(table).getByText(`${RECORD_ID.slice(0, 8)}…`)).toBeInTheDocument();
+    expect(within(table).getByText(viStrings.lineage.pickerArchived)).toBeInTheDocument();
+    expect(within(table).getByText(viStrings.lineage.pickerConsent)).toBeInTheDocument();
+    expect(calls[0]).toContain(`/api/v1/lineage/records/${COLLECTION}?ownerAppId=${OWNER_ID}&limit=50`);
+    fireEvent.click(screen.getByRole("button", { name: viStrings.lineage.pickerMore }));
+    expect(await within(table).findByText("77777777…")).toBeInTheDocument();
+    expect(calls[1]).toContain("cursor=abc_DEF-1");
+    expect(screen.queryByRole("button", { name: viStrings.lineage.pickerMore })).toBeNull();
+  });
+
+  it("looks the picked record up without typing its ID", async () => {
+    const calls: string[] = [];
+    const fetchMock = installApiFetch([pageRoute(calls), lineageRoute()]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
+    await screen.findByRole("table", { name: viStrings.lineage.pickerTitle });
+    fireEvent.click(screen.getByRole("button", { name: `${viStrings.lineage.pickerView} ${RECORD_ID.slice(0, 8)}` }));
+    await screen.findByRole("table", { name: viStrings.lineage.accessesTitle });
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === `/api/v1/lineage/records/${COLLECTION}/${RECORD_ID}?ownerAppId=${OWNER_ID}`)).toBe(true);
+    expect((screen.getByPlaceholderText(viStrings.lineage.recordIdPlaceholder) as HTMLInputElement).value).toBe(RECORD_ID);
+  });
+
+  it("sends the chosen days as a UTC range and rejects a reversed range", async () => {
+    const calls: string[] = [];
+    installApiFetch([pageRoute(calls), lineageRoute()]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
+    await screen.findByRole("table", { name: viStrings.lineage.pickerTitle });
+    fireEvent.change(screen.getByLabelText(viStrings.lineage.pickerFrom), { target: { value: "2026-11-05" } });
+    fireEvent.change(screen.getByLabelText(viStrings.lineage.pickerTo), { target: { value: "2026-11-09" } });
+    await screen.findByText(viStrings.lineage.pickerLoaded.replace("{n}", "2"));
+    const last = calls.at(-1)!;
+    expect(last).toContain("createdFrom=2026-11-05T00%3A00%3A00Z");
+    expect(last).toContain("createdTo=2026-11-10T00%3A00%3A00Z");
+    const before = calls.length;
+    fireEvent.change(screen.getByLabelText(viStrings.lineage.pickerFrom), { target: { value: "2026-11-20" } });
+    expect(await screen.findByText(viStrings.lineage.pickerRangeInvalid)).toBeInTheDocument();
+    expect(calls.length).toBe(before);
+  });
+
+  it("shows a distinct message when the list is forbidden and offers nothing before the form is complete", async () => {
+    installApiFetch([(url) => /\/v1\/lineage\/records\/[^/?]+\?/.test(url) ? json(403, { error: "audit_permission_required" }) : undefined, lineageRoute()]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}`);
+    expect(await screen.findByText(viStrings.lineage.pickerForbidden)).toBeInTheDocument();
+    cleanup();
+    installApiFetch([lineageRoute()]);
+    openHash("lineage");
+    await screen.findByRole("heading", { level: 1, name: viStrings.lineage.title });
+    expect(screen.queryByRole("table", { name: viStrings.lineage.pickerTitle })).toBeNull();
+  });
+});
+
 describe("Lineage form helpers", () => {
   beforeEach(resetState);
 
@@ -324,7 +408,7 @@ describe("Lineage form helpers", () => {
     const shortcut = await screen.findByRole("button", { name: new RegExp(`${COLLECTION} · ${RECORD_ID.slice(0, 8)}`) });
     expect(shortcut).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: viStrings.lineage.recentClear }));
-    expect(screen.queryByRole("button", { name: new RegExp(RECORD_ID.slice(0, 8)) })).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`${COLLECTION} · ${RECORD_ID.slice(0, 8)}`) })).toBeNull();
     expect(JSON.parse(localStorage.getItem("junctura.console.lineage.recent") ?? "[]")).toEqual([]);
   });
 });

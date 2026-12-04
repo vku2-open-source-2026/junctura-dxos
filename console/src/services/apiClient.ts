@@ -259,6 +259,23 @@ export interface RecordLineageAccess {
   revision: number;
 }
 
+export interface RecordRef {
+  id: string;
+  createdAt: string;
+  version: number;
+  archivedAt: string | null;
+  resourceUnit: string | null;
+  hasConsentSubject: boolean;
+}
+
+export interface RecordRefList {
+  ownerAppId: string;
+  ownerAppName: string | null;
+  collection: string;
+  items: RecordRef[];
+  nextCursor: string | null;
+}
+
 export interface RecordLineage {
   record: RecordLineageRecord;
   shares: RecordLineageShare[];
@@ -1082,6 +1099,28 @@ export class ApiClient {
     );
     if (!res.ok) await this.fail(res, "record_lineage_unavailable");
     return (await res.json()) as RecordLineage;
+  }
+
+  /** Record references (identifier and metadata, never content) of one collection, newest first. */
+  public async listRecordRefs(params: {
+    collection: string;
+    ownerAppId: string;
+    limit?: number;
+    cursor?: string | null;
+    createdFrom?: string;
+    createdTo?: string;
+  }): Promise<RecordRefList> {
+    const query = new URLSearchParams({ ownerAppId: params.ownerAppId });
+    if (params.limit) query.set("limit", String(params.limit));
+    if (params.cursor) query.set("cursor", params.cursor);
+    if (params.createdFrom) query.set("createdFrom", params.createdFrom);
+    if (params.createdTo) query.set("createdTo", params.createdTo);
+    const res = await this.send(
+      `/v1/lineage/records/${encodeURIComponent(params.collection)}?${query.toString()}`,
+      { signal: AbortSignal.timeout(12000) }
+    );
+    if (!res.ok) await this.fail(res, "record_refs_unavailable");
+    return (await res.json()) as RecordRefList;
   }
 
   public async getDirectoryPrincipals(): Promise<DirectoryPrincipalsPage> {

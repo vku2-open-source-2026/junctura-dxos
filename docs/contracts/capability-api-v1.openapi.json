@@ -6706,6 +6706,129 @@
         "x-junctura-query-policy": "closed"
       }
     },
+    "/v1/lineage/records/{collection}": {
+      "get": {
+        "operationId": "listRecordLineageRefs",
+        "summary": "List record references of one collection, newest first, to pick a record for lineage",
+        "description": "Implemented. Returns identifiers and metadata only (creation time, version, archive time, unit and whether a consent subject exists) for the records of one application collection, newest first, with a keyset cursor. Record content and the consent subject identifier are never returned. Requires management audit.read; a collection of another tenant's application is not found.",
+        "tags": [
+          "audit-events"
+        ],
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "ownerAppId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive lower bound of the creation time, UTC (…Z).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "description": "Exclusive upper bound of the creation time, UTC (…Z).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Record references",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "./foundation-api.openapi.json#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordRefList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-junctura-required-permissions": [
+          "audit.read"
+        ],
+        "x-junctura-status": "implemented-record-lineage",
+        "x-junctura-source": "src/modules/audit/lineage.mjs",
+        "x-junctura-test-suite": "lineage",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-query-policy": "closed"
+      }
+    },
     "/v1/storage/summary": {
       "get": {
         "operationId": "getStorageSummary",
@@ -11748,6 +11871,83 @@
           "generatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "RecordRefList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownerAppId",
+          "ownerAppName",
+          "collection",
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "ownerAppId": {
+            "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+          },
+          "ownerAppName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "collection": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "createdAt",
+                "version",
+                "archivedAt",
+                "resourceUnit",
+                "hasConsentSubject"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "./foundation-api.openapi.json#/components/schemas/Uuid"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "archivedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "resourceUnit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hasConsentSubject": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
           }
         }
       },
