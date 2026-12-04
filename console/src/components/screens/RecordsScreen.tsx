@@ -133,7 +133,7 @@ export const RecordsScreen: React.FC = () => {
     );
   };
 
-  const applications = summary?.applications ?? [];
+  const applications = (summary?.applications ?? []).filter((app) => app.state !== "revoked");
   const withData = applications.filter((app) => app.collections.length > 0);
   const totals = summary?.totals.collections ?? [];
   const totalRecords = totals.reduce(

@@ -13,7 +13,8 @@ import {
 import type { ScreenId } from "../../constants/modules";
 import { useI18n } from "../../locales/i18n";
 import { useTheme } from "../../services/themeContext";
-import { useSession } from "../../services/session";
+import { roleKeyOf, useSession } from "../../services/session";
+import { roleText } from "../layout/SidebarAccount";
 import { useToast } from "../common/Toast";
 import { PageHeader } from "../layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../common/Card";
@@ -22,8 +23,8 @@ import { Button } from "../common/Button";
 
 function initials(name: string): string {
   return name
-    .split(/[\s._-]+/)
-    .filter(Boolean)
+    .split(" ")
+    .filter((word) => /^\p{L}/u.test(word))
     .slice(-2)
     .map((word) => word[0])
     .join("")
@@ -85,7 +86,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onNavigate }) => {
                   {user.name}
                 </h2>
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  <Badge variant="junctura">{user.roleName || "—"}</Badge>
+                  <Badge variant="junctura">{roleText(roleKeyOf(user.roles), t.session)}</Badge>
                 </div>
               </div>
             </div>
@@ -112,7 +113,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onNavigate }) => {
                   {s.roleLabel}
                 </dt>
                 <dd className="mt-0.5 font-medium text-stone-ink dark:text-slate-100">
-                  {user.roles.join(", ") || "—"}
+                  {roleText(roleKeyOf(user.roles), t.session)}
                 </dd>
               </div>
             </dl>

@@ -68,6 +68,7 @@ export const FilesScreen: React.FC = () => {
   const applications = useMemo<FileApplication[]>(
     () =>
       (summary?.applications ?? [])
+        .filter((app) => app.state !== "revoked")
         .filter(
           (app): app is FileApplication =>
             app.files !== null && app.files !== undefined

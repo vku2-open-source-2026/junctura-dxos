@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Round-node trust map. Layout never changes on selection: the chosen node grows,
 // its connections stay bright, everything else fades, and a detail card opens.
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { X } from "lucide-react";
-import type { TrustGraph, TrustGraphEdge, TrustGrantState } from "../../types";
+import type { TrustGraph, TrustGraphEdge, TrustGraphNode, TrustGrantState } from "../../types";
 import { useI18n } from "../../locales/i18n";
 import { Button } from "../common/Button";
 import { TRUST_GRAPH_STRINGS } from "./trustGraph.i18n";
 
 const W = 680;
-const H = 420;
 const R = 30;
 const STATES: TrustGrantState[] = ["active", "pending", "expired", "revoked"];
 export const EDGE_COLOR: Record<TrustGrantState, string> = {
@@ -23,7 +22,75 @@ const NODE_FILL = ["#E5F0F3", "#E6F5F3", "#FBF4EE", "#EDEFF6", "#F7ECE8", "#E4F2
 const SOON_MS = 7 * 86_400_000;
 const STATE_RANK: Record<TrustGrantState, number> = { active: 0, pending: 1, expired: 2, revoked: 3 };
 const IDLE_PER_ROW = 8;
-const IDLE_ROW_H = 112;
+const IDLE_ROW_H = 100;
+const ZONE_GAP = 12;
+const ZONE_TITLE_H = 34;
+
+/** A region of the map. Regions never overlap: each one owns a horizontal band of the canvas. */
+export interface Zone {
+  key: string;
+  idle: boolean;
+  nodes: TrustGraphNode[];
+  y: number;
+  h: number;
+}
+
+/**
+ * Splits the applications into bands: one per group of applications joined (directly or through
+ * others) by the visible connections, largest first, then one band for the unconnected ones.
+ */
+export function buildZones(nodes: TrustGraphNode[], pairs: Array<{ provider: string; consumer: string }>): Zone[] {
+  const parent = new Map(nodes.map((n) => [n.appId, n.appId]));
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root) as string;
+    parent.set(id, root);
+    return root;
+  };
+  const linkedIds = new Set<string>();
+  for (const p of pairs) {
+    if (!parent.has(p.provider) || !parent.has(p.consumer)) continue;
+    linkedIds.add(p.provider);
+    linkedIds.add(p.consumer);
+    parent.set(find(p.provider), find(p.consumer));
+  }
+  const groups = new Map<string, TrustGraphNode[]>();
+  for (const n of nodes) if (linkedIds.has(n.appId)) groups.set(find(n.appId), [...(groups.get(find(n.appId)) ?? []), n]);
+  const idleNodes = nodes.filter((n) => !linkedIds.has(n.appId));
+  const bands = [...groups.values()].sort((a, b) => b.length - a.length || a[0].displayName.localeCompare(b[0].displayName));
+  const zones: Zone[] = [];
+  let y = 0;
+  bands.forEach((group, i) => {
+    const h = group.length === 1 ? 160 : group.length <= 3 ? 250 : group.length <= 6 ? 350 : 440;
+    zones.push({ key: `group-${i}`, idle: false, nodes: group, y, h });
+    y += h + ZONE_GAP;
+  });
+  if (idleNodes.length) {
+    const h = ZONE_TITLE_H + 24 + Math.ceil(idleNodes.length / IDLE_PER_ROW) * IDLE_ROW_H;
+    zones.push({ key: "idle", idle: true, nodes: idleNodes, y, h });
+  }
+  return zones;
+}
+
+function defaultSpot(zone: Zone, index: number): { x: number; y: number } {
+  const n = zone.nodes.length;
+  if (zone.idle) {
+    const inRow = Math.min(IDLE_PER_ROW, n - Math.floor(index / IDLE_PER_ROW) * IDLE_PER_ROW);
+    return { x: (W * ((index % IDLE_PER_ROW) + 1)) / (inRow + 1), y: zone.y + ZONE_TITLE_H + 40 + Math.floor(index / IDLE_PER_ROW) * IDLE_ROW_H };
+  }
+  const cy = zone.y + ZONE_TITLE_H + (zone.h - ZONE_TITLE_H - 44) / 2;
+  if (n === 1) return { x: W / 2, y: cy };
+  if (n === 2) return { x: W / 2 + (index === 0 ? -170 : 170), y: cy };
+  const a = -Math.PI / 2 + (2 * Math.PI * index) / n;
+  return { x: W / 2 + 230 * Math.cos(a), y: cy + (zone.h - ZONE_TITLE_H - 120) / 2 * Math.sin(a) };
+}
+
+function clampToZone(zone: Zone, p: { x: number; y: number }): { x: number; y: number } {
+  return {
+    x: Math.min(W - R - 14, Math.max(R + 14, p.x)),
+    y: Math.min(zone.y + zone.h - R - 40, Math.max(zone.y + ZONE_TITLE_H + R, p.y)),
+  };
+}
 
 /** All visible grants between one provider and one consumer, drawn as one arrow. */
 interface Pair {
@@ -45,14 +112,6 @@ export function groupPairs(edges: TrustGraphEdge[]): Pair[] {
   return [...byKey.values()].map((pair) => {
     const grants = [...pair.grants].sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state]);
     return { ...pair, grants, state: grants[0].state };
-  });
-}
-
-export function circleLayout(count: number): Array<{ x: number; y: number }> {
-  if (count === 1) return [{ x: W / 2, y: H / 2 }];
-  return Array.from({ length: count }, (_, i) => {
-    const a = -Math.PI / 2 + (2 * Math.PI * i) / count;
-    return { x: W / 2 + 230 * Math.cos(a), y: H / 2 + 150 * Math.sin(a) };
   });
 }
 
@@ -95,24 +154,55 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
   const known = new Set(graph.nodes.map((n) => n.appId));
   const edges = graph.edges.filter((e) => (filter === "all" || e.state === filter) && known.has(e.providerAppId) && known.has(e.consumerAppId));
   const pairs = groupPairs(edges);
-  const idleNodes = graph.nodes.filter((n) => !edges.some((e) => e.providerAppId === n.appId || e.consumerAppId === n.appId));
-  const linked = graph.nodes.filter((n) => !idleNodes.includes(n));
-  const top = linked.length ? H : 70;
-  const idleRows = Math.ceil(idleNodes.length / IDLE_PER_ROW);
-  const height = idleNodes.length ? top + 44 + idleRows * IDLE_ROW_H : top;
+  const zones = buildZones(graph.nodes, pairs);
+  const height = zones.length ? zones[zones.length - 1].y + zones[zones.length - 1].h + 8 : 120;
+  const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({});
+  const [dragId, setDragId] = useState<string | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ id: string; x: number; y: number; travelled: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const pos = (() => {
-    const circle = circleLayout(linked.length);
     const map = new Map<string, { x: number; y: number; color: string }>();
-    graph.nodes.forEach((n, i) => {
-      const color = NODE_FILL[i % NODE_FILL.length];
-      const li = linked.indexOf(n);
-      if (li >= 0) return map.set(n.appId, { ...circle[li], color });
-      const ii = idleNodes.indexOf(n);
-      const inRow = Math.min(IDLE_PER_ROW, idleNodes.length - Math.floor(ii / IDLE_PER_ROW) * IDLE_PER_ROW);
-      map.set(n.appId, { x: (W * ((ii % IDLE_PER_ROW) + 1)) / (inRow + 1), y: top + 44 + Math.floor(ii / IDLE_PER_ROW) * IDLE_ROW_H + 40, color });
-    });
+    const colorOf = (id: string) => NODE_FILL[Math.max(0, graph.nodes.findIndex((n) => n.appId === id)) % NODE_FILL.length];
+    for (const zone of zones) {
+      zone.nodes.forEach((n, i) => {
+        const spot = moved[n.appId] ? clampToZone(zone, moved[n.appId]) : defaultSpot(zone, i);
+        map.set(n.appId, { ...spot, color: colorOf(n.appId) });
+      });
+    }
     return map;
   })();
+  const zoneOf = (id: string) => zones.find((z) => z.nodes.some((n) => n.appId === id));
+  const toSvg = (ev: React.PointerEvent) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return null;
+    return { x: ((ev.clientX - box.left) * W) / box.width, y: ((ev.clientY - box.top) * height) / box.height };
+  };
+  const nodeDown = (id: string) => (ev: React.PointerEvent) => {
+    drag.current = { id, x: ev.clientX, y: ev.clientY, travelled: false };
+    ev.currentTarget.setPointerCapture?.(ev.pointerId);
+  };
+  const nodeMove = (ev: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.travelled && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 5) return;
+    d.travelled = true;
+    setDragId(d.id);
+    const point = toSvg(ev);
+    const zone = zoneOf(d.id);
+    if (point && zone) setMoved((cur) => ({ ...cur, [d.id]: clampToZone(zone, point) }));
+  };
+  const nodeUp = (ev: React.PointerEvent) => {
+    if (drag.current?.travelled) suppressClick.current = true;
+    drag.current = null;
+    setDragId(null);
+    ev.currentTarget.releasePointerCapture?.(ev.pointerId);
+  };
+  const nudge = (id: string, dx: number, dy: number) => {
+    const zone = zoneOf(id);
+    const here = pos.get(id);
+    if (zone && here) setMoved((cur) => ({ ...cur, [id]: clampToZone(zone, { x: here.x + dx, y: here.y + dy }) }));
+  };
   const name = (id: string) => graph.nodes.find((n) => n.appId === id)?.displayName ?? "—";
 
   const selNode = sel?.kind === "node" ? sel.id : null;
@@ -144,7 +234,8 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
 
   return (
     <div>
-      <p className="mb-3 text-base text-slate-600 dark:text-slate-300">{s.desc}</p>
+      <p className="mb-1 text-base text-slate-600 dark:text-slate-300">{s.desc}</p>
+      <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">{s.dragHint}</p>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={s.status}>
         {(["all", ...STATES] as const).map((st) => (
           <button key={st} type="button" aria-pressed={filter === st} onClick={() => setFilter(st)}
@@ -159,7 +250,7 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900/40">
-        <svg viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full" role="img" aria-label={s.diagram(graph.nodes.length, graph.edges.length)}
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full touch-none" role="img" aria-label={s.diagram(graph.nodes.length, graph.edges.length)}
           onClick={(ev) => { if (ev.target === ev.currentTarget) pick(null); }}>
           <defs>
             {STATES.map((st) => (
@@ -168,15 +259,18 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
               </marker>
             ))}
           </defs>
-          {linked.length === 0 && (
-            <text x={W / 2} y={top / 2 + 5} textAnchor="middle" fontSize="15" className="fill-slate-500">{s.noneInFilter}</text>
+          {pairs.length === 0 && (
+            <text x={W / 2} y={16} textAnchor="middle" fontSize="13" className="fill-slate-500">{s.noneInFilter}</text>
           )}
-          {idleNodes.length > 0 && (
-            <g>
-              <line x1={16} x2={W - 16} y1={top + 8} y2={top + 8} stroke="#CBD5E1" strokeDasharray="4 4" />
-              <text x={16} y={top + 32} fontSize="14" fontWeight="600" className="fill-slate-600 dark:fill-slate-300">{s.idle(idleNodes.length)}</text>
+          {zones.map((zone, i) => (
+            <g key={zone.key} data-testid={`tg-zone-${zone.key}`}>
+              <rect x={8} y={zone.y + 2} width={W - 16} height={zone.h - 4} rx={12} fill={zone.idle ? "transparent" : "#FFFFFF"} fillOpacity={0.55}
+                stroke="#CBD5E1" strokeDasharray={zone.idle ? "4 4" : undefined} />
+              <text x={22} y={zone.y + 24} fontSize="14" fontWeight="600" className="fill-slate-600 dark:fill-slate-300">
+                {zone.idle ? s.idle(zone.nodes.length) : s.zoneLabel(i + 1, zone.nodes.length)}
+              </text>
             </g>
-          )}
+          ))}
           {pairs.map((pr) => {
             const lead = pr.grants[0];
             const multi = pr.grants.length > 1;
@@ -223,11 +317,19 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
             return (
               <g key={n.appId} data-testid={`tg-node-${n.appId}`} role="button" tabIndex={0} aria-pressed={big}
                 aria-label={`${n.displayName} — ${s.appState[n.state] ?? n.state}`}
-                className="cursor-pointer outline-none" onClick={() => pick({ kind: "node", id: n.appId })}
-                onKeyDown={keyPick({ kind: "node", id: n.appId })}
+                className="cursor-grab outline-none active:cursor-grabbing"
+                onPointerDown={nodeDown(n.appId)} onPointerMove={nodeMove} onPointerUp={nodeUp} onPointerCancel={nodeUp}
+                onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } pick({ kind: "node", id: n.appId }); }}
+                onKeyDown={(ev) => {
+                  const step = ev.shiftKey ? 12 : 0;
+                  if (step && ev.key.startsWith("Arrow")) {
+                    ev.preventDefault();
+                    nudge(n.appId, ev.key === "ArrowLeft" ? -step : ev.key === "ArrowRight" ? step : 0, ev.key === "ArrowUp" ? -step : ev.key === "ArrowDown" ? step : 0);
+                  } else keyPick({ kind: "node", id: n.appId })(ev);
+                }}
                 style={{ opacity: lit ? 1 : 0.35, transition: "opacity 200ms" }}>
                 <title>{n.displayName}</title>
-                <g style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${big ? 1.25 : 1})`, transition: "transform 220ms ease-out" }}>
+                <g style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${big ? 1.25 : 1})`, transition: dragId === n.appId ? "none" : "transform 220ms ease-out" }}>
                   {big && <circle r={R + 8} fill="none" stroke="#0F9F8F" strokeOpacity={0.35} strokeWidth={6} />}
                   <circle r={R} fill={p.color} stroke={big ? "#0F9F8F" : n.state === "active" ? "#64748B" : "#D08A1C"}
                     strokeWidth={big ? 3 : 1.5} strokeDasharray={n.state === "active" ? undefined : "4 3"} />
@@ -235,7 +337,7 @@ export const TrustGraphView: React.FC<Props> = ({ graph, canRevoke = false, onRe
                 </g>
                 <text x={p.x} y={p.y + (big ? R * 1.25 : R) + 18} textAnchor="middle" fontSize="15" fontWeight="600"
                   className="fill-slate-700 stroke-slate-50 dark:fill-slate-100 dark:stroke-slate-900"
-                  style={{ paintOrder: "stroke", strokeWidth: 4, transition: "y 220ms" }}>{shortName(n.displayName)}</text>
+                  style={{ paintOrder: "stroke", strokeWidth: 4 }}>{shortName(n.displayName)}</text>
               </g>
             );
           })}

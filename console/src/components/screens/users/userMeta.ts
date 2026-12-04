@@ -44,6 +44,38 @@ export function displayNameOf(
   return principal.displayName?.trim() || unnamed;
 }
 
+export interface NameLabels {
+  unnamed: string;
+  server: string;
+  approver: string;
+  directory: string;
+  portalStaff: string;
+  apps: string; // "{n} ứng dụng"
+}
+
+/**
+ * The account's own display name, else a name derived from where the Core says it comes from:
+ * the applications it owns, the approval permission it holds, the directory permission or the
+ * portal client it signs in through. `portalIndex` numbers portal accounts stably.
+ */
+export function accountNameOf(
+  principal: DirectoryPrincipal,
+  ownedApps: readonly string[],
+  portalIndex: number,
+  labels: NameLabels
+): string {
+  const own = principal.displayName?.trim();
+  if (own) return own;
+  if (ownedApps.length > 0) {
+    const what = ownedApps.length <= 2 ? ownedApps.join(", ") : labels.apps.replace("{n}", String(ownedApps.length));
+    return `${labels.server} · ${what}`;
+  }
+  if (principal.permissions.includes("trust.approve") || principal.permissions.includes("applications.approve")) return labels.approver;
+  if (principal.permissions.includes("directory.write")) return labels.directory;
+  if (principal.managementClient.endsWith("-web")) return `${labels.portalStaff} ${portalIndex}`;
+  return labels.unnamed;
+}
+
 export function organizationOf(
   principal: DirectoryPrincipal,
   fallback: string

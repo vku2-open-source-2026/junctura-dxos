@@ -4,12 +4,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { LogOut, Settings, UserRound } from "lucide-react";
 import type { ScreenId } from "../../constants/modules";
 import { useI18n } from "../../locales/i18n";
-import { useSession } from "../../services/session";
+import { roleKeyOf, useSession } from "../../services/session";
+
+export function roleText(
+  key: "admin" | "manager" | "viewer",
+  labels: { roleAdmin: string; roleManager: string; roleViewer: string }
+): string {
+  return key === "admin" ? labels.roleAdmin : key === "manager" ? labels.roleManager : labels.roleViewer;
+}
 
 function initials(name: string): string {
   return name
     .split(" ")
-    .filter(Boolean)
+    .filter((word) => /^\p{L}/u.test(word))
     .slice(-2)
     .map((word) => word[0])
     .join("")
@@ -49,7 +56,7 @@ export const SidebarAccount: React.FC<SidebarAccountProps> = ({
     };
   }, [open]);
 
-  const roleLabel = user ? user.roleName : "";
+  const roleLabel = user ? roleText(roleKeyOf(user.roles), t.session) : "";
 
   return (
     <div

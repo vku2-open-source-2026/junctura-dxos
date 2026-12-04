@@ -15,7 +15,7 @@ import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { SearchFilterBar } from "../../common/SearchFilterBar";
-import { displayNameOf, organizationOf } from "./userMeta";
+import { accountNameOf, organizationOf } from "./userMeta";
 import { UserPermissionsDrawer } from "./UserPermissionsDrawer";
 
 type KindFilter = "all" | "admin" | "application" | "unknown";
@@ -77,17 +77,36 @@ export const UsersScreen: React.FC = () => {
     return api.subscribe(() => void load());
   }, [load]);
 
-  const nameFor = useCallback(
-    (principal: DirectoryPrincipal) => displayNameOf(principal, u.unnamed),
-    [u.unnamed]
-  );
-
   const kindLabel = (principal: DirectoryPrincipal) =>
     principal.kind === "admin"
       ? u.kindAdmin
       : principal.kind === "application"
         ? u.kindApplication
         : u.kindUnknown;
+
+  // An account belongs to the applications whose owner it is (application.ownerSubject).
+  const ownedBy = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const app of apps) {
+      if (app.state === "revoked") continue;
+      map.set(app.ownerSubject, [...(map.get(app.ownerSubject) ?? []), app.displayName]);
+    }
+    for (const names of map.values()) names.sort((a, b) => a.localeCompare(b, locale));
+    return map;
+  }, [apps, locale]);
+
+  const portalOrder = useMemo(
+    () => new Map(items.filter((p) => p.managementClient.endsWith("-web") && !p.displayName?.trim()).map((p) => p.subject).sort().map((subject, index) => [subject, index + 1])),
+    [items]
+  );
+
+  const nameFor = useCallback(
+    (principal: DirectoryPrincipal) =>
+      accountNameOf(principal, ownedBy.get(principal.subject) ?? [], portalOrder.get(principal.subject) ?? 0, {
+        unnamed: u.unnamed, server: u.nameServer, approver: u.nameApprover, directory: u.nameDirectory, portalStaff: u.namePortalStaff, apps: u.nameApps,
+      }),
+    [ownedBy, portalOrder, u]
+  );
 
   const organizations = useMemo(() => {
     const values = new Set<string>();
@@ -119,16 +138,6 @@ export const UsersScreen: React.FC = () => {
       return haystack.includes(needle);
     });
   }, [items, query, orgFilter, kindFilter, nameFor]);
-
-  // An account belongs to the applications whose owner it is (application.ownerSubject).
-  const ownedBy = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const app of apps) {
-      map.set(app.ownerSubject, [...(map.get(app.ownerSubject) ?? []), app.displayName]);
-    }
-    for (const names of map.values()) names.sort((a, b) => a.localeCompare(b, locale));
-    return map;
-  }, [apps, locale]);
 
   const groups = useMemo(() => {
     const isApplication = (p: DirectoryPrincipal) => p.kind === "application" || (p.kind !== "admin" && ownedBy.has(p.subject));

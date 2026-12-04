@@ -36,6 +36,7 @@ export const EcosystemScreen: React.FC = () => {
   const [stats, setStats] = useState<ApplicationStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<StatsError>(null);
+  const [showRevoked, setShowRevoked] = useState(false);
 
   const locale = language === "vi" ? "vi-VN" : "en-US";
   const number = (value: number) =>
@@ -66,6 +67,10 @@ export const EcosystemScreen: React.FC = () => {
     void load();
     return api.subscribe(() => void load());
   }, [load]);
+
+  // Revoked applications stay in the Core's records but are not part of the running system.
+  const revokedCount = stats?.applications.filter((a) => a.state === "revoked").length ?? 0;
+  const rows = stats ? stats.applications.filter((a) => showRevoked || a.state !== "revoked") : [];
 
   const permissionBlock = (
     <Card>
@@ -136,13 +141,13 @@ export const EcosystemScreen: React.FC = () => {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <StatCard
               title={e.statApplications}
-              value={number(stats.totals.applications)}
+              value={number(rows.length)}
               subtitle={e.statApplicationsHint}
               icon={<Boxes className="h-4 w-4" aria-hidden="true" />}
             />
             <StatCard
               title={e.statActive}
-              value={number(stats.totals.activeApplications)}
+              value={number(rows.filter((a) => a.state === "active").length)}
               subtitle={e.statActiveHint}
               icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
             />
@@ -160,13 +165,13 @@ export const EcosystemScreen: React.FC = () => {
             />
             <StatCard
               title={e.statConnections}
-              value={number(stats.totals.activeConnections)}
+              value={number(rows.reduce((sum, a) => sum + a.connections.given, 0))}
               subtitle={e.statConnectionsHint}
               icon={<Link2 className="h-4 w-4" aria-hidden="true" />}
             />
           </div>
 
-          {stats.applications.length === 0 ? (
+          {rows.length === 0 && revokedCount === 0 ? (
             <Card>
               <CardContent>
                 <EmptyState
@@ -185,6 +190,16 @@ export const EcosystemScreen: React.FC = () => {
                     {e.tableHint}
                   </p>
                 </div>
+                {revokedCount > 0 && (
+                  <label className="flex items-center gap-2 text-sm text-[var(--text)]">
+                    <input
+                      type="checkbox"
+                      checked={showRevoked}
+                      onChange={(event) => setShowRevoked(event.target.checked)}
+                    />
+                    {e.showRevoked.replace("{n}", String(revokedCount))}
+                  </label>
+                )}
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
@@ -224,7 +239,7 @@ export const EcosystemScreen: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {stats.applications.map((application) => (
+                      {rows.map((application) => (
                         <tr
                           key={application.id}
                           className="border-b border-[var(--border)]/60 last:border-0"

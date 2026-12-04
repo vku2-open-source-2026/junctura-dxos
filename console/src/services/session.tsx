@@ -4,6 +4,8 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
+  useState,
   useMemo,
 } from "react";
 import type { PermId } from "../constants/modules";
@@ -38,6 +40,16 @@ export function permissionsFromRoles(roles: readonly string[]): PermId[] {
   return permissions;
 }
 
+export type RoleKey = "admin" | "manager" | "viewer";
+
+/** The console role of an account, from the console role the Core reports, else from the Core roles. */
+export function roleKeyOf(roles: readonly string[]): RoleKey {
+  if (roles.includes("console-admin")) return "admin";
+  if (roles.includes("console-manager")) return "manager";
+  if (roles.includes("console-viewer")) return "viewer";
+  return roles.includes("core-writer") ? "admin" : "viewer";
+}
+
 export function isReadOnlyPermissions(
   permissions: readonly PermId[]
 ): boolean {
@@ -64,16 +76,32 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({
   identity,
   children,
 }) => {
+  // The Core identity carries no display name; the account directory does.
+  const [directoryName, setDirectoryName] = useState<{ subject: string; name: string } | null>(null);
+  const subject = identity?.subject;
+  const needsName = Boolean(subject) && !identity?.preferredUsername;
+  useEffect(() => {
+    if (!needsName || !subject) return;
+    let current = true;
+    api.getDirectoryPrincipals()
+      .then((page) => {
+        const name = page.items.find((p) => p.subject === subject)?.displayName?.trim();
+        if (current && name) setDirectoryName({ subject, name });
+      })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [needsName, subject]);
+
   const user = useMemo<SessionUser | null>(() => {
     if (!identity) return null;
     return {
       id: identity.subject,
-      name: identity.preferredUsername || identity.subject,
+      name: identity.preferredUsername || (directoryName?.subject === identity.subject ? directoryName.name : "") || identity.subject,
       tenantId: identity.tenantId,
       roles: identity.consoleRole ? [...identity.roles, `console-${identity.consoleRole}`] : identity.roles,
       roleName: identity.roles.join(", "),
     };
-  }, [identity]);
+  }, [identity, directoryName]);
 
   const permissions = useMemo<PermId[]>(
     () => permissionsFromRoles(identity?.consoleRole === "viewer" ? ["core-reader"] : identity?.roles ?? []),

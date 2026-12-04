@@ -37,6 +37,17 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
     return api.subscribe(() => void load());
   }, [load]);
 
+  // Revoked applications are no longer part of the running system: leave them, and their grants, out.
+  const live = React.useMemo(() => {
+    if (!graph) return null;
+    const nodes = graph.nodes.filter((n) => n.state !== "revoked");
+    const ids = new Set(nodes.map((n) => n.appId));
+    return {
+      graph: { ...graph, nodes, edges: graph.edges.filter((e) => ids.has(e.providerAppId) && ids.has(e.consumerAppId)) },
+      hidden: graph.nodes.length - nodes.length,
+    };
+  }, [graph]);
+
   const revoke = async (edge: TrustGraphEdge, reason: string) => {
     await api.revokeTrustGrant(edge, reason);
     await load();
@@ -64,19 +75,20 @@ export const TrustGraphCard: React.FC<{ canRevoke?: boolean; onChanged?: () => v
         <p role="alert" className="py-8 text-center text-sm text-rose-700 dark:text-rose-300">
           {language === "vi" ? "Chưa tải được sơ đồ. Thử lại sau." : "Could not load the map. Try again later."}
         </p>
-      ) : graph && mode === "borrow" ? (
-        <WhoBorrowsView graph={graph} />
-      ) : graph && mode === "layers" ? (
-        <LayersView graph={graph} />
-      ) : graph ? (
+      ) : live && mode === "borrow" ? (
+        <WhoBorrowsView graph={live.graph} />
+      ) : live && mode === "layers" ? (
+        <LayersView graph={live.graph} />
+      ) : live ? (
         <TrustGraphView
-          graph={graph}
-          canRevoke={canRevoke && graph.readOnly !== true}
+          graph={live.graph}
+          canRevoke={canRevoke && live.graph.readOnly !== true}
           onRevoke={revoke}
         />
       ) : (
         <div className="h-72 animate-pulse rounded-md bg-slate-100 dark:bg-slate-800" />
       )}
+      {live && live.hidden > 0 && <p className="mt-2 text-xs text-slate-500">{s.hiddenRevoked(live.hidden)}</p>}
     </section>
   );
 };
