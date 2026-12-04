@@ -19,7 +19,7 @@ interface Props {
   ownerAppId: string;
   collection: string;
   selectedId: string;
-  onPick: (id: string) => void;
+  onPick: (id: string, trigger: HTMLButtonElement) => void;
 }
 
 // A date picked by the person is a UTC day: from the start of that day, up to the start of the day after the end date.
@@ -158,7 +158,7 @@ export const RecordPicker: React.FC<Props> = ({ ownerAppId, collection, selected
                           variant="outline"
                           size="sm"
                           aria-label={`${l.pickerView} ${item.id.slice(0, 8)}`}
-                          onClick={() => onPick(item.id)}
+                          onClick={(event) => onPick(item.id, event.currentTarget)}
                         >
                           {l.pickerView}
                         </Button>
