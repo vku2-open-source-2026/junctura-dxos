@@ -8,6 +8,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-04
+
 - Console: draw Units as a top-down organisation chart, with parent links when supplied by the directory and wrapped rows of unit cards. Cards show member and application totals and readable type names when available. The chart supports panning, zoom, full-screen presentation and four read-only examples.
 
 - Console: resolve directory member and group names, preserve known unit types, and list accounts by linked application with name, sign-in ID, and status. Show member names and groups in Units and display exact platform permission codes per management client in account details.
