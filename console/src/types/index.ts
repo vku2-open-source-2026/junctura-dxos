@@ -583,6 +583,17 @@ export interface RecentRequest {
   durationMs: number;
 }
 
+export type DirectoryAccountKind = "admin" | "staff" | "end-user" | "application" | "unclassified";
+
+export interface DirectoryAccount {
+  subject: string;
+  displayName: string | null;
+  kind: DirectoryAccountKind;
+  enabled: boolean;
+  units: { id: string; name: string; groups: { id: string; name: string }[] }[];
+  management: { clientId: string; enabled: boolean; permissions: string[] }[];
+}
+
 export type DirectoryPrincipalKind = "admin" | "application";
 
 export interface DirectoryPrincipal {

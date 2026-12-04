@@ -2369,6 +2369,166 @@
         "x-junctura-test-suite": "workflow-delegated"
       }
     },
+    "/v1/directory/accounts": {
+      "get": {
+        "operationId": "listDirectoryAccounts",
+        "summary": "List tenant accounts",
+        "description": "Pages through the last complete identity synchronization by subject. Requires a direct bearer with a verified client and audit.read. Search matches names of accounts, confirmed units and groups. Filtering happens before pagination. The cursor is bound to the tenant, issuer and filters.",
+        "tags": [
+          "application-admin"
+        ],
+        "security": [
+          {
+            "coreBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of accounts.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Continue with the same search and filters.",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive name search.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Account type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "application",
+                "admin",
+                "staff",
+                "end-user",
+                "unclassified"
+              ]
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "required": false,
+            "description": "Confirmed unit identifier.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryAccountPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "subject": "sample-user",
+                      "displayName": "An Tran",
+                      "kind": "staff",
+                      "enabled": true,
+                      "units": [
+                        {
+                          "id": "office-a",
+                          "name": "Office A",
+                          "groups": [
+                            {
+                              "id": "reviewers",
+                              "name": "Reviewers"
+                            }
+                          ]
+                        }
+                      ],
+                      "management": [
+                        {
+                          "clientId": "operations",
+                          "enabled": false,
+                          "permissions": [
+                            "audit.read"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlannedRateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "x-junctura-query-policy": "closed",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-authority": "tenant",
+        "x-junctura-permission": "audit.read",
+        "x-junctura-source": "src/modules/directory/directory.mjs",
+        "x-junctura-test-suite": "directory"
+      }
+    },
     "/v1/directory/unit-types": {
       "get": {
         "operationId": "listDirectoryUnitType",
@@ -2652,7 +2812,7 @@
       "get": {
         "operationId": "listDirectoryUnit",
         "summary": "List units",
-        "description": "An enrolled tenant directory administrator reads rows in ascending identifier order. The existing principal and organization tree are separate views.",
+        "description": "Reads units in ascending identifier order. Requires directory.write or a direct bearer with a verified client and audit.read.",
         "tags": [
           "application-admin"
         ],
@@ -2711,7 +2871,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/PlannedForbidden"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -12395,6 +12555,130 @@
       }
     },
     "schemas": {
+      "DirectoryAccountPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryAccount"
+            },
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DirectoryAccount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject",
+          "displayName",
+          "kind",
+          "enabled",
+          "units",
+          "management"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "admin",
+              "staff",
+              "end-user",
+              "unclassified"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "groups"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "groups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "management": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "clientId",
+                "enabled",
+                "permissions"
+              ],
+              "properties": {
+                "clientId": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "permissions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "QueuePolicyWrite": {
         "type": "object",
         "properties": {

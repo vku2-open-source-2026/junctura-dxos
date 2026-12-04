@@ -72,67 +72,49 @@ describe("Task 37 — organisation tree", () => {
 describe("Task 37 — users table", () => {
   beforeEach(resetState);
 
-  it("filters by organisation and type and opens the permission drawer", async () => {
+  it("loads more accounts and restarts from the first page when the search or filters change", async () => {
+    const requests: URLSearchParams[] = [];
+    const unit = { id: "office-a", name: "Đơn vị xét duyệt", groups: [] };
+    const items = [
+      { subject: "admin-1", displayName: "Nguyễn Văn A", kind: "admin", enabled: true, units: [unit], management: [] },
+      { subject: "staff-1", displayName: "Trần Văn B", kind: "staff", enabled: true, units: [], management: [] },
+    ];
     installApiFetch([
-      (url) =>
-        url.includes("/v1/directory/principals")
-          ? json(200, {
-              items: [
-                principal({
-                  subject: "admin-1",
-                  displayName: "Nguyễn Văn A",
-                  organization: "Đơn vị xét duyệt",
-                  jobTitle: "Quản trị nền tảng",
-                  permissions: ["identity.admin"],
-                  kind: "admin",
-                }),
-                principal({
-                  subject: "app-1",
-                  displayName: null,
-                  organization: "Đơn vị đề nghị",
-                  permissions: ["trust.approve"],
-                  kind: "application",
-                }),
-              ],
-              truncated: false,
-            })
-          : undefined,
+      url => url.includes("/v1/directory/units?") ? json(200, {
+        items: [{ unit: unit.id, unitType: "office", name: unit.name }], nextCursor: null,
+      }) : undefined,
+      url => {
+        if (!url.includes("/v1/directory/accounts?")) return undefined;
+        const params = new URL(url, "https://console.example").searchParams;
+        requests.push(params);
+        if (params.has("q") || params.has("kind") || params.has("unit")) return json(200, { items: [items[0]], nextCursor: null });
+        return params.get("cursor") === "page-two"
+          ? json(200, { items: [items[1]], nextCursor: null })
+          : json(200, { items: [items[0]], nextCursor: "page-two" });
+      },
     ]);
     await openScreen("users");
-    await screen.findByRole("heading", {
-      level: 1,
-      name: viStrings.users.title,
-    });
-
     expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
-    expect(
-      screen.getAllByText(viStrings.users.kindAdmin).length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(viStrings.users.kindApplication).length
-    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: viStrings.users.loadMore }));
+    expect(await screen.findByText("Trần Văn B")).toBeInTheDocument();
+    expect(requests.at(-1)?.get("cursor")).toBe("page-two");
 
-    fireEvent.change(screen.getByLabelText(viStrings.users.filterUnit), {
-      target: { value: "Đơn vị đề nghị" },
-    });
-    expect(screen.queryByText("Nguyễn Văn A")).toBeNull();
-    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(viStrings.users.filterUnit), { target: { value: unit.id } });
+    expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
+    expect(requests.at(-1)?.get("unit")).toBe(unit.id);
+    expect(requests.at(-1)?.has("cursor")).toBe(false);
+    expect(screen.queryByText("Trần Văn B")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(viStrings.users.filterUnit), {
-      target: { value: "all" },
-    });
-    fireEvent.change(screen.getByLabelText(viStrings.users.filterRole), {
-      target: { value: "admin" },
-    });
-    expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(screen.queryByText(viStrings.users.nameApprover)).toBeNull();
+    fireEvent.change(screen.getByLabelText(viStrings.users.filterKind), { target: { value: "admin" } });
+    expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
+    expect(requests.at(-1)?.get("kind")).toBe("admin");
+    fireEvent.change(screen.getByPlaceholderText(viStrings.users.searchPlaceholder), { target: { value: "Nguyễn" } });
+    expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
+    expect(requests.at(-1)?.get("q")).toBe("Nguyễn");
+    expect(requests.at(-1)?.has("cursor")).toBe(false);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: viStrings.users.viewPermissions })
-    );
-    expect(
-      await screen.findByText(viStrings.users.permissionNames["identity.admin"])
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: viStrings.users.viewAccount }));
+    expect(await screen.findByText(viStrings.users.accountDrawerTitle)).toBeInTheDocument();
+    expect(screen.queryByText(viStrings.users.tablePermissions)).toBeNull();
   });
 });

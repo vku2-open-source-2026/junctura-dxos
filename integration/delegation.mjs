@@ -145,6 +145,7 @@ test("delegation uses the current user assignment and the narrower authority of 
   assert.deepEqual((await json(await request(recordPath, readerA), 200)).items.map(row => row.id), [recordA.id]);
   await denial(await insert(readerA, "Denied"), "capability_not_granted", reader);
   await denial(await request("/v1/applications", writerA), "capability_not_granted", userA);
+  assert.equal((await request("/v1/directory/accounts?q=Example", writerA)).status, 403);
 
   assert.equal((await fixture.admin(`users/${actorSubject}/role-mappings/realm`, [coreWriter], "DELETE")).status, 204);
   const actorRead = await actorToken();

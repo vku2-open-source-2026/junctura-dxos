@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 // Tenant directory and durable management writes.
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { applicationToken } from "../applications/applications.mjs";
 import { createDirectorySync } from "./keycloak.mjs";
@@ -9,6 +9,7 @@ import { signInternalToken } from "../../platform/security/internal-token.mjs";
 import { HttpError, json, readBody, requireWriter } from "../../platform/http/http.mjs";
 import { parseStrictJson } from "../capability/compatibility/compatibility.mjs";
 
+export const DIRECTORY_ACCOUNTS_PATH = "/v1/directory/accounts";
 export const DIRECTORY_PRINCIPALS_PATH = "/v1/directory/principals";
 export const DIRECTORY_ORGANIZATIONS_PATH = "/v1/directory/organizations";
 export const DIRECTORY_MANAGEMENT_PATH = "/v1/directory/";
@@ -93,19 +94,21 @@ async function readManagementBody(request) {
   return value;
 }
 
-async function command(config, identity, operation, payload, worker = false) {
+const workerToken = (config, identity) => signInternalToken(config.dataSecret, {
+  role: "junctura_directory_worker", tenant_id: identity.tenantId, iss: identity.issuer,
+  aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 30,
+});
+
+async function directoryRpc(config, rpc, tokenFor, args) {
   if (!config.dataUrl) throw new HttpError(503, "directory_unavailable");
   let result;
   try {
-    const token = worker
-      ? signInternalToken(config.dataSecret, { role: "junctura_directory_worker", tenant_id: identity.tenantId,
-        aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 30 })
-      : applicationToken(identity, config.dataSecret, "junctura_directory_api");
-    const db = await fetch(`${config.dataUrl}/rpc/directory_command`, {
+    const token = tokenFor();
+    const db = await fetch(`${config.dataUrl}/rpc/${rpc}`, {
       method: "POST", redirect: "error",
       headers: { Authorization: `Bearer ${token}`,
         "Content-Type": "application/json" },
-      body: JSON.stringify({ operation, payload }),
+      body: JSON.stringify(args),
       signal: AbortSignal.timeout(5000),
     });
     if (!db.ok) throw Error();
@@ -114,6 +117,21 @@ async function command(config, identity, operation, payload, worker = false) {
   if (result?.error) throw new HttpError(result.status, result.error);
   if (![200, 201, 204].includes(result?.status)) throw new HttpError(503, "directory_unavailable");
   return result;
+}
+
+function command(config, identity, operation, payload, worker = false) {
+  return directoryRpc(config, "directory_command", () => worker ? workerToken(config, identity)
+    : applicationToken(identity, config.dataSecret, "junctura_directory_api"), { operation, payload });
+}
+
+function accountReadRpc(config, identity, rpc, payload) {
+  if (!identity.clientId) throw new HttpError(403, "verified_client_required");
+  if (identity.actor || !identity.roles.includes("core-reader")) throw new HttpError(403, "directory_permission_required");
+  return directoryRpc(config, rpc, () => signInternalToken(config.dataSecret, {
+    role: "junctura_directory_api", tenant_id: identity.tenantId, iss: identity.issuer,
+    sub: identity.subject, client_id: identity.clientId, directory_direct_reader: true,
+    aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 30,
+  }), { payload });
 }
 
 async function withLease(config, rpc, run, waitForLease = true) {
@@ -130,7 +148,7 @@ async function withLease(config, rpc, run, waitForLease = true) {
     }
   }
   try {
-    return await run(fenced, provider);
+    return await run(fenced, provider, lease);
   } catch (error) {
     if (error instanceof HttpError) throw error;
     if (error?.code === "not_found") throw new HttpError(404, "not_found");
@@ -152,32 +170,37 @@ async function applyJob(tenant, rpc, provider, { kind, remove, keys, groups, gen
   await rpc(`${kind}${remove ? "_delete" : ""}_confirm`, { ...keys, generation });
 }
 
+async function* directoryTenants(config) {
+  let after;
+  for (;;) {
+    const { value: tenants } = await command(config, {}, "sync_tenants", { after }, true);
+    if (!tenants.length) return;
+    yield* tenants;
+    after = tenants.at(-1);
+  }
+}
+
 // Each pass also checks confirmed rows and tombstones for late provider writes.
 export function startDirectoryReconciler(config, delay = 30_000) {
   if (!config.dataUrl || !createDirectorySync(config)) return undefined;
   let stopped = false;
   async function sweep() {
-    let after;
-    do {
-      const { value: tenants } = await command(config, {}, "sync_tenants", { after }, true);
-      if (!tenants.length) break;
-      for (const tenantId of tenants) {
-        const rpc = (operation, payload) => command(config, { tenantId }, operation, payload, true);
-        let cursor;
-        while (!stopped) {
-          let job;
-          try {
-            await withLease(config, rpc, async (fenced, provider) => {
-              ({ value: job } = await fenced("sync_next", { after: cursor }));
-              if (job && !stopped) await applyJob(tenantId, fenced, provider, job);
-            }, false);
-          } catch { /* An unavailable row is retried on the next pass. */ }
-          if (!job) break;
-          cursor = job.cursor;
-        }
+    for await (const tenantId of directoryTenants(config)) {
+      if (stopped) break;
+      const rpc = (operation, payload) => command(config, { tenantId }, operation, payload, true);
+      let cursor;
+      while (!stopped) {
+        let job;
+        try {
+          await withLease(config, rpc, async (fenced, provider) => {
+            ({ value: job } = await fenced("sync_next", { after: cursor }));
+            if (job && !stopped) await applyJob(tenantId, fenced, provider, job);
+          }, false);
+        } catch { /* An unavailable row is retried on the next pass. */ }
+        if (!job) break;
+        cursor = job.cursor;
       }
-      after = tenants.at(-1);
-    } while (!stopped);
+    }
   }
   async function tick() {
     try { await sweep(); }
@@ -185,6 +208,47 @@ export function startDirectoryReconciler(config, delay = 30_000) {
     if (!stopped) timer = setTimeout(tick, delay).unref();
   }
   let timer = setTimeout(tick, delay).unref();
+  return () => { stopped = true; clearTimeout(timer); };
+}
+
+export async function syncTenantAccounts(provider, tenant, root, renew, publish) {
+  if (!root) {
+    // Only a successful exact lookup can confirm that the whole tenant group is gone.
+    await renew();
+    root = await provider.tenantRoot(tenant);
+  }
+  await publish(root ? await provider.accountSnapshot(root, renew) : []);
+}
+
+export function startDirectoryAccountsReconciler(config, delay = 30_000) {
+  const readConfig = { ...config, directorySyncClientId: "junctura-directory-accounts",
+    directorySyncSecret: config.directoryAccountsSecret };
+  const provider = createDirectorySync(readConfig);
+  if (!config.dataUrl || !config.issuer || !provider) return undefined;
+  let stopped = false;
+  let timer = setTimeout(tick, 0).unref();
+
+  async function tick() {
+    try {
+      const roots = new Map((await provider.tenantRoots()).map(root => [root.name, root]));
+      const tenants = new Set(roots.keys());
+      for await (const tenant of directoryTenants(config)) tenants.add(tenant);
+      for (const tenantId of tenants) {
+        if (stopped) break;
+        const scope = { tenantId, issuer: config.issuer };
+        const rpc = (operation, payload) => command(config, scope, operation, payload, true);
+        try {
+          await withLease(readConfig, rpc, async (fenced, reader, lease) => {
+            await syncTenantAccounts(reader, tenantId, roots.get(tenantId), () => fenced("sync_renew"), async accounts => {
+              if (!stopped) await directoryRpc(config, "directory_accounts_publish", () => workerToken(config, scope), { lease, accounts });
+            });
+          }, false);
+        } catch { /* Keep the last complete snapshot and retry the tenant. */ }
+      }
+    } catch { /* Retry provider outages on the next pass. */ }
+    if (!stopped) timer = setTimeout(tick, delay).unref();
+  }
+
   return () => { stopped = true; clearTimeout(timer); };
 }
 
@@ -274,8 +338,11 @@ function matchManagement(request, response, url) {
 
 async function listPage(response, identity, config, url, list, unit) {
   const { limit, after } = pageQuery(url);
-  const result = await command(config, identity, list,
-    { limit, ...(after !== undefined ? { after } : {}), ...(unit !== undefined ? { unit } : {}) });
+  const payload = { limit, after, unit };
+  const result = await command(config, identity, list, payload).catch(error => {
+    if (list !== "unit_list" || error.status !== 403 || identity.actor) throw error;
+    return accountReadRpc(config, identity, "directory_account_units", payload);
+  });
   const value = result.value;
   if (!value || !Array.isArray(value.items) || !Number.isInteger(value.total) ||
     value.items.some(item => !item || typeof item !== "object")) {
@@ -360,7 +427,59 @@ async function readView(request, response, identity, config, url, rpc) {
   return json(response, 200, result.value);
 }
 
+const accountKinds = new Set(["application", "admin", "staff", "end-user", "unclassified"]);
+const accountQueryKeys = new Set(["limit", "cursor", "q", "kind", "unit"]);
+const controlCharacters = /[\u0000-\u001f\u007f]/u;
+
+function accountQuery(url) {
+  const params = url.searchParams;
+  for (const key of params.keys()) {
+    if (!accountQueryKeys.has(key) || params.getAll(key).length !== 1) throw new HttpError(400, "invalid_query");
+  }
+  const rawLimit = params.get("limit") ?? "50";
+  const search = params.get("q");
+  const q = search?.trim() || undefined;
+  const kind = params.get("kind") ?? undefined;
+  const unit = params.get("unit") ?? undefined;
+  if (!/^([1-9][0-9]?|100)$/.test(rawLimit) || (search && ([...search].length > 200 || controlCharacters.test(search))) ||
+      (kind !== undefined && !accountKinds.has(kind)) || (unit !== undefined && !keyPattern.test(unit))) {
+    throw new HttpError(400, "invalid_query");
+  }
+  return { limit: Number(rawLimit), q, kind, unit };
+}
+
+async function listAccounts(request, response, identity, config, url) {
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    throw new HttpError(405, "method_not_allowed");
+  }
+
+  let query, queryError;
+  const encode = subject => {
+    const mac = createHmac("sha256", config.dataSecret).update(JSON.stringify([
+      DIRECTORY_ACCOUNTS_PATH, identity.tenantId, identity.issuer, query.q, query.kind, query.unit, subject,
+    ])).digest("base64url");
+    return Buffer.from(JSON.stringify({ k: subject, mac })).toString("base64url");
+  };
+  try {
+    query = accountQuery(url);
+    if (url.searchParams.has("cursor")) {
+      const cursor = url.searchParams.get("cursor");
+      if (!/^[A-Za-z0-9_-]{1,2048}$/.test(cursor)) throw new HttpError(400, "invalid_cursor");
+      const after = decodeCursor(cursor);
+      if (cursor !== encode(after)) throw new HttpError(400, "invalid_cursor");
+      query.after = after;
+    }
+  } catch (error) { queryError = error; }
+  const { value } = await accountReadRpc(config, identity, "directory_accounts", queryError ? null : query)
+    .catch(error => { throw error.status === 400 && queryError ? queryError : error; });
+  if (!query || !Array.isArray(value) || value.length > query.limit + 1) throw new HttpError(503, "directory_unavailable");
+  const items = value.slice(0, query.limit);
+  return json(response, 200, { items, nextCursor: value.length > query.limit ? encode(items.at(-1).subject) : null });
+}
+
 export async function handleDirectory(request, response, identity, config, url) {
+  if (url.pathname === DIRECTORY_ACCOUNTS_PATH) return listAccounts(request, response, identity, config, url);
   const rpc = RPC[url.pathname];
   if (rpc) return readView(request, response, identity, config, url, rpc);
   if (!url.pathname.startsWith(DIRECTORY_MANAGEMENT_PATH)) throw new HttpError(404, "not_found");

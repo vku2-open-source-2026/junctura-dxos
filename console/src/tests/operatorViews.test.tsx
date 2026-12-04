@@ -125,28 +125,21 @@ describe("Zones and dragging on the map", () => {
 describe("Account names and roles", () => {
   beforeEach(resetState);
 
-  it("names accounts from where they come from, and shows a console role instead of core roles", async () => {
-    const principal = (subject: string, mc: string, permissions: string[]) => ({
-      subject, issuer: "i", managementClient: mc, permissions, enabled: true, displayName: null, organization: null, jobTitle: null, kind: null,
-    });
+  it("groups accounts by their recorded type and shows the operator’s role in the sidebar", async () => {
+    const kinds = ["admin", "staff", "end-user", "application", "unclassified"];
     installApiFetch([
-      (url) => url.includes("/v1/identity") ? json(200, { subject: "me", tenantId: "t", roles: ["core-reader"], consoleRole: "viewer" }) : undefined,
-      (url) => url.includes("/v1/directory/principals")
-        ? json(200, { truncated: false, items: [
-            principal("srv", "m", ["trust.write"]), principal("ap", "m", ["trust.approve"]),
-            principal("p1", "health-web", ["audit.read"]), principal("p2", "health-web", ["audit.read"]),
-          ] }) : undefined,
-      (url) => url.includes("/v1/applications?")
-        ? json(200, { items: [
-            { appId: "a1", displayName: "Bệnh viện", ownerSubject: "srv", state: "active" },
-            { appId: "a2", displayName: "Cũ", ownerSubject: "srv", state: "revoked" },
-          ], nextCursor: null }) : undefined,
+      url => url.includes("/v1/identity")
+        ? json(200, { subject: "me", tenantId: "t", roles: ["core-reader"], consoleRole: "viewer" }) : undefined,
+      url => url.includes("/v1/directory/accounts") ? json(200, { nextCursor: null, items: kinds.map((kind, index) => ({
+        subject: `s${index}`, displayName: `Tài khoản ${index}`, kind, enabled: true, units: [], management: [],
+      })) }) : undefined,
     ]);
     await openScreen("users");
-    expect(await screen.findByText(`${viStrings.users.nameServer} · Bệnh viện`)).toBeTruthy();
-    expect(screen.getByText(viStrings.users.nameApprover)).toBeTruthy();
-    expect(screen.getByText(`${viStrings.users.namePortalStaff} 1`)).toBeTruthy();
-    expect(screen.getByText(`${viStrings.users.namePortalStaff} 2`)).toBeTruthy();
+    await screen.findByText("Tài khoản 0");
+    for (const kind of [viStrings.users.kindAdmin, viStrings.users.kindStaff, viStrings.users.kindEndUser,
+      viStrings.users.kindApplication, viStrings.users.kindUnknown]) {
+      expect(screen.getByRole("rowheader", { name: kind })).toBeInTheDocument();
+    }
     const nav = screen.getByRole("complementary", { name: viStrings.session.navigation });
     expect(within(nav).getByText(viStrings.session.roleViewer)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/core-reader|core-writer/);
@@ -166,77 +159,6 @@ describe("Sidebar, users and units", () => {
     expect(
       within(nav).getAllByRole("button", { name: viStrings.modules.dashboard.label }).some((b) => b.getAttribute("aria-current") === "page")
     ).toBe(true);
-  });
-
-  it("groups accounts by type", async () => {
-    installApiFetch([
-      (url) =>
-        url.includes("/v1/directory/principals")
-          ? json(200, { truncated: false, items: [
-              { subject: "s1", issuer: "i", managementClient: "console", permissions: [], enabled: true, displayName: "Quản trị A", organization: null, jobTitle: null, kind: "admin" },
-              { subject: "s2", issuer: "i", managementClient: "console", permissions: [], enabled: true, displayName: "Ứng dụng B", organization: null, jobTitle: null, kind: "application" },
-            ] })
-          : undefined,
-    ]);
-    await openScreen("users");
-    await screen.findByText("Quản trị A");
-    expect(screen.getByText(new RegExp(`${viStrings.users.kindAdmin} · 1`))).toBeTruthy();
-    expect(screen.getByText(new RegExp(`${viStrings.users.kindApplication} · 1`))).toBeTruthy();
-  });
-
-  it("sub-groups application accounts by the application they own", async () => {
-    const principal = (subject: string, displayName: string | null, kind: "admin" | "application" | null) => ({
-      subject, issuer: "i", managementClient: "m", permissions: [], enabled: true, displayName, organization: null, jobTitle: null, kind,
-    });
-    const app = (appId: string, displayName: string, ownerSubject: string) => ({ appId, displayName, ownerSubject, state: "active" });
-    installApiFetch([
-      (url) => url.includes("/v1/directory/principals")
-        ? json(200, { truncated: false, items: [
-            principal("s1", "Quản trị A", "admin"),
-            principal("s2", "Tài khoản máy chủ", null),
-            principal("s3", "Tài khoản riêng", "application"),
-            principal("s4", "Chưa gắn", "application"),
-          ] }) : undefined,
-      (url) => url.includes("/v1/applications?")
-        ? json(200, { items: [
-            app("a1", "Lịch họp", "s2"), app("a2", "Danh bạ", "s2"), app("a3", "Văn bản", "s3"),
-          ], nextCursor: null }) : undefined,
-    ]);
-    await openScreen("users");
-    await screen.findByText("Quản trị A");
-    expect(await screen.findByText(`${viStrings.users.ownerApps}: Danh bạ · Lịch họp`)).toBeTruthy();
-    expect(screen.getByText(`${viStrings.users.ownerApps}: Văn bản`)).toBeTruthy();
-    expect(screen.getByText(viStrings.users.ownerUnknown)).toBeTruthy();
-    // an untyped account that owns applications counts as an application account
-    expect(screen.getByText(new RegExp(`${viStrings.users.kindApplication} · 3`))).toBeTruthy();
-    expect(screen.queryByText(new RegExp(`${viStrings.users.kindUnknown} · `))).toBeNull();
-  });
-
-  it("gives every account a role from its permissions and ties portal staff to their application", async () => {
-    const principal = (subject: string, managementClient: string, permissions: string[]) => ({
-      subject, issuer: "i", managementClient, permissions, enabled: true, displayName: null, organization: null, jobTitle: null, kind: null,
-    });
-    installApiFetch([
-      (url) => url.includes("/v1/directory/principals")
-        ? json(200, { truncated: false, items: [
-            principal("s1", "health-portal-web", ["audit.read"]),
-            principal("s2", "console", ["applications.approve", "trust.approve", "audit.read"]),
-            principal("s3", "console", ["directory.write"]),
-            principal("s4", "console", ["audit.read"]),
-            principal("s5", "console", []),
-          ] }) : undefined,
-      (url) => url.includes("/v1/applications?")
-        ? json(200, { items: [
-            { appId: "a1", displayName: "Cổng sức khỏe", ownerSubject: "x", state: "active", oauthClientId: "health-portal-backend-demo" },
-            { appId: "a2", displayName: "Cổng đã thu hồi", ownerSubject: "x", state: "revoked", oauthClientId: "health-portal-old" },
-          ], nextCursor: null }) : undefined,
-    ]);
-    await openScreen("users");
-    expect(await screen.findByText(`${viStrings.users.ownerApps}: Cổng sức khỏe`)).toBeTruthy();
-    for (const label of [viStrings.users.rolePortalStaff, viStrings.users.roleApprover, viStrings.users.roleDirectory, viStrings.users.roleViewer, viStrings.users.roleOther]) {
-      expect(screen.getAllByText(new RegExp(`^${label}( · 1)?$`)).length).toBeGreaterThan(0);
-    }
-    expect(screen.queryByText(new RegExp(`${viStrings.users.kindUnknown}`))).toBeNull();
   });
 
   it("groups units by type name and shows group and member names, never keys", async () => {

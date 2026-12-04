@@ -34,6 +34,12 @@ services:
         else
           unset APP_SYNC_CLIENT_SECRET
         fi
+        export DIRECTORY_ACCOUNTS_CLIENT_ENABLED=false
+        if [[ "$$DIRECTORY_ACCOUNTS_CLIENT_SECRET" =~ [^[:space:]] ]]; then
+          export DIRECTORY_ACCOUNTS_CLIENT_ENABLED=true
+        else
+          unset DIRECTORY_ACCOUNTS_CLIENT_SECRET
+        fi
         exec /opt/keycloak/bin/kc.sh "$$@"
       - --
     command: [start, --import-realm]
@@ -42,6 +48,7 @@ services:
       KC_DB_URL: jdbc:postgresql://database:5432/junctura_identity
       KC_DB_USERNAME: junctura_identity
       KC_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Run npm run setup first}
+      DIRECTORY_ACCOUNTS_CLIENT_SECRET: ${DIRECTORY_ACCOUNTS_CLIENT_SECRET:-}
       KC_BOOTSTRAP_ADMIN_USERNAME: junctura-admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run npm run setup first}
       KC_HTTP_ENABLED: "true"
@@ -156,6 +163,7 @@ services:
       - ./infra/postgres/083-provider-introspect-scope.sql:/migrations/083-provider-introspect-scope.sql:ro
       - ./infra/postgres/084-execution-live-claims.sql:/migrations/084-execution-live-claims.sql:ro
       - ./infra/postgres/085-record-lineage-list.sql:/migrations/085-record-lineage-list.sql:ro
+      - ./infra/postgres/086-tenant-accounts.sql:/migrations/086-tenant-accounts.sql:ro
     depends_on:
       database:
         condition: service_healthy
@@ -353,6 +361,7 @@ services:
       WORKFLOW_ADMIN_PASSWORD: ${WORKFLOW_ADMIN_PASSWORD:?Run npm run setup first}
       DIRECTORY_SYNC_CLIENT_ID: ${DIRECTORY_SYNC_CLIENT_ID:-junctura-directory-sync}
       DIRECTORY_SYNC_CLIENT_SECRET: ${DIRECTORY_SYNC_CLIENT_SECRET:-}
+      DIRECTORY_ACCOUNTS_CLIENT_SECRET: ${DIRECTORY_ACCOUNTS_CLIENT_SECRET:-}
       APP_SYNC_CLIENT_ID: ${APP_SYNC_CLIENT_ID:-junctura-app-sync}
       APP_SYNC_CLIENT_SECRET: ${APP_SYNC_CLIENT_SECRET:-}
       C4A_ENABLED: ${C4A_ENABLED:-false}

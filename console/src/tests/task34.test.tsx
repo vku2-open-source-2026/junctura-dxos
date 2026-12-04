@@ -87,33 +87,23 @@ function directoryFixture() {
   return { items: [{ unit: "unit-a", unitType: "team", name: "Đơn vị A" }], nextCursor: null };
 }
 
-function principalsFixture() {
+function accountsFixture() {
   return {
     items: [
       {
-        subject: "test-operator",
-        issuer: "https://issuer.example",
-        managementClient: "console",
-        permissions: ["applications.write", "audit.read"],
-        enabled: true,
-        displayName: "Nguyễn Văn A",
-        organization: "Đơn vị xét duyệt Đà Nẵng",
-        jobTitle: "Quản trị nền tảng",
-        kind: "admin",
+        subject: "test-operator", enabled: true, displayName: "Nguyễn Văn A", kind: "admin",
+        units: [{ id: "unit-a", name: "Đơn vị xét duyệt Đà Nẵng", groups: [{ id: "team-a", name: "Nhóm duyệt" }] }],
+        management: [
+          { clientId: "console", enabled: true, permissions: ["applications.write"] },
+          { clientId: "operations", enabled: false, permissions: ["audit.read"] },
+        ],
       },
       {
-        subject: "a-very-long-subject-identifier-123456",
-        issuer: "https://issuer.example",
-        managementClient: "console",
-        permissions: ["trust.approve"],
-        enabled: false,
-        displayName: null,
-        organization: "Đơn vị đề nghị An Khang",
-        jobTitle: null,
-        kind: "application",
+        subject: "another-account", enabled: false, displayName: null, kind: "application",
+        units: [], management: [],
       },
     ],
-    truncated: false,
+    nextCursor: null,
   };
 }
 
@@ -246,8 +236,8 @@ describe("Task 34 — users and organisations from the directory API", () => {
           ? json(200, { ...TEST_IDENTITY, preferredUsername: "nguyen.van.a" })
           : undefined,
       (url) =>
-        url.includes("/v1/directory/principals")
-          ? json(200, principalsFixture())
+        url.includes("/v1/directory/accounts")
+          ? json(200, accountsFixture())
           : undefined,
     ]);
     await openScreen("users");
@@ -257,23 +247,24 @@ describe("Task 34 — users and organisations from the directory API", () => {
     });
     expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText(viStrings.users.self)).toBeInTheDocument();
-    expect(screen.getByText(viStrings.users.nameApprover)).toBeInTheDocument();
+    expect(screen.getByText(viStrings.users.unnamed)).toBeInTheDocument();
+    expect(screen.getByText("Đơn vị xét duyệt Đà Nẵng")).toBeInTheDocument();
+    expect(screen.getByText("Nhóm duyệt")).toBeInTheDocument();
     expect(
-      screen.getAllByText("Đơn vị xét duyệt Đà Nẵng").length
+      screen.getAllByRole("rowheader", { name: viStrings.users.kindAdmin }).length
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(viStrings.users.kindAdmin).length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(viStrings.users.kindApplication).length
+      screen.getAllByRole("rowheader", { name: viStrings.users.kindApplication }).length
     ).toBeGreaterThan(0);
     expect(screen.getByText(viStrings.users.statusDisabled)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getAllByRole("button", {
-        name: viStrings.users.viewPermissions,
+        name: viStrings.users.viewAccount,
       })[0]
     );
+    expect(await screen.findByText("operations")).toBeInTheDocument();
+    expect(screen.getByText("console")).toBeInTheDocument();
     expect(
       await screen.findByText(viStrings.users.permissionGroups.applications)
     ).toBeInTheDocument();
@@ -288,7 +279,7 @@ describe("Task 34 — users and organisations from the directory API", () => {
   it("shows a friendly permission message when the directory returns 403", async () => {
     installApiFetch([
       (url) =>
-        url.includes("/v1/directory/principals")
+        url.includes("/v1/directory/accounts")
           ? json(403, { error: "forbidden" })
           : undefined,
     ]);

@@ -142,6 +142,71 @@ export function createDirectorySync(config, fetcher = fetch, beforeWrite = async
 
   return {
     call,
+    async tenantRoots() {
+      const groups = await allPages("/groups");
+      if (!groups) throw new SyncFailure("unavailable");
+      return groups.filter(group => /^[a-z][a-z0-9-]{0,62}$/.test(group.name) &&
+        group.path === `/${group.name}`);
+    },
+    tenantRoot: findNamespace,
+    async accountSnapshot(root, renew) {
+      async function read(path, expect) {
+        await renew();
+        const result = await call(path, { expect });
+        if (result === undefined) throw new SyncFailure("unavailable");
+        return result;
+      }
+      async function findClient(clientId) {
+        const clients = await read(`/clients?clientId=${encodeURIComponent(clientId)}`,
+          value => Array.isArray(value) && value.every(client => typeof client?.id === "string"));
+        return clients.find(client => client.clientId === clientId);
+      }
+      const consoleId = (await findClient("junctura-console"))?.id;
+      await read(`/groups/${encodeURIComponent(root.id)}`, group => isGroup(group) && group.path === root.path);
+
+      const members = new Map();
+      for (let first = 0;;) {
+        const batch = await read(
+          `/groups/${encodeURIComponent(root.id)}/members?briefRepresentation=false&first=${first}&max=${PAGE}`,
+          value => Array.isArray(value) && value.every(person => isUser(person) && typeof person.enabled === "boolean"));
+        if (batch.length === 0) break;
+        first += batch.length;
+        for (const person of batch) {
+          if (members.has(person.id)) throw new SyncFailure("unavailable");
+          members.set(person.id, person);
+        }
+      }
+
+      const accounts = [];
+      for (const person of members.values()) {
+        const userId = encodeURIComponent(person.id);
+        let serviceAccount = Boolean(person.serviceAccountClientId);
+        // Keycloak's member representation may omit the service-account link.
+        // Verify the linked user ID before treating a reserved name as evidence.
+        if (!serviceAccount && person.username?.startsWith("service-account-")) {
+          const client = await findClient(person.username.slice("service-account-".length));
+          if (client?.serviceAccountsEnabled) {
+            const linked = await read(`/clients/${encodeURIComponent(client.id)}/service-account-user`, isUser);
+            serviceAccount = linked.id === person.id;
+          }
+        }
+        const roles = !serviceAccount && consoleId
+          ? await read(`/users/${userId}/role-mappings/clients/${encodeURIComponent(consoleId)}/composite`, Array.isArray)
+          : [];
+        // Use the same profile fields and order as Keycloak's OIDC name mapper.
+        const name = [person.firstName, person.lastName].filter(part => typeof part === "string" && part).join(" ");
+        const kind = person.attributes?.junctura_account_kind;
+        accounts.push({
+          subject: person.id,
+          displayName: name || null,
+          enabled: person.enabled,
+          serviceAccount,
+          administrator: roles.some(role => role.name === "console-admin"),
+          endUser: Array.isArray(kind) && kind.length === 1 && kind[0] === "end-user",
+        });
+      }
+      return accounts;
+    },
     async groupForAssignment(tenant, unit, group) {
       const unitGroup = await requireChild(await findNamespace(tenant), unit);
       return group ? requireChild(unitGroup, group) : unitGroup;

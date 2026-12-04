@@ -33,6 +33,8 @@ export const TENANT_MEMBERSHIPS_MAPPER = {
 
 export const DESIRED_MAPPERS = [ORG_GROUPS_MAPPER, SUBJECT_ID_MAPPER, TENANT_MEMBERSHIPS_MAPPER];
 
+export const DIRECTORY_ACCOUNTS_CLIENT = "junctura-directory-accounts";
+export const DIRECTORY_ACCOUNTS_ROLES = ["view-users", "view-clients", "query-groups"];
 export const DIRECTORY_SYNC_CLIENT = "junctura-directory-sync";
 // manage-users covers group management under Keycloak 26.8.1 default group
 // permissions; manage-realm is broader than synchronization needs.
@@ -83,6 +85,11 @@ export function subjectIdProfilePatch(current) {
   }
   const property = { name: "subject_id", displayName: "Verified subject ID", permissions: { view: ["admin"], edit: ["admin"] },
     validations: {}, annotations: {} };
+  const kind = { name: "junctura_account_kind", displayName: "Account kind",
+    permissions: { view: ["admin"], edit: ["admin"] } };
+  const kindIndex = profile.attributes.findIndex(attribute => attribute?.name === kind.name);
+  if (kindIndex === -1) profile.attributes.push(kind);
+  else profile.attributes[kindIndex] = { ...profile.attributes[kindIndex], ...kind };
   const unit = { name: "junctura_unit", displayName: "Application unit", permissions: { view: ["admin"], edit: ["admin"] } };
   const unitIndex = profile.attributes.findIndex(attribute => attribute?.name === unit.name);
   if (unitIndex >= 0) profile.attributes[unitIndex] = { ...profile.attributes[unitIndex], ...unit };
@@ -217,6 +224,15 @@ export async function main(args = process.argv.slice(2), {
       await expect(await admin(mapping, additions, "POST"), [204], "Assign sync roles");
     }
     if (needsUpdate) await expect(await admin(path, { ...policy, enabled: true, secret }), [204], `Enable ${clientId} with the replacement secret`);
+  }
+
+  const accountsSecret = env.DIRECTORY_ACCOUNTS_CLIENT_SECRET?.trim();
+  if ([syncClientId, env.APP_SYNC_CLIENT_ID].includes(DIRECTORY_ACCOUNTS_CLIENT)) {
+    throw new Error("Use a distinct account inventory client");
+  }
+  if (accountsSecret) {
+    await configureSync(DIRECTORY_ACCOUNTS_CLIENT, accountsSecret,
+      clients.find(client => client.clientId === DIRECTORY_ACCOUNTS_CLIENT), DIRECTORY_ACCOUNTS_ROLES);
   }
 
   const formerSync = clients.find(client => client.clientId === DIRECTORY_SYNC_CLIENT);
