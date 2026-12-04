@@ -40,6 +40,36 @@ const CONSENT_VARIANT: Record<RecordLineageConsent["status"], BadgeVariant> = {
   expired: "warning",
 };
 
+const RECENT_KEY = "junctura.console.lineage.recent";
+const RECENT_MAX = 8;
+
+interface RecentLookup {
+  ownerAppId: string;
+  collection: string;
+  id: string;
+  at: number;
+}
+
+// Only identifiers are kept (never record content), in this browser only.
+function readRecent(): RecentLookup[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((r): r is RecentLookup => typeof r?.ownerAppId === "string" && typeof r?.collection === "string" && typeof r?.id === "string" && typeof r?.at === "number").slice(0, RECENT_MAX)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecent(list: RecentLookup[]): void {
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable: the shortcut list is optional */
+  }
+}
+
 const collectionPattern = /^[a-z][a-z0-9_-]{0,62}$/;
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -96,7 +126,8 @@ export const LineageScreen: React.FC = () => {
   };
 
   // Collection names of each application, to offer them in the form instead of making people type them.
-  const [collectionsByApp, setCollectionsByApp] = useState<Record<string, string[]>>({});
+  const [collectionsByApp, setCollectionsByApp] = useState<Record<string, Array<{ name: string; records: number }>>>({});
+  const [recent, setRecent] = useState<RecentLookup[]>(() => readRecent());
 
   const loadApplications = useCallback(async () => {
     setApplicationsError(false);
@@ -104,7 +135,7 @@ export const LineageScreen: React.FC = () => {
       const stats = await api.getApplicationStats();
       setApplications(stats.applications.filter((app) => app.state !== "revoked"));
       void api.getStorageSummary().then((summary) => setCollectionsByApp(
-        Object.fromEntries(summary.applications.map((app) => [app.id, app.collections.map((c) => c.name)]))
+        Object.fromEntries(summary.applications.map((app) => [app.id, app.collections.map((c) => ({ name: c.name, records: c.records }))]))
       )).catch(() => undefined);
     } catch {
       setApplications([]);
@@ -130,6 +161,12 @@ export const LineageScreen: React.FC = () => {
         if (request !== lookupRequest.current) return;
         setLineage(data);
         setState("ready");
+        setRecent((current) => {
+          const entry = { ownerAppId: owner, collection: coll.trim(), id: id.trim(), at: Date.now() };
+          const next = [entry, ...current.filter((r) => !(r.ownerAppId === entry.ownerAppId && r.collection === entry.collection && r.id === entry.id))].slice(0, RECENT_MAX);
+          writeRecent(next);
+          return next;
+        });
       } catch (failure) {
         if (request !== lookupRequest.current) return;
         if (failure instanceof ApiError && failure.status === 403) {
@@ -194,6 +231,22 @@ export const LineageScreen: React.FC = () => {
     void runLookup(ownerAppId, collection, recordId);
   };
 
+  const ownerValid = uuidPattern.test(ownerAppId);
+  const collectionValid = collectionPattern.test(collection.trim());
+  const idValid = uuidPattern.test(recordId.trim());
+  const canLookup = ownerValid && collectionValid && idValid;
+  const knownCollections = collectionsByApp[ownerAppId] ?? [];
+  const appName = (id: string): string => applications.find((app) => app.id === id)?.name ?? id;
+
+  const pickRecent = (entry: RecentLookup) => {
+    setOwnerAppId(entry.ownerAppId);
+    setCollection(entry.collection);
+    setRecordId(entry.id);
+    window.history.replaceState(null, "", `#/lineage?${new URLSearchParams({ ownerAppId: entry.ownerAppId, collection: entry.collection, id: entry.id }).toString()}`);
+    lastHash.current = window.location.hash;
+    void runLookup(entry.ownerAppId, entry.collection, entry.id);
+  };
+
   const errorMessage = (): string => {
     switch (state) {
       case "forbidden":
@@ -255,19 +308,22 @@ export const LineageScreen: React.FC = () => {
                   <span className="mb-1 block font-medium text-[var(--text)]">
                     {l.collection}
                   </span>
-                  <input
-                    type="text"
+                  <select
                     value={collection}
                     onChange={(event) => setCollection(event.target.value)}
-                    placeholder={l.collectionPlaceholder}
-                    list="lineage-collections"
+                    disabled={!ownerAppId}
                     className={inputClass}
-                  />
-                  <datalist id="lineage-collections">
-                    {(collectionsByApp[ownerAppId] ?? []).map((name) => (
-                      <option key={name} value={name} />
+                  >
+                    <option value="">{ownerAppId && knownCollections.length === 0 ? l.collectionNone : l.collectionPlaceholder}</option>
+                    {collection && !knownCollections.some((c) => c.name === collection) && (
+                      <option value={collection}>{collection}</option>
+                    )}
+                    {knownCollections.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {`${c.name} (${new Intl.NumberFormat(numberLocale).format(c.records)})`}
+                      </option>
                     ))}
-                  </datalist>
+                  </select>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-[var(--text)]">
@@ -278,12 +334,17 @@ export const LineageScreen: React.FC = () => {
                     value={recordId}
                     onChange={(event) => setRecordId(event.target.value)}
                     placeholder={l.recordIdPlaceholder}
+                    aria-invalid={recordId.trim() !== "" && !idValid}
                     className={inputClass}
                   />
+                  {recordId.trim() !== "" && !idValid && (
+                    <span role="status" className="mt-1 block text-xs text-[var(--muted)]">{l.recordIdHint}</span>
+                  )}
                 </label>
                 <Button
                   type="submit"
                   isLoading={state === "loading"}
+                  disabled={!canLookup}
                   leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
                 >
                   {l.lookup}
@@ -296,7 +357,36 @@ export const LineageScreen: React.FC = () => {
                   onRetry={() => void loadApplications()}
                 />
               )}
-              <p className="mt-3 text-xs text-[var(--muted)]">{l.privacyNote}</p>
+              {recent.length > 0 && (
+                <div className="mt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[var(--text)]">{l.recentTitle}</p>
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--muted)] underline hover:text-[var(--text)]"
+                      onClick={() => { writeRecent([]); setRecent([]); }}
+                    >
+                      {l.recentClear}
+                    </button>
+                  </div>
+                  <ul className="mt-1.5 flex flex-wrap gap-2">
+                    {recent.map((entry) => (
+                      <li key={`${entry.ownerAppId}:${entry.collection}:${entry.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => pickRecent(entry)}
+                          title={`${appName(entry.ownerAppId)} · ${entry.collection} · ${entry.id}`}
+                          className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text)] hover:bg-[var(--accent-soft)]"
+                        >
+                          {appName(entry.ownerAppId)} · {entry.collection} · {entry.id.slice(0, 8)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="mt-3 text-xs text-[var(--muted)]">{l.recordIdHelp}</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">{l.privacyNote}</p>
             </CardContent>
           </Card>
 
