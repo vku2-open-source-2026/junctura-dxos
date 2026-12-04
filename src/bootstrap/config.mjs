@@ -71,6 +71,7 @@ export function loadConfig(env = process.env) {
     // Without a client secret the directory sync stays disabled and Core still
     // serves read-only traffic; configuring the secret enables the provider.
     directorySyncClientId: env.DIRECTORY_SYNC_CLIENT_SECRET ? (env.DIRECTORY_SYNC_CLIENT_ID || undefined) : undefined,
+    directoryAccountsSecret: env.DIRECTORY_ACCOUNTS_CLIENT_SECRET || undefined,
     directorySyncSecret: env.DIRECTORY_SYNC_CLIENT_SECRET || undefined,
     appSyncClientId: env.APP_SYNC_CLIENT_SECRET ? (env.APP_SYNC_CLIENT_ID || "junctura-app-sync") : undefined,
     appSyncSecret: env.APP_SYNC_CLIENT_SECRET || undefined,

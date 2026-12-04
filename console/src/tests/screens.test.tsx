@@ -70,7 +70,7 @@ describe("Signed-in screens render from real API data", () => {
   ])("opens %s", async (hash, heading, emptyTitle) => {
     await openScreen(hash, heading);
     if (emptyTitle) {
-      expect(screen.getAllByText(emptyTitle).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(emptyTitle)).length).toBeGreaterThan(0);
     }
   });
 

@@ -41,6 +41,8 @@ import type {
   FeatureSeries,
   RecentRequest,
   DirectoryPrincipalsPage,
+  DirectoryAccount,
+  DirectoryAccountKind,
   DirectoryTree,
 } from "../types";
 
@@ -597,9 +599,18 @@ export class ApiClient {
     });
   }
 
-  public listDirectoryUnits(cursor?: string) {
+  public listDirectoryAccounts(
+    filters: { q?: string; kind?: DirectoryAccountKind; unit?: string; cursor?: string },
+    signal?: AbortSignal
+  ) {
+    const query = new URLSearchParams({ limit: "50" });
+    for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+    return this.applicationJson<ApiPage<DirectoryAccount>>(`/v1/directory/accounts?${query}`, { signal });
+  }
+
+  public listDirectoryUnits(cursor?: string, signal?: AbortSignal) {
     const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
-    return this.applicationJson<ApiPage<DirectoryUnit>>(`/v1/directory/units?${query}`);
+    return this.applicationJson<ApiPage<DirectoryUnit>>(`/v1/directory/units?${query}`, { signal });
   }
 
   public listDirectoryUnitTypes(cursor?: string) {

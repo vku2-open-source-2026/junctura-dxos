@@ -106,6 +106,7 @@ EXPECTED = {
     '/v1/workflows/executions/{executionId}/history': {'get'},
     '/v1/workflows/tasks': {'get'}, '/v1/workflows/tasks/{taskId}/claim': {'post'},
     '/v1/workflows/tasks/{taskId}/release': {'post'},
+    '/v1/directory/accounts': {'get'},
     '/v1/directory/unit-types': {'get'}, '/v1/directory/unit-types/{unitType}': {'put', 'delete'},
     '/v1/directory/units': {'get'}, '/v1/directory/units/{unit}': {'put', 'delete'},
     '/v1/directory/units/{unit}/groups': {'get'},

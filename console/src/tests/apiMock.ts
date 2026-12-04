@@ -84,6 +84,9 @@ function defaultResponse(url: string): Response {
     });
   }
   if (url.includes("/v1/metrics/requests")) return json(200, { items: [] });
+  if (url.includes("/v1/directory/accounts") || url.includes("/v1/directory/units?")) {
+    return json(200, { items: [], nextCursor: null });
+  }
   if (url.includes("/v1/directory/principals")) {
     return json(200, { items: [], truncated: false });
   }

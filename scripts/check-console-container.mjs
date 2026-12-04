@@ -488,7 +488,19 @@ async function main() {
   });
   expectStatus(blockedCredential, 404, "blocked credential path");
 
+  const accountQuery = "q=sample-private-name&kind=staff";
+  const accountPath = `/api/v1/directory/accounts?${accountQuery}`;
+  expectStatus(await request(consolePort, accountPath), 200, "account directory GET");
+  for (const method of ["HEAD", "POST", "PUT", "DELETE", "OPTIONS"]) {
+    expectStatus(await request(consolePort, accountPath, { method }), 405, `account directory ${method}`);
+  }
+  const accountLogs = dockerOutput(["logs", consoleName]);
+  assert.match(accountLogs, /GET \/v1\/directory\/accounts HTTP/);
+  assert.ok(!accountLogs.includes("sample-private-name"), "account searches are absent from Console access logs");
+
   const fixtureLog = JSON.parse((await request(fixturePort, "/__log")).text);
+  assert.deepEqual(fixtureLog.filter(entry => entry.url.startsWith("/v1/directory/accounts"))
+    .map(({ method, url }) => ({ method, url })), [{ method: "GET", url: `/v1/directory/accounts?${accountQuery}` }]);
   assert.ok(fixtureLog.length > 0, "fixture received proxy requests");
   assert.ok(
     fixtureLog.some(

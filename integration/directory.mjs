@@ -61,7 +61,8 @@ after(async () => {
   if (root) for (const child of (await (await admin(`groups/${root.id}/children`)).json()) ?? []) {
     if (child.name.startsWith(prefix)) await admin(`groups/${child.id}`, undefined, "DELETE");
   }
-  await sql(`DELETE FROM app_private.directory_memberships WHERE tenant_id='tenant-a' AND unit LIKE '${prefix}%';
+  await sql(`DELETE FROM app_private.tenant_accounts WHERE subject IN (${users.map(q).join(",") || "NULL"});
+    DELETE FROM app_private.directory_memberships WHERE tenant_id='tenant-a' AND unit LIKE '${prefix}%';
     DELETE FROM app_private.directory_members WHERE tenant_id='tenant-a' AND unit LIKE '${prefix}%';
     DELETE FROM app_private.directory_groups WHERE tenant_id='tenant-a' AND unit LIKE '${prefix}%';
     DELETE FROM app_private.directory_units WHERE tenant_id='tenant-a' AND unit LIKE '${prefix}%';
@@ -300,4 +301,116 @@ test("a wiped provider subtree heals on the next write of the same desired state
   assert.equal((await api(`/v1/directory/units/${unit}/groups/${group}`, manager, undefined, {}, "DELETE")).status, 204);
   assert.equal((await api(`/v1/directory/units/${unit}`, manager, undefined, {}, "DELETE")).status, 204);
   assert.equal((await api(`/v1/directory/unit-types/${unitType}`, manager, undefined, {}, "DELETE")).status, 204);
+});
+
+test("the account directory matches the tenant root and pages equal names before applying the limit", { timeout: 180_000 }, async () => {
+  const accountsPath = "/v1/directory/accounts";
+  const roots = await (await admin("groups")).json();
+  const root = roots.find(group => group.path === "/tenant-a");
+  const otherRoot = roots.find(group => group.path === "/tenant-b");
+  assert.ok(root && otherRoot);
+  const marker = prefix.replaceAll("-", "");
+  const auditReader = await human("audit-reader", "tenant-a", ["audit.read"]);
+  const addMember = async (index, groupId, tenant) => {
+    const created = await admin("users", { username: `${prefix}-account-${index}`, enabled: index !== 0,
+      firstName: marker, lastName: "Example", email: `${prefix}-account-${index}@example.invalid`,
+      attributes: { tenant_id: [tenant], ...(index === 1 ? { junctura_account_kind: ["end-user"] } : {}) } }, "POST");
+    assert.equal(created.status, 201);
+    const subject = created.headers.get("location").split("/").at(-1);
+    users.push(subject);
+    assert.equal((await admin(`users/${subject}/groups/${groupId}`, undefined, "PUT")).status, 204);
+    return subject;
+  };
+  const staffSubject = await addMember(0, root.id, "tenant-a");
+  const secondUnit = `${prefix}-inventory-b`;
+  // Use the directory API so the reconciler reads the same memberships that it confirms.
+  for (const [path, body] of [
+    [`/v1/directory/unit-types/${unitType}`, { name: "Office" }],
+    [`/v1/directory/units/${unit}`, { unitType, name: "First Office" }],
+    [`/v1/directory/units/${secondUnit}`, { unitType, name: "Second Office" }],
+    [`/v1/directory/units/${unit}/groups/${group}`, { name: "Review Team" }],
+    [`/v1/directory/units/${unit}/members/${staffSubject}`, { groups: [group] }],
+    [`/v1/directory/units/${secondUnit}/members/${staffSubject}`, { groups: [] }],
+  ]) {
+    const created = await api(path, manager, body, {}, "PUT");
+    assert.equal(created.status, 201, `${path}: ${await created.text()}`);
+  }
+  const outside = await addMember(105, otherRoot.id, "tenant-b");
+  const expected = [staffSubject];
+  for (let index = 1; index < 105; index += 5) {
+    expected.push(...await Promise.all(Array.from({ length: Math.min(5, 105 - index) },
+      (_, offset) => addMember(index + offset, root.id, "tenant-a"))));
+  }
+  const outsideIssuer = "https://other-issuer.example.invalid";
+  const newClient = `${prefix}-other-client`;
+  try {
+    await sql(`INSERT INTO app_private.principals(tenant_id,issuer,subject,management_client,enabled,permissions)
+      VALUES('tenant-a',${q(issuer)},${q(staffSubject)},${q(newClient)},false,ARRAY['audit.read']),
+        ('tenant-a',${q(outsideIssuer)},${q(staffSubject)},'other-issuer',true,ARRAY['audit.read']);
+      INSERT INTO app_private.tenant_accounts(tenant_id,issuer,subject,display_name,enabled,service_account,administrator,end_user)
+        VALUES ('tenant-a',${q(outsideIssuer)},${q(outside)},${q(marker)},true,false,false,false);`);
+    assert.equal((await api(accountsPath, undefined)).status, 401);
+    assert.equal((await api(`${accountsPath}?q=${marker}`, manager)).status, 403);
+    assert.equal((await api(`${accountsPath}?limit=101`, auditReader)).status, 400);
+    assert.equal((await api(accountsPath, auditReader, undefined, {}, "POST")).status, 405);
+
+    const read = async (params = {}) => {
+      const result = await api(`${accountsPath}?${new URLSearchParams(params)}`, auditReader);
+      assert.equal(result.status, 200, await result.clone().text());
+      assert.equal(result.headers.get("cache-control"), "no-store");
+      return result.json();
+    };
+    const deadline = Date.now() + 120_000;
+    let first, rest;
+    do {
+      first = await read({ q: marker, limit: "100" });
+      rest = first.nextCursor ? await read({ q: marker, limit: "100", cursor: first.nextCursor }) : undefined;
+      if (first.items.length === 100 && rest?.items.length === 5) break;
+      await new Promise(resolve => setTimeout(resolve, 1_000));
+    } while (Date.now() < deadline);
+    assert.equal(first.items.length, 100);
+    assert.equal(rest?.items.length, 5);
+    assert.deepEqual([...first.items, ...rest.items].map(item => item.subject), expected.toSorted());
+    assert.equal(rest.nextCursor, null);
+    assert.ok(first.items.every(item => item.displayName === `${marker} Example`));
+    assert.equal((await api(`${accountsPath}?kind=staff&cursor=${first.nextCursor}`, auditReader)).status, 400);
+
+    const { items } = await read({ q: "review team", kind: "staff", unit: secondUnit });
+    assert.deepEqual(items, [{
+      subject: staffSubject, displayName: `${marker} Example`, enabled: false, kind: "staff",
+      units: [
+        { id: unit, name: "First Office", groups: [{ id: group, name: "Review Team" }] },
+        { id: secondUnit, name: "Second Office", groups: [] },
+      ].sort((a, b) => a.id < b.id ? -1 : 1),
+      management: [{ clientId: newClient, enabled: false, permissions: ["audit.read"] }],
+    }]);
+    assert.equal((await api("/v1/directory/units?limit=1", auditReader)).status, 200);
+    assert.deepEqual((await read({ q: marker, kind: "end-user" })).items.map(item => item.subject), [expected[1]]);
+    const tenantClient = (await (await admin("clients?clientId=tenant-a")).json()).find(client => client.clientId === "tenant-a");
+    const serviceAccount = await (await admin(`clients/${tenantClient.id}/service-account-user`)).json();
+
+    const subjects = [];
+    let cursor;
+    do {
+      const page = await read(cursor ? { limit: "100", cursor } : { limit: "100" });
+      subjects.push(...page.items.map(item => item.subject));
+      const serviceItem = page.items.find(item => item.subject === serviceAccount.id);
+      if (serviceItem) assert.equal(serviceItem.kind, "application");
+      cursor = page.nextCursor;
+    } while (cursor);
+    const rootSubjects = [];
+    for (;;) {
+      const response = await admin(`groups/${root.id}/members?first=${rootSubjects.length}&max=50`);
+      assert.equal(response.status, 200);
+      const batch = await response.json();
+      if (!batch.length) break;
+      rootSubjects.push(...batch.map(person => person.id));
+    }
+    assert.deepEqual(subjects, rootSubjects.toSorted());
+    assert.ok(subjects.includes(serviceAccount.id));
+    assert.ok(!subjects.includes(outside));
+  } finally {
+    await sql(`DELETE FROM app_private.tenant_accounts WHERE issuer=${q(outsideIssuer)} AND subject=${q(outside)};
+      DELETE FROM app_private.principals WHERE issuer=${q(outsideIssuer)} AND subject=${q(staffSubject)};`);
+  }
 });

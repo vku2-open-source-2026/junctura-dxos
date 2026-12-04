@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { startApplicationReconciler } from "../modules/applications/applications.mjs";
 import { createApi } from "../api.mjs";
 import { createCapabilityRuntime } from "../modules/capability/execution/runtime.mjs";
-import { startDirectoryReconciler } from "../modules/directory/directory.mjs";
+import { startDirectoryAccountsReconciler, startDirectoryReconciler } from "../modules/directory/directory.mjs";
 import { createEventStreams, startWorkflowReminders } from "../modules/events/events.mjs";
 import { createCompositionRuntime } from "../modules/capability/composition/runtime.mjs";
 import { startObjectReconciler } from "../modules/objects/objects.mjs";
@@ -35,12 +35,13 @@ export function createApplication(config, execution, composition) {
   const route = createApi({ ...config, eventsRuntime });
   const stopApplications = startApplicationReconciler(config);
   const stopDirectory = startDirectoryReconciler(config);
+  const stopDirectoryAccounts = startDirectoryAccountsReconciler(config);
   const stopWorkflow = startWorkflowReconciler(config);
   const stopReminders = startWorkflowReminders(config);
   const stopObjects = startObjectReconciler(config);
   const stopSearch = startSearchIndexer(config);
   return {
     route,
-    close() { eventsRuntime.close(); stopApplications?.(); stopDirectory?.(); stopWorkflow?.(); stopReminders?.(); stopObjects?.(); stopSearch?.(); executionRuntime?.close(); compositionRuntime?.close(); },
+    close() { eventsRuntime.close(); stopApplications?.(); stopDirectory?.(); stopDirectoryAccounts?.(); stopWorkflow?.(); stopReminders?.(); stopObjects?.(); stopSearch?.(); executionRuntime?.close(); compositionRuntime?.close(); },
   };
 }

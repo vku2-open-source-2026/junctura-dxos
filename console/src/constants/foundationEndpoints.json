@@ -1320,6 +1320,96 @@
     "successHasBody": true
   },
   {
+    "path": "/v1/directory/accounts",
+    "method": "GET",
+    "operationId": "listDirectoryAccounts",
+    "summary": "List tenant accounts",
+    "description": "Pages through the last complete identity synchronization by subject. Requires a direct bearer with a verified client and audit.read. Search matches names of accounts, confirmed units and groups. Filtering happens before pagination. The cursor is bound to the tenant, issuer and filters.",
+    "tags": [
+      "application-admin"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [],
+    "queryParameters": [
+      {
+        "name": "limit",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 50
+        },
+        "description": "Maximum number of accounts."
+      },
+      {
+        "name": "cursor",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "description": "Continue with the same search and filters."
+      },
+      {
+        "name": "q",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": "Case-insensitive name search."
+      },
+      {
+        "name": "kind",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "application",
+            "admin",
+            "staff",
+            "end-user",
+            "unclassified"
+          ]
+        },
+        "description": "Account type."
+      },
+      {
+        "name": "unit",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "description": "Confirmed unit identifier."
+      }
+    ],
+    "headerParameters": [],
+    "successStatus": "200",
+    "successContentType": "application/json",
+    "successHasBody": true
+  },
+  {
     "path": "/v1/directory/unit-types",
     "method": "GET",
     "operationId": "listDirectoryUnitType",
@@ -1481,7 +1571,7 @@
     "method": "GET",
     "operationId": "listDirectoryUnit",
     "summary": "List units",
-    "description": "An enrolled tenant directory administrator reads rows in ascending identifier order. The existing principal and organization tree are separate views.",
+    "description": "Reads units in ascending identifier order. Requires directory.write or a direct bearer with a verified client and audit.read.",
     "tags": [
       "application-admin"
     ],

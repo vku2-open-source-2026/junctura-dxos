@@ -127,6 +127,7 @@ Methods are included with each family; action suffixes are described in the link
 | `/v1/lineage/records/{collection}` (GET) | Record references of one collection, newest first, to pick a record: identifier, creation time, version, archive time, unit and whether a consent subject exists; never content | Management `audit.read` with a verified issuer and client ID | Record lineage below |
 | `/v1/lineage/records/{collection}/{id}` (GET) | Owner, sharing, consent and audit history of one record | Management `audit.read` with a verified issuer and client ID | Record lineage below |
 | `/v1/metrics/traffic`, `/requests`, `/features` (GET) | Per-tenant, process-local traffic observations | Management `audit.read`; verified client ID | Traffic metrics below |
+| `/v1/directory/accounts` (GET) | Complete tenant account directory | Direct management `audit.read` | Tenant directory below |
 | `/v1/directory/principals`, `/organizations` (GET) | Tenant principal/application directory | Management `audit.read` | Tenant directory below |
 | `/v1/directory/unit-types`, `/units`, `/units/{unit}/groups`, `/units/{unit}/members` (GET), item PUT/DELETE | Directory management desired state | Management `directory.write`; writer for mutations. Console roles can list units, groups and members. | Tenant directory below |
 | `/v1/storage/summary`, `/files`, `/collections` (GET) | Storage aggregates and reduced metadata | Management `audit.read` | Storage summary and workflow history below |
@@ -819,10 +820,25 @@ Directory, identity, metrics and unrecognized paths map to `other`; only observe
 
 | Route | Methods | Contract |
 | --- | --- | --- |
+| `/v1/directory/accounts` | GET | `{items,nextCursor}` |
 | `/v1/directory/principals` | GET | `{items:[{subject,issuer,managementClient,permissions,enabled,displayName,organization,jobTitle,kind}],truncated}` |
 | `/v1/directory/organizations` | GET | `{root:{id,name,kind,children},relations:[{from,to,label}],truncated}` |
 
-Both require management `audit.read` in the caller's tenant/issuer, reject query parameters, and return `no-store`. The private `junctura_directory_api` role reads local tables; it never returns secrets/tokens/bodies.
+Accounts include the last complete synchronization of the exact Keycloak tenant root, including people
+who have never signed in, disabled accounts and service accounts. Each item contains `subject`,
+nullable `displayName` from the OIDC name profile, `kind`, `enabled`, `units: [{id,name,groups:[{id,name}]}]`
+and `management: [{clientId,enabled,permissions}]`. Account status and management registration status are independent.
+Types are `application`, `admin`, `staff`, `end-user` and `unclassified`, in precedence order. End-user
+classification comes from the administrator-managed Keycloak field `junctura_account_kind=end-user`.
+
+The account endpoint requires a direct `core-reader` bearer with verified client and enabled `audit.read`
+registration scoped to the caller's tenant and issuer. It returns `Cache-Control: no-store` and excludes email
+addresses and credentials. Use `limit` (1–100, default 50), `q` (case-insensitive account, unit or group name),
+`kind` and `unit` (confirmed unit identifier). Pass `nextCursor` back as `cursor` with the same filters to continue
+in subject order. A null cursor marks the last page. Direct callers with `audit.read` can also list
+`/v1/directory/units` for the unit filter.
+
+Principals and organizations require management `audit.read` in the caller's tenant/issuer, reject query parameters, and return `no-store`. The private `junctura_directory_api` role reads local tables; it never returns secrets/tokens/bodies.
 Principals are capped at 1000, ordered by subject/issuer/client. Nullable bounded profile fields are operator-owned
 presentation metadata, not provider claims; `kind` is `admin`, `application` or `null`.
 The organization root is the tenant (`platform`); children are registered applications (`application`), without a separate organization table.
