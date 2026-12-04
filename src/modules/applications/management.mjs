@@ -94,9 +94,36 @@ export async function handleApplicationManagement(request, response, identity, c
   if (url.pathname === "/v1/applications" && method === "GET") {
     return json(response, 200, (await command("list", parseAppList(url))).value);
   }
-  const match = /^\/v1\/applications\/([^/]+)(?:\/(assignments|oidc-keys)(?:\/([^/]+))?)?$/.exec(url.pathname);
+  const match = /^\/v1\/applications\/([^/]+)(?:\/(accounts|assignments|oidc-keys)(?:\/([^/]+))?)?$/.exec(url.pathname);
   if (!match) return undefined;
   const [, appId, kind, assignmentId] = match;
+  if (kind === "accounts") {
+    let subject;
+    try { subject = assignmentId && decodeURIComponent(assignmentId); }
+    catch { throw new HttpError(400, "invalid_application_path"); }
+    if (!uuidPattern.test(appId) || (subject && !subjectPattern.test(subject))) {
+      throw new HttpError(400, "invalid_application_path");
+    }
+    const accounts = (operation, payload) => command(operation, { appId, ...payload }, "application_accounts");
+    if (!subject && method === "GET") {
+      const params = url.searchParams;
+      const limit = params.get("limit") ?? "50";
+      const after = params.get("cursor") ?? undefined;
+      if ([...params.keys()].some(key => !["limit", "cursor"].includes(key) || params.getAll(key).length !== 1) ||
+          !/^(?:[1-9][0-9]?|100)$/.test(limit) || (after !== undefined && !subjectPattern.test(after))) {
+        throw new HttpError(400, "invalid_query");
+      }
+      return json(response, 200, (await accounts("list", { limit: Number(limit), after })).value);
+    }
+    if (url.search) throw new HttpError(400, "invalid_query");
+    if (subject && (method === "PUT" || method === "DELETE")) {
+      const result = await accounts(method === "PUT" ? "put" : "delete", { subject });
+      if (method === "PUT") return json(response, result.status, result.value);
+      response.writeHead(204, { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      return response.end();
+    }
+    throw new HttpError(405, "method_not_allowed");
+  }
   if (!uuidPattern.test(appId) || (assignmentId && (!uuidPattern.test(assignmentId) || kind !== "assignments"))) {
     throw new HttpError(400, "invalid_application_path");
   }

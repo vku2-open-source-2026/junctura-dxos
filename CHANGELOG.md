@@ -14,6 +14,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 - Core: provide a tenant account directory API with search, unit and type query filters, and per-client management permissions.
 - Test the account directory with unit and group assignments that persist through reconciliation.
+- Core: allow directory readers to list unit types and add the sổ đăng ký tài khoản–ứng dụng (application account registry). Tenant accounts list active registered applications and the application linked by an enabled service account enrollment.
 
 - Console: show record lineage results in a right-side drawer when selecting a record, submitting a lookup, or opening a direct link.
 - Console: accounts that would show the same name (for example two independent approvers) now show the client they sign in through and the start of their subject, so the Users screen no longer lists indistinguishable rows.

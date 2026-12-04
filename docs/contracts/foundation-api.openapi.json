@@ -2466,6 +2466,13 @@
                       "displayName": "An Tran",
                       "kind": "staff",
                       "enabled": true,
+                      "applications": [
+                        {
+                          "appId": "393ae46d-8367-40a4-8626-a655ee7db624",
+                          "clientId": "example-app",
+                          "name": "Example App"
+                        }
+                      ],
                       "units": [
                         {
                           "id": "office-a",
@@ -2533,7 +2540,7 @@
       "get": {
         "operationId": "listDirectoryUnitType",
         "summary": "List unit types",
-        "description": "An enrolled tenant directory administrator reads rows in ascending identifier order. The existing principal and organization tree are separate views.",
+        "description": "Lists unit types in ascending identifier order within the caller's tenant. Allows enrolled directory.write principals, Console admin, manager and viewer roles, and direct bearers with a verified client and audit.read.",
         "tags": [
           "application-admin"
         ],
@@ -2547,7 +2554,6 @@
           "core-reader"
         ],
         "x-junctura-authority": "tenant",
-        "x-junctura-permission": "directory.write",
         "parameters": [
           {
             "$ref": "#/components/parameters/PlannedLimit"
@@ -2812,7 +2818,7 @@
       "get": {
         "operationId": "listDirectoryUnit",
         "summary": "List units",
-        "description": "Reads units in ascending identifier order. Requires directory.write or a direct bearer with a verified client and audit.read.",
+        "description": "Lists confirmed units in ascending identifier order within the caller's tenant. Allows enrolled directory.write principals, Console admin, manager and viewer roles, and direct bearers with a verified client and audit.read.",
         "tags": [
           "application-admin"
         ],
@@ -2826,7 +2832,6 @@
           "core-reader"
         ],
         "x-junctura-authority": "tenant",
-        "x-junctura-permission": "directory.write",
         "parameters": [
           {
             "$ref": "#/components/parameters/PlannedLimit"
@@ -9508,6 +9513,294 @@
         "x-junctura-test-suite": "core"
       }
     },
+    "/v1/applications/{appId}/accounts": {
+      "get": {
+        "operationId": "listApplicationAccounts",
+        "summary": "List registered application accounts",
+        "description": "Lists explicit registrations in subject order. Read access follows application visibility and includes the app's active enrolled backend.",
+        "tags": [
+          "application-admin"
+        ],
+        "security": [
+          {
+            "coreBearer": []
+          }
+        ],
+        "x-junctura-query-policy": "closed",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-source": "src/modules/applications/management.mjs",
+        "x-junctura-test-suite": "directory",
+        "responses": {
+          "200": {
+            "description": "Page of registrations.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationAccountPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "Application ID.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor returned on the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/applications/{appId}/accounts/{subject}": {
+      "put": {
+        "operationId": "registerApplicationAccount",
+        "summary": "Register an application account",
+        "description": "Registers an account present in the app tenant and issuer account snapshot. Returns 404 if the account is absent. Registration grants no data access, unit membership, or role. The app's active enrolled backend, its owner with applications.register, or management with applications.approve in the same tenant and issuer can write.",
+        "tags": [
+          "application-admin"
+        ],
+        "security": [
+          {
+            "coreBearer": []
+          }
+        ],
+        "x-junctura-query-policy": "closed",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-source": "src/modules/applications/management.mjs",
+        "x-junctura-test-suite": "directory",
+        "responses": {
+          "200": {
+            "description": "Existing registration.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationAccount"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registration created.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "Application ID.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "path",
+            "description": "Tenant login subject.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "unregisterApplicationAccount",
+        "summary": "Unregister an application account",
+        "description": "Removes the registration if present. The app's active enrolled backend, its owner with applications.register, or management with applications.approve in the same tenant and issuer can write.",
+        "tags": [
+          "application-admin"
+        ],
+        "security": [
+          {
+            "coreBearer": []
+          }
+        ],
+        "x-junctura-query-policy": "closed",
+        "x-junctura-core-roles": [
+          "core-reader"
+        ],
+        "x-junctura-source": "src/modules/applications/management.mjs",
+        "x-junctura-test-suite": "directory",
+        "responses": {
+          "204": {
+            "description": "Registration is absent.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "description": "Application ID.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "path",
+            "description": "Tenant login subject.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+            }
+          }
+        ]
+      }
+    },
     "/v1/applications/{appId}/assignments": {
       "get": {
         "operationId": "listApplicationAssignments",
@@ -12555,6 +12848,47 @@
       }
     },
     "schemas": {
+      "ApplicationAccount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject",
+          "createdAt"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationAccountPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationAccount"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+          }
+        }
+      },
       "DirectoryAccountPage": {
         "type": "object",
         "additionalProperties": false,
@@ -12586,6 +12920,7 @@
           "displayName",
           "kind",
           "enabled",
+          "applications",
           "units",
           "management"
         ],
@@ -12611,6 +12946,35 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "applications": {
+            "description": "Active applications in the caller's tenant and issuer where the account is registered, plus the active application linked by its enabled service account enrollment. Each app appears once, ordered by registered name (nulls last) and then OIDC client ID. Empty when there is no match.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "appId",
+                "clientId",
+                "name"
+              ],
+              "properties": {
+                "appId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "clientId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
           },
           "units": {
             "type": "array",

@@ -1414,7 +1414,7 @@
     "method": "GET",
     "operationId": "listDirectoryUnitType",
     "summary": "List unit types",
-    "description": "An enrolled tenant directory administrator reads rows in ascending identifier order. The existing principal and organization tree are separate views.",
+    "description": "Lists unit types in ascending identifier order within the caller's tenant. Allows enrolled directory.write principals, Console admin, manager and viewer roles, and direct bearers with a verified client and audit.read.",
     "tags": [
       "application-admin"
     ],
@@ -1571,7 +1571,7 @@
     "method": "GET",
     "operationId": "listDirectoryUnit",
     "summary": "List units",
-    "description": "Reads units in ascending identifier order. Requires directory.write or a direct bearer with a verified client and audit.read.",
+    "description": "Lists confirmed units in ascending identifier order within the caller's tenant. Allows enrolled directory.write principals, Console admin, manager and viewer roles, and direct bearers with a verified client and audit.read.",
     "tags": [
       "application-admin"
     ],
@@ -5320,6 +5320,184 @@
     "successStatus": "200",
     "successContentType": "text/html",
     "successHasBody": true
+  },
+  {
+    "path": "/v1/applications/{appId}/accounts",
+    "method": "GET",
+    "operationId": "listApplicationAccounts",
+    "summary": "List registered application accounts",
+    "description": "Lists explicit registrations in subject order. Read access follows application visibility and includes the app's active enrolled backend.",
+    "tags": [
+      "application-admin"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [
+      {
+        "name": "appId",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "description": "Application ID."
+      }
+    ],
+    "queryParameters": [
+      {
+        "name": "limit",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 50
+        },
+        "description": "Page size."
+      },
+      {
+        "name": "cursor",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+        },
+        "description": "Cursor returned on the previous page."
+      }
+    ],
+    "headerParameters": [],
+    "successStatus": "200",
+    "successContentType": "application/json",
+    "successHasBody": true
+  },
+  {
+    "path": "/v1/applications/{appId}/accounts/{subject}",
+    "method": "PUT",
+    "operationId": "registerApplicationAccount",
+    "summary": "Register an application account",
+    "description": "Registers an account present in the app tenant and issuer account snapshot. Returns 404 if the account is absent. Registration grants no data access, unit membership, or role. The app's active enrolled backend, its owner with applications.register, or management with applications.approve in the same tenant and issuer can write.",
+    "tags": [
+      "application-admin"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "200",
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [
+      {
+        "name": "appId",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "description": "Application ID."
+      },
+      {
+        "name": "subject",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+        },
+        "description": "Tenant login subject."
+      }
+    ],
+    "queryParameters": [],
+    "headerParameters": [],
+    "successStatus": "200",
+    "successContentType": "application/json",
+    "successHasBody": true
+  },
+  {
+    "path": "/v1/applications/{appId}/accounts/{subject}",
+    "method": "DELETE",
+    "operationId": "unregisterApplicationAccount",
+    "summary": "Unregister an application account",
+    "description": "Removes the registration if present. The app's active enrolled backend, its owner with applications.register, or management with applications.approve in the same tenant and issuer can write.",
+    "tags": [
+      "application-admin"
+    ],
+    "security": [
+      {
+        "coreBearer": []
+      }
+    ],
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "405",
+      "429",
+      "502",
+      "503",
+      "504"
+    ],
+    "hasRequestBody": false,
+    "requestContentTypes": [],
+    "requestExample": null,
+    "pathParameters": [
+      {
+        "name": "appId",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "description": "Application ID."
+      },
+      {
+        "name": "subject",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:_-]{1,128}$"
+        },
+        "description": "Tenant login subject."
+      }
+    ],
+    "queryParameters": [],
+    "headerParameters": [],
+    "successStatus": "204",
+    "successContentType": null,
+    "successHasBody": false
   },
   {
     "path": "/v1/applications/{appId}/assignments",

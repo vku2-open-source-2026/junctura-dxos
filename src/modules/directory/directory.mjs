@@ -338,10 +338,13 @@ function matchManagement(request, response, url) {
 
 async function listPage(response, identity, config, url, list, unit) {
   const { limit, after } = pageQuery(url);
+  const unitTypes = list === "unit_type_list";
+  if (unitTypes && after !== undefined && !keyPattern.test(after)) throw new HttpError(400, "invalid_request");
   const payload = { limit, after, unit };
   const result = await command(config, identity, list, payload).catch(error => {
-    if (list !== "unit_list" || error.status !== 403 || identity.actor) throw error;
-    return accountReadRpc(config, identity, "directory_account_units", payload);
+    if ((!unitTypes && list !== "unit_list") || error.status !== 403 || identity.actor) throw error;
+    return accountReadRpc(config, identity, "directory_account_units",
+      unitTypes ? { ...payload, unitTypes: true } : payload);
   });
   const value = result.value;
   if (!value || !Array.isArray(value.items) || !Number.isInteger(value.total) ||

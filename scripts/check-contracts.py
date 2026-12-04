@@ -84,6 +84,8 @@ EXPECTED = {
     '/v1/me/resource-consent-requests/{requestId}/accept': {'post'},
     '/v1/me/resource-consent-requests/{requestId}/decline': {'post'},
     '/v1/applications': {'get', 'post'}, '/v1/applications/stats': {'get'}, '/v1/applications/{appId}': {'get', 'patch'},
+    '/v1/applications/{appId}/accounts': {'get'},
+    '/v1/applications/{appId}/accounts/{subject}': {'put', 'delete'},
     '/v1/applications/{appId}/assignments': {'get', 'post'},
     '/v1/applications/{appId}/assignments/{assignmentId}': {'delete'},
     '/v1/applications/{appId}/oidc-keys': {'get', 'post'},
