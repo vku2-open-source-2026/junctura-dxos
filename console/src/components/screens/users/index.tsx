@@ -15,7 +15,7 @@ import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { SearchFilterBar } from "../../common/SearchFilterBar";
-import { ACCOUNT_ROLE_ORDER, accountNameOf, accountRoleOf, appsOfAccount, organizationOf, type AccountRole } from "./userMeta";
+import { ACCOUNT_ROLE_ORDER, accountKeyOf, accountNameOf, accountRoleOf, appsOfAccount, organizationOf, uniqueAccountNames, type AccountRole } from "./userMeta";
 import { UserPermissionsDrawer } from "./UserPermissionsDrawer";
 
 type KindFilter = "all" | AccountRole;
@@ -93,13 +93,16 @@ export const UsersScreen: React.FC = () => {
     [items]
   );
 
-  const nameFor = useCallback(
-    (principal: DirectoryPrincipal) =>
-      accountNameOf(principal, ownedBy.get(principal.subject) ?? [], portalOrder.get(principal.subject) ?? 0, {
-        unnamed: u.unnamed, server: u.nameServer, approver: u.nameApprover, directory: u.nameDirectory, portalStaff: u.namePortalStaff, apps: u.nameApps,
-      }),
-    [ownedBy, portalOrder, u]
+  const names = useMemo(
+    () =>
+      uniqueAccountNames(items, (principal) =>
+        accountNameOf(principal, ownedBy.get(principal.subject) ?? [], portalOrder.get(principal.subject) ?? 0, {
+          unnamed: u.unnamed, server: u.nameServer, approver: u.nameApprover, directory: u.nameDirectory, portalStaff: u.namePortalStaff, apps: u.nameApps,
+        })
+      ),
+    [items, ownedBy, portalOrder, u]
   );
+  const nameFor = useCallback((principal: DirectoryPrincipal) => names.get(accountKeyOf(principal)) ?? u.unnamed, [names, u]);
 
   const roleLabels: Record<AccountRole, string> = useMemo(
     () => ({ admin: u.kindAdmin, application: u.kindApplication, portalStaff: u.rolePortalStaff, approver: u.roleApprover, directory: u.roleDirectory, viewer: u.roleViewer, other: u.roleOther }),

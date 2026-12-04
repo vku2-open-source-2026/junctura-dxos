@@ -76,6 +76,32 @@ export function accountNameOf(
   return labels.unnamed;
 }
 
+/** The key that identifies one account row: the same subject can sign in through several clients. */
+export const accountKeyOf = (principal: DirectoryPrincipal): string => `${principal.subject}:${principal.managementClient}`;
+
+/**
+ * Names for a list of accounts. When two accounts would show the same name, each of them gets the
+ * client it signs in through and the start of its subject, which the Core records for every account,
+ * so a person can tell them apart without anything being invented.
+ */
+export function uniqueAccountNames(
+  principals: readonly DirectoryPrincipal[],
+  nameOf: (principal: DirectoryPrincipal) => string
+): Map<string, string> {
+  const names = principals.map((principal) => nameOf(principal));
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const result = new Map<string, string>();
+  principals.forEach((principal, index) => {
+    const name = names[index];
+    result.set(
+      accountKeyOf(principal),
+      (counts.get(name) ?? 0) > 1 ? `${name} (${principal.managementClient} · ${principal.subject.slice(0, 8)})` : name
+    );
+  });
+  return result;
+}
+
 export type AccountRole = "admin" | "application" | "portalStaff" | "approver" | "directory" | "viewer" | "other";
 
 export const ACCOUNT_ROLE_ORDER: AccountRole[] = ["admin", "application", "portalStaff", "approver", "directory", "viewer", "other"];
