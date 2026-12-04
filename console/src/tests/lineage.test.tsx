@@ -279,6 +279,56 @@ describe("Data lineage screen", () => {
   });
 });
 
+describe("Lineage form helpers", () => {
+  beforeEach(resetState);
+
+  const summaryRoute = (url: string) =>
+    url.includes("/v1/storage/summary")
+      ? json(200, {
+          applications: [{ id: OWNER_ID, name: "Sổ dữ liệu A", state: "active", collections: [{ name: COLLECTION, records: 5, updatedAt: null }], files: null }],
+          totals: { collections: [], files: null },
+        })
+      : undefined;
+
+  it("offers the collections of the chosen application and enables the lookup only when all three fields are valid", async () => {
+    installApiFetch([summaryRoute, lineageRoute()]);
+    openHash("lineage");
+    await screen.findByRole("heading", { level: 1, name: viStrings.lineage.title });
+    const lookup = screen.getByRole("button", { name: viStrings.lineage.lookup });
+    expect((lookup as HTMLButtonElement).disabled).toBe(true);
+
+    const [appSelect, collectionSelect] = screen.getAllByRole("combobox") as HTMLSelectElement[];
+    expect(collectionSelect.disabled).toBe(true);
+    await screen.findByRole("option", { name: "Sổ dữ liệu A" });
+    fireEvent.change(appSelect, { target: { value: OWNER_ID } });
+    expect(collectionSelect.disabled).toBe(false);
+    await screen.findByRole("option", { name: `${COLLECTION} (5)` });
+    fireEvent.change(collectionSelect, { target: { value: COLLECTION } });
+    expect((lookup as HTMLButtonElement).disabled).toBe(true);
+
+    const idInput = screen.getByPlaceholderText(viStrings.lineage.recordIdPlaceholder);
+    fireEvent.change(idInput, { target: { value: "not-a-uuid" } });
+    expect(screen.getByText(viStrings.lineage.recordIdHint)).toBeInTheDocument();
+    expect((lookup as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(idInput, { target: { value: RECORD_ID } });
+    expect((lookup as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("remembers successful lookups as shortcuts, identifiers only, and can clear them", async () => {
+    installApiFetch([summaryRoute, lineageRoute()]);
+    openHash(`lineage?ownerAppId=${OWNER_ID}&collection=${COLLECTION}&id=${RECORD_ID}`);
+    await screen.findByRole("table", { name: viStrings.lineage.accessesTitle });
+    const stored = JSON.parse(localStorage.getItem("junctura.console.lineage.recent") ?? "[]");
+    expect(stored).toHaveLength(1);
+    expect(Object.keys(stored[0]).sort()).toEqual(["at", "collection", "id", "ownerAppId"]);
+    const shortcut = await screen.findByRole("button", { name: new RegExp(`${COLLECTION} · ${RECORD_ID.slice(0, 8)}`) });
+    expect(shortcut).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: viStrings.lineage.recentClear }));
+    expect(screen.queryByRole("button", { name: new RegExp(RECORD_ID.slice(0, 8)) })).toBeNull();
+    expect(JSON.parse(localStorage.getItem("junctura.console.lineage.recent") ?? "[]")).toEqual([]);
+  });
+});
+
 describe("Records screen lineage action", () => {
   beforeEach(resetState);
 
