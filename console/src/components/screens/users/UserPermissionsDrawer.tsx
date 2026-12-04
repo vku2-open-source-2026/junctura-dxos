@@ -5,31 +5,25 @@ import type { DirectoryAccount } from "../../../types";
 import { useI18n } from "../../../locales/i18n";
 import { Badge } from "../../common/Badge";
 import { DetailDrawer } from "../../common/DetailDrawer";
-import { groupPermissions } from "./userMeta";
 
 interface UserPermissionsDrawerProps {
   account: DirectoryAccount | null;
   name: string;
-  kindLabel: string;
   onClose: () => void;
 }
 
-export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({ account, name, kindLabel, onClose }) => {
+export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({ account, name, onClose }) => {
   const { t } = useI18n();
   const u = t.users;
-  const permissionNames = u.permissionNames as Record<string, string>;
   const management = account?.management.filter(entry => entry.permissions.length > 0) ?? [];
 
   return (
     <DetailDrawer isOpen={account !== null} onClose={onClose} title={u.accountDrawerTitle} subtitle={name}>
       {account && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default">{kindLabel}</Badge>
-            <Badge variant={account.enabled ? "success" : "outline"}>
-              {account.enabled ? u.statusEnabled : u.statusDisabled}
-            </Badge>
-          </div>
+          <Badge variant={account.enabled ? "success" : "outline"}>
+            {account.enabled ? u.statusEnabled : u.statusDisabled}
+          </Badge>
           <section className="space-y-2 text-sm">
             <h4 className="font-semibold">{u.tableUnit}</h4>
             {account.units.length > 0 ? (
@@ -56,14 +50,11 @@ export const UserPermissionsDrawer: React.FC<UserPermissionsDrawerProps> = ({ ac
                       {entry.enabled ? u.statusEnabled : u.statusDisabled}
                     </Badge>
                   </div>
-                  {groupPermissions(entry.permissions).map(({ group, permissions }) => (
-                    <div key={group}>
-                      <h6 className="text-xs font-semibold text-[var(--muted)]">{u.permissionGroups[group]}</h6>
-                      <ul className="mt-1 space-y-1">
-                        {permissions.map(permission => <li key={permission}>{permissionNames[permission] ?? permission}</li>)}
-                      </ul>
-                    </div>
-                  ))}
+                  <ul className="space-y-1">
+                    {entry.permissions.map(permission => (
+                      <li key={permission}><code className="break-all">{permission}</code></li>
+                    ))}
+                  </ul>
                 </section>
               ))}
             </section>

@@ -561,10 +561,10 @@ export class ApiClient {
     return response.json() as Promise<T>;
   }
 
-  public listApplications(filters: { q?: string; state?: ApplicationState; unit?: string; cursor?: string } = {}) {
+  public listApplications(filters: { q?: string; state?: ApplicationState; unit?: string; cursor?: string } = {}, signal?: AbortSignal) {
     const query = new URLSearchParams({ limit: "50" });
     for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
-    return this.applicationJson<ApiPage<Application>>(`/v1/applications?${query}`);
+    return this.applicationJson<ApiPage<Application>>(`/v1/applications?${query}`, { signal });
   }
 
   public updateApplication(app: Application, metadata: { displayName: string; ownerUnit: string | null; deploymentUnits: string[] }) {
@@ -613,9 +613,9 @@ export class ApiClient {
     return this.applicationJson<ApiPage<DirectoryUnit>>(`/v1/directory/units?${query}`, { signal });
   }
 
-  public listDirectoryUnitTypes(cursor?: string) {
+  public listDirectoryUnitTypes(cursor?: string, signal?: AbortSignal) {
     const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
-    return this.applicationJson<ApiPage<DirectoryUnitType>>(`/v1/directory/unit-types?${query}`);
+    return this.applicationJson<ApiPage<DirectoryUnitType>>(`/v1/directory/unit-types?${query}`, { signal });
   }
 
   public listDirectoryGroups(unit: string, cursor?: string) {
@@ -623,9 +623,9 @@ export class ApiClient {
     return this.applicationJson<ApiPage<DirectoryGroup>>(`/v1/directory/units/${encodeURIComponent(unit)}/groups?${query}`);
   }
 
-  public listDirectoryMembers(unit: string, cursor?: string) {
+  public listDirectoryMembers(unit: string, cursor?: string, signal?: AbortSignal) {
     const query = new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) });
-    return this.applicationJson<ApiPage<DirectoryMember>>(`/v1/directory/units/${encodeURIComponent(unit)}/members?${query}`);
+    return this.applicationJson<ApiPage<DirectoryMember>>(`/v1/directory/units/${encodeURIComponent(unit)}/members?${query}`, { signal });
   }
 
   public async getApplication(appId: string): Promise<Application | null> {
