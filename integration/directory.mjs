@@ -538,6 +538,11 @@ test("the account directory matches the tenant root and pages equal names before
     await sql(`DELETE FROM app_private.tenant_accounts WHERE issuer=${q(outsideIssuer)} AND subject=${q(outside)};
       DELETE FROM app_private.principals WHERE issuer=${q(outsideIssuer)} AND subject=${q(staffSubject)};
       DELETE FROM app_private.enrollments WHERE issuer=${q(issuer)} AND resource_subject=${q(serviceAccount.id)};
-      DELETE FROM app_private.applications WHERE app_id IN (${appIds});`);
+      DO $cleanup$ BEGIN
+        DELETE FROM app_private.applications WHERE app_id IN (${appIds});
+      EXCEPTION WHEN foreign_key_violation THEN
+        -- registry audit rows name these apps as actor and audit rows are append-only: retire the fixtures instead
+        UPDATE app_private.applications SET state='revoked' WHERE app_id IN (${appIds}) AND state<>'revoked';
+      END $cleanup$;`);
   }
 });

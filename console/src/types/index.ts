@@ -597,7 +597,6 @@ export interface DirectoryAccount {
   applications: { appId: string; clientId: string; name: string | null }[];
   units: { id: string; name: string; groups: { id: string; name: string }[] }[];
   management: { clientId: string; enabled: boolean; permissions: string[] }[];
-  applications: { appId: string; clientId: string; name: string | null }[];
 }
 
 export type DirectoryPrincipalKind = "admin" | "application";
