@@ -10,7 +10,7 @@
 **Nền tảng lõi nguồn mở để các ứng dụng chia sẻ dữ liệu và năng lực với nhau — có cấp quyền, thu hồi và kiểm chứng.**
 
 [![Foundation checks](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml/badge.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.4.1-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
+[![Release](https://img.shields.io/badge/release-v0.5.0-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
