@@ -149,3 +149,89 @@ test("migration 082 adds a private SECURITY DEFINER function gated by audit.read
   assert.match(sql, /INSERT INTO core\.schema_migrations\(version\) VALUES\(82\)/);
   assert.doesNotMatch(sql, /'data'/);
 });
+
+const listPath = (extra = "") => `/v1/lineage/records/${collection}?ownerAppId=${appId}${extra}`;
+const listed = {
+  ownerAppId: appId, ownerAppName: "Owner app", collection,
+  items: [
+    { id: recordId, createdAt: "2026-11-02T00:00:00.000Z", version: 2, archivedAt: null, resourceUnit: "unit-a", hasConsentSubject: true },
+    { id: "66666666-6666-4666-8666-666666666666", createdAt: "2026-11-01T00:00:00.000Z", version: 1, archivedAt: null, resourceUnit: null, hasConsentSubject: false },
+  ],
+  next: null,
+};
+
+test("Core lists record references of one collection without record content", async (t) => {
+  const { get, seen } = fixture(t, { reply: () => Response.json({ status: 200, value: listed }) });
+  const response = await get(listPath("&limit=20&createdFrom=2026-11-01T00:00:00Z"));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(response.body, { ownerAppId: appId, ownerAppName: "Owner app", collection, items: listed.items, nextCursor: null });
+  assert.equal(seen[0].url, `${dataUrl}/rpc/record_lineage_list`);
+  assert.deepEqual(JSON.parse(seen[0].body), { payload: { collection, ownerAppId: appId, limit: 20, createdFrom: "2026-11-01T00:00:00Z" } });
+  const claims = JSON.parse(Buffer.from(seen[0].headers.Authorization.split(".")[1], "base64url"));
+  assert.equal(claims.role, "junctura_lineage_api");
+});
+
+test("a list page returns an opaque cursor that is passed back verbatim as the keyset position", async (t) => {
+  const next = { t: "2026-11-01T00:00:00.123456Z", i: "66666666-6666-4666-8666-666666666666" };
+  const { get, seen } = fixture(t, { reply: () => Response.json({ status: 200, value: { ...listed, next } }) });
+  const first = await get(listPath("&limit=2"));
+  assert.equal(first.status, 200);
+  assert.match(first.body.nextCursor, /^[A-Za-z0-9_-]+$/);
+  assert.equal(first.body.nextCursor.includes(next.i), false, "the cursor is opaque");
+  assert.equal((await get(listPath(`&limit=2&cursor=${first.body.nextCursor}`))).status, 200);
+  assert.deepEqual(JSON.parse(seen[1].body).payload.after, next);
+});
+
+test("list rejects record content, extra fields and oversized pages from the database", async (t) => {
+  let value = { ...listed, items: [{ ...listed.items[0], data: { confidential: true } }] };
+  const { get } = fixture(t, { reply: () => Response.json({ status: 200, value }) });
+  assert.equal((await get(listPath())).status, 503);
+  value = { ...listed, items: [{ ...listed.items[0], consentSubject: "private-fixture" }] };
+  const leaked = await get(listPath());
+  assert.equal(leaked.status, 503);
+  assert.equal(JSON.stringify(leaked.body).includes("private-fixture"), false);
+  value = { ...listed, items: Array.from({ length: 3 }, () => listed.items[0]) };
+  assert.equal((await get(listPath("&limit=2"))).status, 503, "more items than the requested limit");
+});
+
+test("malformed list queries are rejected before the database is called", async (t) => {
+  const { get, seen } = fixture(t, { reply: () => Response.json({ status: 200, value: listed }) });
+  const malformed = [
+    `/v1/lineage/records/${collection}`,
+    listPath("&ownerAppId=" + appId),
+    listPath("&limit=0"), listPath("&limit=101"), listPath("&limit=abc"),
+    listPath("&cursor=%00%00"), listPath("&cursor=" + "A".repeat(200)),
+    listPath("&cursor=" + Buffer.from(JSON.stringify({ t: "x", i: "y" })).toString("base64url")),
+    listPath("&createdFrom=yesterday"), listPath("&createdTo=2026-13-45T00:00:00Z"),
+    listPath("&tenant=x"),
+    `/v1/lineage/records/Upper?ownerAppId=${appId}`,
+  ];
+  for (const target of malformed) assert.equal((await get(target)).status, 400, target);
+  assert.equal(seen.length, 0);
+});
+
+test("list denies without audit.read, fails closed on outage and only allows GET", async (t) => {
+  let reply = Response.json({ status: 403, error: "audit_permission_required" });
+  const { get } = fixture(t, { reply: () => reply });
+  assert.equal((await get(listPath())).status, 403);
+  reply = Response.json({ status: 404, error: "not_found" });
+  assert.equal((await get(listPath())).status, 404);
+  reply = new Response(null, { status: 503 });
+  assert.equal((await get(listPath())).status, 503);
+  reply = Response.json({ status: 200, value: {} });
+  assert.equal((await get(listPath())).status, 503);
+  const wrong = await get(listPath(), "POST");
+  assert.equal(wrong.status, 405);
+});
+
+test("migration 085 adds a private SECURITY DEFINER list function gated by audit.read that never selects content", () => {
+  const sql = readFileSync(new URL("../infra/postgres/085-record-lineage-list.sql", import.meta.url), "utf8");
+  assert.match(sql, /SECURITY DEFINER SET search_path=pg_catalog/);
+  assert.match(sql, /p\.permissions @> ARRAY\['audit\.read'\]::text\[\]/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION core\.record_lineage_list\(jsonb\) TO junctura_lineage_api/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION core\.record_lineage_list\(jsonb\) FROM PUBLIC/);
+  assert.match(sql, /INSERT INTO core\.schema_migrations\(version\) VALUES\(85\)/);
+  assert.doesNotMatch(sql, /r\.data\b|\bdata\b\s*(,|FROM)/, "record content is never selected");
+  assert.doesNotMatch(sql, /'consentSubject'|'subjectId'|r\.consent_subject\s*,/, "the consent subject identifier is never returned");
+});

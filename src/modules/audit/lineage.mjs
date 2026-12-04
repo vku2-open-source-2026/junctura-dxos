@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
-// Read-only record lineage for management principals. The database function
+// Read-only record lineage for management principals, and a record-reference list to pick from. The database function
 // enforces audit.read and tenant scope; this module only validates the path and
 // passes the selected record to the private junctura_lineage_api role.
 import { signInternalToken } from "../../platform/security/internal-token.mjs";
@@ -13,6 +13,9 @@ const recordFields = ["id", "collection", "ownerAppId", "ownerAppName", "resourc
 const shareFields = ["shareId", "granteeAppId", "granteeAppName", "action", "expiresAt", "createdAt"];
 const consentFields = ["consentId", "capabilityId", "status", "grantedAt", "revokedAt"];
 const accessFields = ["at", "action", "actorAppId", "actorAppName", "unit", "outcome", "auditId", "revision"];
+const listFields = ["id", "createdAt", "version", "archivedAt", "resourceUnit", "hasConsentSubject"];
+const timePattern = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$/;
+const limitPattern = /^(?:[1-9][0-9]?|100)$/;
 const rpcErrors = new Map([[400, "invalid_request"], [403, "audit_permission_required"], [404, "not_found"]]);
 
 function hasFields(value, fields) {
@@ -28,14 +31,14 @@ export function isLineagePath(path) {
   return typeof path === "string" && path.startsWith(RECORD_LINEAGE_PREFIX);
 }
 
-async function lineageRpc(config, identity, payload) {
+async function lineageRpc(config, identity, payload, fn = "record_lineage") {
   const token = signInternalToken(config.dataSecret, {
     role: "junctura_lineage_api", aud: "junctura-data", exp: Math.floor(Date.now() / 1000) + 30,
     tenant_id: identity.tenantId, iss: identity.issuer, sub: identity.subject, client_id: identity.clientId,
   });
   let result;
   try {
-    const db = await fetch(`${config.dataUrl}/rpc/record_lineage`, {
+    const db = await fetch(`${config.dataUrl}/rpc/${fn}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ payload }),
@@ -50,6 +53,57 @@ async function lineageRpc(config, identity, payload) {
   return result;
 }
 
+const encodeCursor = (next) => Buffer.from(JSON.stringify({ t: next.t, i: next.i })).toString("base64url");
+
+function decodeCursor(value) {
+  if (value.length > 128 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new HttpError(400, "invalid_request");
+  let parsed;
+  try { parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")); }
+  catch { throw new HttpError(400, "invalid_request"); }
+  if (!hasFields(parsed, ["t", "i"]) || typeof parsed.t !== "string" || typeof parsed.i !== "string" ||
+      !timePattern.test(parsed.t) || !uuidPattern.test(parsed.i)) throw new HttpError(400, "invalid_request");
+  return parsed;
+}
+
+// Lists record references of one collection, newest first. Content is never part of the answer.
+async function handleRecordList(response, identity, config, url, collection) {
+  const query = new Map();
+  for (const [key, value] of url.searchParams) {
+    if (!["ownerAppId", "limit", "cursor", "createdFrom", "createdTo"].includes(key) || query.has(key)) {
+      throw new HttpError(400, "invalid_query");
+    }
+    query.set(key, value);
+  }
+  const ownerAppId = query.get("ownerAppId");
+  if (ownerAppId === undefined || ownerAppId.length !== 36 || !uuidPattern.test(ownerAppId)) {
+    throw new HttpError(400, "invalid_request");
+  }
+  const payload = { collection, ownerAppId };
+  if (query.has("limit")) {
+    if (!limitPattern.test(query.get("limit"))) throw new HttpError(400, "invalid_request");
+    payload.limit = Number(query.get("limit"));
+  }
+  for (const key of ["createdFrom", "createdTo"]) {
+    if (!query.has(key)) continue;
+    if (!timePattern.test(query.get(key)) || Number.isNaN(Date.parse(query.get(key)))) throw new HttpError(400, "invalid_request");
+    payload[key] = query.get(key);
+  }
+  if (query.has("cursor")) payload.after = decodeCursor(query.get("cursor"));
+  const result = await lineageRpc(config, identity, payload, "record_lineage_list");
+  const value = result?.value;
+  if (result?.status !== 200 || !hasFields(value, ["ownerAppId", "ownerAppName", "collection", "items", "next"]) ||
+      value.ownerAppId !== ownerAppId || value.collection !== collection ||
+      !Array.isArray(value.items) || value.items.length > (payload.limit ?? 50) ||
+      !value.items.every((item) => hasScalarFields(item, listFields) && uuidPattern.test(item.id)) ||
+      !(value.next === null || (hasFields(value.next, ["t", "i"]) && timePattern.test(value.next.t) && uuidPattern.test(value.next.i)))) {
+    throw new HttpError(503, "lineage_unavailable");
+  }
+  return json(response, 200, {
+    ownerAppId: value.ownerAppId, ownerAppName: value.ownerAppName, collection: value.collection,
+    items: value.items, nextCursor: value.next === null ? null : encodeCursor(value.next),
+  });
+}
+
 export async function handleRecordLineage(request, response, identity, config, url) {
   if (request.method !== "GET") {
     response.setHeader("Allow", "GET");
@@ -59,6 +113,9 @@ export async function handleRecordLineage(request, response, identity, config, u
   if (!identity.issuer || !identity.clientId) throw new HttpError(403, "verified_client_required");
   if (identity.actor) throw new HttpError(403, "audit_permission_required");
   const parts = request.url.split("?", 1)[0].slice(RECORD_LINEAGE_PREFIX.length).split("/");
+  if (parts.length === 1 && collectionPattern.test(parts[0])) {
+    return handleRecordList(response, identity, config, url, parts[0]);
+  }
   if (parts.length !== 2 || !collectionPattern.test(parts[0]) || !uuidPattern.test(parts[1])) {
     throw new HttpError(400, "invalid_request");
   }

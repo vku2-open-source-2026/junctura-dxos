@@ -155,6 +155,7 @@ services:
       - ./infra/postgres/082-record-lineage.sql:/migrations/082-record-lineage.sql:ro
       - ./infra/postgres/083-provider-introspect-scope.sql:/migrations/083-provider-introspect-scope.sql:ro
       - ./infra/postgres/084-execution-live-claims.sql:/migrations/084-execution-live-claims.sql:ro
+      - ./infra/postgres/085-record-lineage-list.sql:/migrations/085-record-lineage-list.sql:ro
     depends_on:
       database:
         condition: service_healthy

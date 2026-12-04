@@ -28,6 +28,7 @@ import { ErrorState } from "../../common/ErrorState";
 import { ForbiddenNotice } from "../../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../../common/LoadingSkeleton";
 import { PermissionDenied } from "../../common/PermissionDenied";
+import { RecordPicker } from "./RecordPicker";
 
 type LoadState = "idle" | "loading" | "ready" | "forbidden" | "notfound" | "invalid" | "error";
 
@@ -238,6 +239,13 @@ export const LineageScreen: React.FC = () => {
   const knownCollections = collectionsByApp[ownerAppId] ?? [];
   const appName = (id: string): string => applications.find((app) => app.id === id)?.name ?? id;
 
+  const pickRecord = (id: string) => {
+    setRecordId(id);
+    window.history.replaceState(null, "", `#/lineage?${new URLSearchParams({ ownerAppId, collection: collection.trim(), id }).toString()}`);
+    lastHash.current = window.location.hash;
+    void runLookup(ownerAppId, collection, id);
+  };
+
   const pickRecent = (entry: RecentLookup) => {
     setOwnerAppId(entry.ownerAppId);
     setCollection(entry.collection);
@@ -389,6 +397,10 @@ export const LineageScreen: React.FC = () => {
               <p className="mt-1 text-xs text-[var(--muted)]">{l.privacyNote}</p>
             </CardContent>
           </Card>
+
+          {ownerValid && collectionValid && (
+            <RecordPicker ownerAppId={ownerAppId} collection={collection.trim()} selectedId={recordId.trim()} onPick={pickRecord} />
+          )}
 
           {state === "idle" ? (
             <Card>
