@@ -76,6 +76,45 @@ export function accountNameOf(
   return labels.unnamed;
 }
 
+export type AccountRole = "admin" | "application" | "portalStaff" | "approver" | "directory" | "viewer" | "other";
+
+export const ACCOUNT_ROLE_ORDER: AccountRole[] = ["admin", "application", "portalStaff", "approver", "directory", "viewer", "other"];
+
+/**
+ * The account's role, read from what the Core actually records: its type, whether it owns
+ * applications, and the permissions it holds. Nothing is invented: an account whose permissions
+ * say nothing falls to "other".
+ */
+export function accountRoleOf(principal: DirectoryPrincipal, ownsApps: boolean): AccountRole {
+  if (principal.kind === "admin") return "admin";
+  if (principal.kind === "application" || ownsApps) return "application";
+  const perms = principal.permissions;
+  if (perms.some((p) => p.endsWith(".approve"))) return "approver";
+  if (perms.includes("directory.write")) return "directory";
+  if (perms.some((p) => /\.(write|register|publish)$/.test(p))) return "application";
+  if (principal.managementClient.endsWith("-web")) return "portalStaff";
+  if (perms.length > 0 && perms.every((p) => p.endsWith(".read"))) return "viewer";
+  return "other";
+}
+
+export interface AppRef {
+  displayName: string;
+  oauthClientId: string;
+  state: string;
+}
+
+/**
+ * The applications an account is for: those it owns (application.ownerSubject), else, for a
+ * portal sign-in client such as "health-portal-web", the applications whose client id starts with
+ * the same name ("health-portal-").
+ */
+export function appsOfAccount(principal: DirectoryPrincipal, owned: readonly string[], apps: readonly AppRef[]): string[] {
+  if (owned.length > 0) return [...owned];
+  if (!principal.managementClient.endsWith("-web")) return [];
+  const prefix = `${principal.managementClient.slice(0, -4)}-`;
+  return apps.filter((a) => a.state !== "revoked" && (a.oauthClientId ?? "").startsWith(prefix)).map((a) => a.displayName).sort();
+}
+
 export function organizationOf(
   principal: DirectoryPrincipal,
   fallback: string

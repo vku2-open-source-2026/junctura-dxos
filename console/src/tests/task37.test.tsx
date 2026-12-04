@@ -122,7 +122,7 @@ describe("Task 37 — users table", () => {
     fireEvent.change(screen.getByLabelText(viStrings.users.filterUnit), {
       target: { value: "all" },
     });
-    fireEvent.change(screen.getByLabelText(viStrings.users.filterKind), {
+    fireEvent.change(screen.getByLabelText(viStrings.users.filterRole), {
       target: { value: "admin" },
     });
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
