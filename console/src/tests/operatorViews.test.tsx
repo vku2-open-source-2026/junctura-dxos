@@ -11,7 +11,7 @@ import { WhoBorrowsView } from "../components/explainers/WhoBorrowsView";
 import { LayersView } from "../components/explainers/LayersView";
 import { TRUST_GRAPH_STRINGS } from "../components/explainers/trustGraph.i18n";
 import { installApiFetch, json } from "./apiMock";
-import type { TrustGraph } from "../types";
+import type { DirectoryAccount, TrustGraph } from "../types";
 
 const s = TRUST_GRAPH_STRINGS.vi;
 const day = 86_400_000;
@@ -122,24 +122,49 @@ describe("Zones and dragging on the map", () => {
   });
 });
 
-describe("Account names and roles", () => {
+describe("Accounts by application", () => {
   beforeEach(resetState);
 
-  it("groups accounts by their recorded type and shows the operator’s role in the sidebar", async () => {
-    const kinds = ["admin", "staff", "end-user", "application", "unclassified"];
+  it("lists each account under all its applications and leaves one unlinked group at the end", async () => {
+    const base = { enabled: true, units: [], management: [], applications: [] };
+    const workspace = { appId: "app-workspace", clientId: "workspace", name: null };
+    const processor = { appId: "app-processor", clientId: "processor", name: null };
+    const items: DirectoryAccount[] = [
+      { ...base, subject: "admin", displayName: "An", kind: "admin" },
+      { ...base, subject: "staff", displayName: "Bình", kind: "staff" },
+      { ...base, subject: "user-a", displayName: "Chi", kind: "end-user", applications: [workspace, processor] },
+      { ...base, subject: "user-b", displayName: "Dung", kind: "unclassified", applications: [{ ...workspace, name: "Workspace" }],
+        units: [{ id: "unit-a", name: "Đơn vị A", groups: [] }] },
+      { ...base, subject: "user-c", displayName: "Hà", kind: "unclassified",
+        management: [{ clientId: "console", enabled: true, permissions: [] }] },
+      { ...base, subject: "server", displayName: "Worker", kind: "application", applications: [workspace], enabled: false },
+      { ...base, subject: "server-b", displayName: null, kind: "application", applications: [processor] },
+      { ...base, subject: "server-c", displayName: null, kind: "application" },
+    ];
     installApiFetch([
       url => url.includes("/v1/identity")
         ? json(200, { subject: "me", tenantId: "t", roles: ["core-reader"], consoleRole: "viewer" }) : undefined,
-      url => url.includes("/v1/directory/accounts") ? json(200, { nextCursor: null, items: kinds.map((kind, index) => ({
-        subject: `s${index}`, displayName: `Tài khoản ${index}`, kind, enabled: true, units: [], management: [],
-      })) }) : undefined,
+      url => url.includes("/v1/directory/accounts") ? json(200, {
+        nextCursor: null, items,
+      }) : undefined,
     ]);
     await openScreen("users");
-    await screen.findByText("Tài khoản 0");
-    for (const kind of [viStrings.users.kindAdmin, viStrings.users.kindStaff, viStrings.users.kindEndUser,
-      viStrings.users.kindApplication, viStrings.users.kindUnknown]) {
-      expect(screen.getByRole("rowheader", { name: kind })).toBeInTheDocument();
-    }
+    await screen.findByRole("rowheader", { name: "Workspace" });
+    const table = screen.getByRole("table", { name: viStrings.users.title });
+    const groups = [...table.querySelectorAll('th[scope="rowgroup"]')];
+    expect(groups.map(group => group.textContent)).toEqual(["processor", "Workspace", viStrings.users.noApplication]);
+    const expectedIds = [["user-a", "server-b"], ["user-a", "user-b", "server"], ["admin", "staff", "user-c", "server-c"]];
+    groups.forEach((group, index) => {
+      const groupRows = within(group.closest("tbody")!);
+      expect(groupRows.getAllByRole("row")).toHaveLength(expectedIds[index].length + 1);
+      for (const id of expectedIds[index]) {
+        expect(groupRows.getByRole("cell", { name: id })).toBeInTheDocument();
+      }
+    });
+    const serverRow = within(table).getByRole("cell", { name: "server" }).closest("tr")!;
+    expect(within(serverRow).getByText(viStrings.users.statusDisabled)).toBeInTheDocument();
+    expect(within(table).queryByText("Đơn vị A")).toBeNull();
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
     const nav = screen.getByRole("complementary", { name: viStrings.session.navigation });
     expect(within(nav).getByText(viStrings.session.roleViewer)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/core-reader|core-writer/);
@@ -161,7 +186,7 @@ describe("Sidebar, users and units", () => {
     ).toBe(true);
   });
 
-  it("groups units by type name and shows group and member names, never keys", async () => {
+  it("labels unit cards by type name and shows group and member names, never keys", async () => {
     installApiFetch([
       (url) => url.includes("/v1/directory/units?")
         ? json(200, { items: [
@@ -180,18 +205,25 @@ describe("Sidebar, users and units", () => {
         ? json(200, { items: [
             { subject: "u1", groups: ["nhom-x"] }, { subject: "u2", groups: ["nhom-x", "nhom-y"] },
           ], nextCursor: null }) : undefined,
-      (url) => url.includes("/v1/directory/principals")
-        ? json(200, { truncated: false, items: [
-            { subject: "u1", issuer: "i", managementClient: "c", permissions: [], enabled: true, displayName: "Lê Văn Một", organization: null, jobTitle: null, kind: "admin" },
-          ] }) : undefined,
+      (url) => url.includes("/v1/directory/accounts?") && url.includes("unit=unit-a")
+        ? url.includes("cursor=")
+          ? json(200, { nextCursor: null, items: [
+              { subject: "u2", displayName: "Lê Thị Hai", kind: "staff", enabled: true, units: [], management: [], applications: [] },
+            ] })
+          : json(200, { nextCursor: "page-two", items: [
+              { subject: "u1", displayName: "Lê Văn Một", kind: "staff", enabled: true, units: [], management: [], applications: [] },
+            ] })
+        : undefined,
     ]);
     await openScreen("orgs");
-    expect(await screen.findByText("Khối chuyên môn")).toBeTruthy();
-    expect(screen.getByText("Khối hỗ trợ")).toBeTruthy();
+    await screen.findByText("Khối chuyên môn");
+    expect(screen.getByRole("button", { name: "Đơn vị A" })).toHaveAccessibleDescription(/^Khối chuyên môn/);
+    expect(screen.getByRole("button", { name: "Đơn vị B" })).toHaveAccessibleDescription(/^Khối hỗ trợ/);
     expect(screen.queryByText(/loai-1/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Đơn vị A" }));
     expect(await screen.findByText(viStrings.appAccess.groups)).toBeTruthy();
     expect(await screen.findByText("Lê Văn Một")).toBeTruthy();
+    expect(screen.getByText("Lê Thị Hai")).toBeTruthy();
     expect(screen.getAllByText("Nhóm duyệt").length).toBeGreaterThan(1);
     expect(screen.getByText(`· ${viStrings.appAccess.groupCount.replace("{n}", "2")}`)).toBeTruthy();
     expect(screen.getByText(`· ${viStrings.appAccess.groupCount.replace("{n}", "1")}`)).toBeTruthy();

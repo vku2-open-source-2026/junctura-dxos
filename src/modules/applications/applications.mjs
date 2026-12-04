@@ -61,6 +61,7 @@ export function applicationToken(identity, secret, role = "junctura_app_api") {
       trust_writer: identity.roles.includes("core-writer"), units: identity.units, groups: identity.groups,
     } : {}),
     ...(role === "junctura_directory_api" ? { directory_writer: identity.roles.includes("core-writer") } : {}),
+    ...(role === "junctura_app_api" ? { actor_sub: identity.actor?.sub } : {}),
     // The candidate subjectId travels to RPCs that verify the operator binding.
     app_sync_worker: identity.appSyncWorker, console_role: identity.consoleRole, resource_unit: identity.resourceUnit, human_app_id: identity.humanAppId,
     ...(identity.subjectId ? { subject_id: identity.subjectId } : {}),
@@ -127,7 +128,9 @@ export async function handleApplications(request, response, identity, config, ur
   if (!identity.clientId) throw new HttpError(403, "verified_client_required");
   const command = (operation, payload, rpc) => applicationCommand(config, identity, operation, payload, rpc);
 
-  if (config.enforceAppAccess || request.method !== "GET" || url.pathname === "/v1/applications" || url.pathname.endsWith("/assignments") || url.pathname.endsWith("/oidc-keys")) {
+  if (config.enforceAppAccess || request.method !== "GET" || url.pathname === "/v1/applications" ||
+      /^\/v1\/applications\/[^/]+\/accounts(?:\/|$)/.test(url.pathname) ||
+      url.pathname.endsWith("/assignments") || url.pathname.endsWith("/oidc-keys")) {
     const handled = await handleApplicationManagement(request, response, identity, config, url, command);
     if (response.headersSent) return handled;
   }

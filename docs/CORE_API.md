@@ -102,6 +102,7 @@ Methods are included with each family; action suffixes are described in the link
 | `/v1/workflows/*` (GET, POST, DELETE) | Definitions and execution lifecycle/oversight | Writer for lifecycle mutations; management `audit.read` for list/summary | Workflow engine; Storage summary and workflow history below |
 | `/v1/applications` (POST), `/{appId}` (GET), `/{appId}/approve`, `/{appId}/state` (POST) | Register through authorized setup tooling, inspect, activate and change application state | Enrolled owner/admin visibility, `audit.read` reads any (read-only); `applications.register` / `applications.approve` | [CAPABILITIES.md](CAPABILITIES.md) |
 | `/v1/applications` (GET), `/{appId}` (PATCH) | Filter visible applications and update deployment metadata | Enrolled owner or management role | Application deployment and access below |
+| `/v1/applications/{appId}/accounts` (GET), `/{subject}` (PUT/DELETE) | List, register and unregister application accounts | Read follows application visibility. Writes require the enrolled backend, an owner with `applications.register`, or management with `applications.approve`. | Application account registry below |
 | `/v1/applications/{appId}/assignments` (GET/POST), `/{assignmentId}` (DELETE) | Read, assign and revoke application access | Read follows application visibility. Writes require owner or management authority. | Application deployment and access below |
 | `/v1/applications/{appId}/oidc-keys` (GET/POST) | Inspect rotation receipts and rotate the OIDC client secret | Enrolled owner or management authority | Application deployment and access below |
 | `/v1/applications/stats` (GET) | Tenant application counts, activity timestamps and IDs | Management `audit.read`; verified client ID | Application statistics below |
@@ -129,7 +130,7 @@ Methods are included with each family; action suffixes are described in the link
 | `/v1/metrics/traffic`, `/requests`, `/features` (GET) | Per-tenant, process-local traffic observations | Management `audit.read`; verified client ID | Traffic metrics below |
 | `/v1/directory/accounts` (GET) | Complete tenant account directory | Direct management `audit.read` | Tenant directory below |
 | `/v1/directory/principals`, `/organizations` (GET) | Tenant principal/application directory | Management `audit.read` | Tenant directory below |
-| `/v1/directory/unit-types`, `/units`, `/units/{unit}/groups`, `/units/{unit}/members` (GET), item PUT/DELETE | Directory management desired state | Management `directory.write`; writer for mutations. Console roles can list units, groups and members. | Tenant directory below |
+| `/v1/directory/unit-types`, `/units`, `/units/{unit}/groups`, `/units/{unit}/members` (GET), item PUT/DELETE | Directory management desired state | Management `directory.write`. Console admin, manager and viewer can read all four collections. Direct management `audit.read` also allows listing units and unit types. Mutations require `core-writer` and `directory.write`. | Tenant directory below |
 | `/v1/storage/summary`, `/files`, `/collections` (GET) | Storage aggregates and reduced metadata | Management `audit.read` | Storage summary and workflow history below |
 
 Nginx uses a Core authorization subrequest for versioned paths. The token exchange handler authenticates both input tokens itself. With both `config.executionRuntime` and
@@ -831,12 +832,18 @@ and `management: [{clientId,enabled,permissions}]`. Account status and managemen
 Types are `application`, `admin`, `staff`, `end-user` and `unclassified`, in precedence order. End-user
 classification comes from the administrator-managed Keycloak field `junctura_account_kind=end-user`.
 
+Each item includes `applications: Array<{ appId: string, clientId: string, name: string | null }>`.
+The list includes active applications in the caller's tenant and issuer where the account is registered.
+A service account also lists the active application linked by its enabled enrollment. Each app appears
+once, ordered by its registered name (nulls last), then by OIDC client ID. An account without a matching
+application returns `[]`.
+
 The account endpoint requires a direct `core-reader` bearer with verified client and enabled `audit.read`
 registration scoped to the caller's tenant and issuer. It returns `Cache-Control: no-store` and excludes email
 addresses and credentials. Use `limit` (1–100, default 50), `q` (case-insensitive account, unit or group name),
 `kind` and `unit` (confirmed unit identifier). Pass `nextCursor` back as `cursor` with the same filters to continue
 in subject order. A null cursor marks the last page. Direct callers with `audit.read` can also list
-`/v1/directory/units` for the unit filter.
+`/v1/directory/units` for the unit filter and `/v1/directory/unit-types` for the unit type catalogue.
 
 Principals and organizations require management `audit.read` in the caller's tenant/issuer, reject query parameters, and return `no-store`. The private `junctura_directory_api` role reads local tables; it never returns secrets/tokens/bodies.
 Principals are capped at 1000, ordered by subject/issuer/client. Nullable bounded profile fields are operator-owned
@@ -876,6 +883,28 @@ current `If-Match`. Deployment units and the owning unit reference confirmed dir
 unit is required when any deployment unit is set. Revoke the unit's assignments before removing it.
 The revision advances on changes. An approval made for a prior revision must be renewed. The approved
 OIDC client ID and origin follow the enrollment and lifecycle contract.
+
+### Application account registry
+
+An account can register with multiple applications. The registry records which accounts use each
+application. A registration grants no data access, unit membership, or application role.
+
+- `GET /v1/applications/{appId}/accounts` returns `{items: [{subject, createdAt}], nextCursor}` in
+  subject order. Use `limit` (1–100, default 50) and pass the returned `nextCursor` as `cursor`.
+  A null cursor marks the last page.
+- `PUT /v1/applications/{appId}/accounts/{subject}` returns `{subject, createdAt}` with 201 when
+  created or 200 on replay with the original timestamp. Returns 404 if the login subject is
+  absent from the account snapshot for the app's tenant and issuer.
+- `DELETE /v1/applications/{appId}/accounts/{subject}` returns 204, including when the registration
+  is already absent.
+
+The write routes take the subject from the path and require no request body. Subjects match
+`^[A-Za-z0-9:_-]{1,128}$`. Reads follow application visibility, including for the app's active
+enrolled backend. Writes require that backend, the app owner with `applications.register`, or
+management with `applications.approve` in the same tenant and issuer. Core audits registration
+changes.
+
+### Application data access
 
 `POST /v1/applications/{appId}/assignments` takes `unit`, `targetType`, `target` and `role`. A unit
 assignment repeats the unit ID in `target`. Use a directory group ID or a member's login subject for

@@ -99,10 +99,14 @@ export interface ApiPage<T> {
   nextCursor: string | null;
 }
 
+type DirectoryUnitReference = string | { unit?: string; id?: string };
+
 export interface DirectoryUnit {
   unit: string;
-  unitType: string;
+  unitType: string | null;
   name: string;
+  parent?: DirectoryUnitReference | null;
+  parentUnit?: DirectoryUnitReference | null;
 }
 
 export interface DirectoryUnitType {
@@ -590,6 +594,7 @@ export interface DirectoryAccount {
   displayName: string | null;
   kind: DirectoryAccountKind;
   enabled: boolean;
+  applications: { appId: string; clientId: string; name: string | null }[];
   units: { id: string; name: string; groups: { id: string; name: string }[] }[];
   management: { clientId: string; enabled: boolean; permissions: string[] }[];
 }

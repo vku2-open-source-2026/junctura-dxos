@@ -4,7 +4,7 @@
 // per-row generations and the Keycloak synchronization through the dedicated
 // service account. Runs on CI where the full Compose stack is available.
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { before, after, test } from "node:test";
 import { promisify } from "node:util";
@@ -311,6 +311,32 @@ test("the account directory matches the tenant root and pages equal names before
   assert.ok(root && otherRoot);
   const marker = prefix.replaceAll("-", "");
   const auditReader = await human("audit-reader", "tenant-a", ["audit.read"]);
+  const registrar = await human("registry-owner", "tenant-a", ["applications.register"]);
+  const approver = await human("registry-approver", "tenant-a", ["applications.approve"]);
+  const app = (suffix, name, state = "active", tenant = "tenant-a", appIssuer = issuer) =>
+    ({ appId: randomUUID(), clientId: `${prefix}-${suffix}`, name, state, tenant, issuer: appIssuer });
+  const service = app("backend", "Example Backend");
+  const template = (await (await admin("clients?clientId=tenant-a")).json())[0];
+  const protocolMappers = (await (await admin(`clients/${template.id}`)).json()).protocolMappers;
+  for (const mapper of protocolMappers) delete mapper.id;
+  const createdClient = await admin("clients", { clientId: service.clientId, protocol: "openid-connect",
+    enabled: true, publicClient: false, serviceAccountsEnabled: true, standardFlowEnabled: false,
+    protocolMappers }, "POST");
+  assert.equal(createdClient.status, 201);
+  const clientId = createdClient.headers.get("location").split("/").at(-1);
+  clientIds.push(clientId);
+  const serviceAccount = await (await admin(`clients/${clientId}/service-account-user`)).json();
+  assert.ok(serviceAccount.id);
+  users.push(serviceAccount.id);
+  assert.equal((await admin(`users/${serviceAccount.id}/groups/${root.id}`, undefined, "PUT")).status, 204);
+  const readerRole = await (await admin("roles/core-reader")).json();
+  assert.equal((await admin(`users/${serviceAccount.id}/role-mappings/realm`, [readerRole], "POST")).status, 204);
+  const secret = (await (await admin(`clients/${clientId}/client-secret`)).json()).value;
+  const backendLogin = await globalThis.fetch(`${issuer}/protocol/openid-connect/token`, {
+    method: "POST", body: new URLSearchParams({ grant_type: "client_credentials", client_id: service.clientId, client_secret: secret }),
+  });
+  assert.equal(backendLogin.status, 200);
+  const backendToken = (await backendLogin.json()).access_token;
   const addMember = async (index, groupId, tenant) => {
     const created = await admin("users", { username: `${prefix}-account-${index}`, enabled: index !== 0,
       firstName: marker, lastName: "Example", email: `${prefix}-account-${index}@example.invalid`,
@@ -329,6 +355,7 @@ test("the account directory matches the tenant root and pages equal names before
     [`/v1/directory/units/${unit}`, { unitType, name: "First Office" }],
     [`/v1/directory/units/${secondUnit}`, { unitType, name: "Second Office" }],
     [`/v1/directory/units/${unit}/groups/${group}`, { name: "Review Team" }],
+    [`/v1/directory/units/${secondUnit}/groups/${group}`, { name: "Other Team" }],
     [`/v1/directory/units/${unit}/members/${staffSubject}`, { groups: [group] }],
     [`/v1/directory/units/${secondUnit}/members/${staffSubject}`, { groups: [] }],
   ]) {
@@ -341,14 +368,52 @@ test("the account directory matches the tenant root and pages equal names before
     expected.push(...await Promise.all(Array.from({ length: Math.min(5, 105 - index) },
       (_, offset) => addMember(index + offset, root.id, "tenant-a"))));
   }
+  const unitMember = expected[2];
   const outsideIssuer = "https://other-issuer.example.invalid";
   const newClient = `${prefix}-other-client`;
+  const direct = app("z-direct", "Alpha");
+  const shared = app("a-shared", "Shared");
+  const registered = app("b-registered", "Shared");
+  const disabledEnrollment = app("disabled-enrollment", "Disabled Enrollment");
+  const inactive = [app("revoked", "Revoked", "revoked"), app("suspended", "Suspended", "suspended"),
+    app("pending", "Pending", "pending")];
+  const subjectOnly = app("subject", "Subject");
+  const groupOnly = app("group", "Group");
+  const unitOnly = app("unit", "Unit");
+  const otherTenant = app("other-tenant", "Other Tenant", "active", "tenant-b");
+  const otherIssuer = app("other-issuer", "Other Issuer", "active", "tenant-a", outsideIssuer);
+  const apps = [direct, shared, registered, service, disabledEnrollment, ...inactive, subjectOnly, groupOnly, unitOnly,
+    otherTenant, otherIssuer];
+  const assignments = [
+    [direct, "subject", unitMember],
+    [subjectOnly, "subject", staffSubject],
+    [groupOnly, "group", group],
+    [unitOnly, "unit", unit],
+  ];
+  const appResponse = ({ appId, clientId, name }) => ({ appId, clientId, name });
+  const appIds = apps.map(entry => q(entry.appId)).join(",");
+  const providerOrigin = "https://portal.example.invalid";
   try {
     await sql(`INSERT INTO app_private.principals(tenant_id,issuer,subject,management_client,enabled,permissions)
       VALUES('tenant-a',${q(issuer)},${q(staffSubject)},${q(newClient)},false,ARRAY['audit.read']),
         ('tenant-a',${q(outsideIssuer)},${q(staffSubject)},'other-issuer',true,ARRAY['audit.read']);
       INSERT INTO app_private.tenant_accounts(tenant_id,issuer,subject,display_name,enabled,service_account,administrator,end_user)
-        VALUES ('tenant-a',${q(outsideIssuer)},${q(outside)},${q(marker)},true,false,false,false);`);
+        VALUES ('tenant-a',${q(outsideIssuer)},${q(outside)},${q(marker)},true,false,false,false);
+      INSERT INTO app_private.applications(tenant_id,app_id,issuer,oauth_client_id,owner_subject,provider_origin,display_name,state,digest)
+        VALUES ${apps.map(entry => `(${[entry.tenant, entry.appId, entry.issuer, entry.clientId, registrar.id,
+          providerOrigin, entry.name, entry.state].map(q).join(",")},'sha256:'||repeat('0',64))`).join(",")};
+      UPDATE app_private.applications SET owner_unit=${q(unit)},deployment_units=ARRAY[${q(unit)}],provider_ready=true
+        WHERE app_id=${q(service.appId)};
+      INSERT INTO app_private.app_assignments(tenant_id,app_id,unit,target_type,target,app_role,enabled,synchronized)
+        VALUES ${assignments.map(([entry, targetType, target]) =>
+          `(${[entry.tenant, entry.appId, unit, targetType, target, "viewer"].map(q).join(",")},true,true)`).join(",")};
+      INSERT INTO app_private.app_accounts(tenant_id,app_id,subject)
+        VALUES ${[...inactive, otherTenant, otherIssuer].map(entry =>
+          `(${[entry.tenant, entry.appId, staffSubject].map(q).join(",")})`).join(",")};
+      INSERT INTO app_private.enrollments(tenant_id,issuer,oauth_client_id,owner_subject,provider_origin,resource_subject,enabled)
+        VALUES ${[service, disabledEnrollment].map(entry =>
+          `(${[entry.tenant, entry.issuer, entry.clientId, registrar.id, providerOrigin, serviceAccount.id].map(q).join(",")},
+            ${entry === service})`).join(",")};`);
     assert.equal((await api(accountsPath, undefined)).status, 401);
     assert.equal((await api(`${accountsPath}?q=${marker}`, manager)).status, 403);
     assert.equal((await api(`${accountsPath}?limit=101`, auditReader)).status, 400);
@@ -370,7 +435,47 @@ test("the account directory matches the tenant root and pages equal names before
     } while (Date.now() < deadline);
     assert.equal(first.items.length, 100);
     assert.equal(rest?.items.length, 5);
-    assert.deepEqual([...first.items, ...rest.items].map(item => item.subject), expected.toSorted());
+    const accounts = [...first.items, ...rest.items];
+    assert.deepEqual(accounts.map(item => item.subject), expected.toSorted());
+    assert.ok(accounts.every(account => account.applications.length === 0));
+    const appAccountsPath = entry => `/v1/applications/${entry.appId}/accounts`;
+    const path = appAccountsPath(direct);
+    const put = (entry, subject, who) => api(`${appAccountsPath(entry)}/${subject}`, who, undefined, {}, "PUT");
+    const remove = (subject, who) => api(`${path}/${subject}`, who, undefined, {}, "DELETE");
+    assert.equal((await api(path, member)).status, 404);
+    assert.equal((await put(direct, staffSubject, auditReader)).status, 403);
+    assert.equal((await put(direct, staffSubject, backendToken)).status, 404);
+    assert.equal((await put(otherTenant, staffSubject, approver)).status, 404);
+    assert.equal((await put(otherIssuer, staffSubject, approver)).status, 404);
+    assert.equal((await put(direct, outside, registrar)).status, 404);
+    assert.equal((await put(direct, "invalid.subject", registrar)).status, 400);
+    const created = await put(direct, staffSubject, registrar);
+    assert.equal(created.status, 201, await created.clone().text());
+    const registration = await created.json();
+    assert.equal(registration.subject, staffSubject);
+    const replay = await put(direct, staffSubject, registrar);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), registration);
+    assert.equal((await put(direct, unitMember, approver)).status, 201);
+    assert.equal((await put(shared, staffSubject, approver)).status, 201);
+    assert.equal((await put(registered, staffSubject, approver)).status, 201);
+    assert.equal((await put(service, serviceAccount.id, backendToken)).status, 201);
+    assert.equal((await api(appAccountsPath(service), backendToken)).status, 200);
+    const page1 = await (await api(`${path}?limit=1`, auditReader)).json();
+    assert.equal(page1.items.length, 1);
+    assert.equal(page1.nextCursor, page1.items[0].subject);
+    const page2 = await (await api(`${path}?limit=1&cursor=${page1.nextCursor}`, auditReader)).json();
+    assert.deepEqual([...page1.items, ...page2.items].map(item => item.subject), [staffSubject, unitMember].sort());
+    assert.equal(page2.nextCursor, null);
+    assert.equal((await remove(unitMember, approver)).status, 204);
+    assert.equal((await remove(unitMember, approver)).status, 204);
+    assert.deepEqual(await (await api(path, auditReader)).json(), { items: [registration], nextCursor: null });
+    const accessGrants = await api(`/v1/applications/${direct.appId}/assignments`, auditReader);
+    assert.equal(accessGrants.status, 200);
+    assert.ok((await accessGrants.json()).items.some(item => item.target === unitMember && item.enabled));
+    const { stdout: audit } = await sql(`SELECT event||':'||count(*) FROM app_private.audit
+      WHERE resource_id=${q(direct.appId)} GROUP BY event ORDER BY event;`);
+    assert.deepEqual(audit.trim().split("\n"), ["application.account_registered:2", "application.account_unregistered:1"]);
     assert.equal(rest.nextCursor, null);
     assert.ok(first.items.every(item => item.displayName === `${marker} Example`));
     assert.equal((await api(`${accountsPath}?kind=staff&cursor=${first.nextCursor}`, auditReader)).status, 400);
@@ -378,6 +483,7 @@ test("the account directory matches the tenant root and pages equal names before
     const { items } = await read({ q: "review team", kind: "staff", unit: secondUnit });
     assert.deepEqual(items, [{
       subject: staffSubject, displayName: `${marker} Example`, enabled: false, kind: "staff",
+      applications: [direct, shared, registered].map(appResponse),
       units: [
         { id: unit, name: "First Office", groups: [{ id: group, name: "Review Team" }] },
         { id: secondUnit, name: "Second Office", groups: [] },
@@ -385,9 +491,25 @@ test("the account directory matches the tenant root and pages equal names before
       management: [{ clientId: newClient, enabled: false, permissions: ["audit.read"] }],
     }]);
     assert.equal((await api("/v1/directory/units?limit=1", auditReader)).status, 200);
-    assert.deepEqual((await read({ q: marker, kind: "end-user" })).items.map(item => item.subject), [expected[1]]);
-    const tenantClient = (await (await admin("clients?clientId=tenant-a")).json()).find(client => client.clientId === "tenant-a");
-    const serviceAccount = await (await admin(`clients/${tenantClient.id}/service-account-user`)).json();
+    const typesPath = "/v1/directory/unit-types";
+    const types = await api(typesPath, auditReader);
+    assert.equal(types.status, 200);
+    assert.deepEqual((await types.json()).items.filter(item => item.unitType === unitType),
+      [{ unitType, name: "Office" }]);
+    assert.equal((await api(typesPath, member)).status, 403);
+    assert.equal((await api(`${typesPath}/${unitType}`, auditReader, { name: "Denied" }, {}, "PUT")).status, 403);
+
+    const { stdout: consoleTypes } = await sql(`SET LOCAL request.jwt.claims TO ${q(JSON.stringify({
+      role: "junctura_directory_api", tenant_id: "tenant-a", iss: issuer, sub: member.id,
+      client_id: "junctura-console", console_role: "viewer",
+    }))}; SELECT core.directory_command('unit_type_list','{"limit":100}');`);
+    const consolePage = JSON.parse(consoleTypes.trim().split("\n").at(-1));
+    assert.equal(consolePage.status, 200);
+    assert.deepEqual(consolePage.value.items.filter(item => item.unitType === unitType), [{ unitType, name: "Office" }]);
+
+    const endUsers = (await read({ q: marker, kind: "end-user" })).items;
+    assert.deepEqual(endUsers.map(({ subject, applications }) => ({ subject, applications })),
+      [{ subject: expected[1], applications: [] }]);
 
     const subjects = [];
     let cursor;
@@ -395,7 +517,10 @@ test("the account directory matches the tenant root and pages equal names before
       const page = await read(cursor ? { limit: "100", cursor } : { limit: "100" });
       subjects.push(...page.items.map(item => item.subject));
       const serviceItem = page.items.find(item => item.subject === serviceAccount.id);
-      if (serviceItem) assert.equal(serviceItem.kind, "application");
+      if (serviceItem) {
+        assert.equal(serviceItem.kind, "application");
+        assert.deepEqual(serviceItem.applications, [appResponse(service)]);
+      }
       cursor = page.nextCursor;
     } while (cursor);
     const rootSubjects = [];
@@ -411,6 +536,13 @@ test("the account directory matches the tenant root and pages equal names before
     assert.ok(!subjects.includes(outside));
   } finally {
     await sql(`DELETE FROM app_private.tenant_accounts WHERE issuer=${q(outsideIssuer)} AND subject=${q(outside)};
-      DELETE FROM app_private.principals WHERE issuer=${q(outsideIssuer)} AND subject=${q(staffSubject)};`);
+      DELETE FROM app_private.principals WHERE issuer=${q(outsideIssuer)} AND subject=${q(staffSubject)};
+      DELETE FROM app_private.enrollments WHERE issuer=${q(issuer)} AND resource_subject=${q(serviceAccount.id)};
+      DO $cleanup$ BEGIN
+        DELETE FROM app_private.applications WHERE app_id IN (${appIds});
+      EXCEPTION WHEN foreign_key_violation THEN
+        -- registry audit rows name these apps as actor and audit rows are append-only: retire the fixtures instead
+        UPDATE app_private.applications SET state='revoked' WHERE app_id IN (${appIds}) AND state<>'revoked';
+      END $cleanup$;`);
   }
 });

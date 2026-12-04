@@ -13,6 +13,7 @@ import App from "../App";
 import { api } from "../services/apiClient";
 import { vi as viStrings } from "../locales/vi";
 import { installApiFetch, json, TEST_IDENTITY } from "./apiMock";
+import type { ApiPage, DirectoryAccount } from "../types";
 
 function resetState() {
   cleanup();
@@ -87,11 +88,12 @@ function directoryFixture() {
   return { items: [{ unit: "unit-a", unitType: "team", name: "Đơn vị A" }], nextCursor: null };
 }
 
-function accountsFixture() {
+function accountsFixture(): ApiPage<DirectoryAccount> {
   return {
     items: [
       {
         subject: "test-operator", enabled: true, displayName: "Nguyễn Văn A", kind: "admin",
+        applications: [],
         units: [{ id: "unit-a", name: "Đơn vị xét duyệt Đà Nẵng", groups: [{ id: "team-a", name: "Nhóm duyệt" }] }],
         management: [
           { clientId: "console", enabled: true, permissions: ["applications.write"] },
@@ -100,7 +102,7 @@ function accountsFixture() {
       },
       {
         subject: "another-account", enabled: false, displayName: null, kind: "application",
-        units: [], management: [],
+        units: [], management: [], applications: [],
       },
     ],
     nextCursor: null,
@@ -229,7 +231,7 @@ describe("Task 34 — dashboard tabs and traffic chart", () => {
 describe("Task 34 — users and organisations from the directory API", () => {
   beforeEach(resetState);
 
-  it("shows display names, organisations and permission details in Vietnamese", async () => {
+  it("shows account status and exact permissions per management client", async () => {
     installApiFetch([
       (url) =>
         url.includes("/v1/identity")
@@ -246,34 +248,23 @@ describe("Task 34 — users and organisations from the directory API", () => {
       name: viStrings.users.title,
     });
     expect(await screen.findByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(screen.getByText(viStrings.users.self)).toBeInTheDocument();
     expect(screen.getByText(viStrings.users.unnamed)).toBeInTheDocument();
-    expect(screen.getByText("Đơn vị xét duyệt Đà Nẵng")).toBeInTheDocument();
-    expect(screen.getByText("Nhóm duyệt")).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("rowheader", { name: viStrings.users.kindAdmin }).length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByRole("rowheader", { name: viStrings.users.kindApplication }).length
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole("rowheader", { name: viStrings.users.noApplication })).toBeInTheDocument();
     expect(screen.getByText(viStrings.users.statusDisabled)).toBeInTheDocument();
+    const accountRow = screen.getByRole("rowheader", { name: "Nguyễn Văn A" }).closest("tr")!;
+    expect(within(accountRow).getByText("test-operator")).toBeInTheDocument();
+    expect(screen.queryByText("Đơn vị xét duyệt Đà Nẵng")).toBeNull();
 
-    fireEvent.click(
-      screen.getAllByRole("button", {
-        name: viStrings.users.viewAccount,
-      })[0]
-    );
-    expect(await screen.findByText("operations")).toBeInTheDocument();
-    expect(screen.getByText("console")).toBeInTheDocument();
-    expect(
-      await screen.findByText(viStrings.users.permissionGroups.applications)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(viStrings.users.permissionGroups.audit)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(viStrings.users.permissionNames["applications.write"])
-    ).toBeInTheDocument();
+    fireEvent.click(within(accountRow).getByRole("button", { name: viStrings.users.viewAccount }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Đơn vị xét duyệt Đà Nẵng")).toBeInTheDocument();
+    expect(within(dialog).getByText("Nhóm duyệt")).toBeInTheDocument();
+    expect(within(dialog).getByText(viStrings.users.tablePermissions)).toBeInTheDocument();
+    const consoleClient = within(dialog).getByRole("heading", { name: "console" }).closest("section")!;
+    expect(within(consoleClient).getByText("applications.write")).toBeInTheDocument();
+    const operationsClient = within(dialog).getByRole("heading", { name: "operations" }).closest("section")!;
+    expect(within(operationsClient).getByText("audit.read")).toBeInTheDocument();
+    expect(within(operationsClient).getByText(viStrings.users.statusDisabled)).toBeInTheDocument();
   });
 
   it("shows a friendly permission message when the directory returns 403", async () => {

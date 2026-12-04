@@ -192,14 +192,15 @@ test("approval reports invalid SQL preconditions before calling the provider", a
 });
 
 test("only application management routes send a target to the access check", async () => {
-  let target;
+  let target, appUnit, userRoute;
   const authorize = createAuthorizer({ ...config, enforceAppAccess: true }, async (path, options) => {
     if (path.endsWith("/introspect")) return jsonResponse({
       active: true, iss: issuer, aud: "junctura-core", exp: Date.now() / 1000 + 120,
       sub: "owner", tenant_id: "tenant-a", tenant_memberships: ["/tenant-a"],
-      realm_access: { roles: ["core-reader"] }, client_id: "app-x",
+      realm_access: { roles: ["core-reader"] }, client_id: "app-x", junctura_unit: "unit-a",
     });
-    target = JSON.parse(options.body).payload.managementAppId;
+    ({ managementAppId: target, userRoute } = JSON.parse(options.body).payload);
+    appUnit = JSON.parse(Buffer.from(options.headers.Authorization.split(".")[1], "base64url")).app_unit;
     return jsonResponse({ status: 200, value: null });
   });
   for (const [method, url, expected] of [
@@ -210,6 +211,9 @@ test("only application management routes send a target to the access check", asy
     ["GET", `${appPath}/assignments`, appId],
     ["POST", `${appPath}/assignments`, appId],
     ["DELETE", `${appPath}/assignments/${assignmentId}`, appId],
+    ["GET", `${appPath}/accounts?limit=1`, appId],
+    ["PUT", `${appPath}/accounts/person%3A1`, appId],
+    ["DELETE", `${appPath}/accounts/person-1`, appId],
     ["GET", `${appPath}/oidc-keys`, appId],
     ["POST", `${appPath}/oidc-keys`, appId],
     ["POST", `${appPath}/approve`, undefined],
@@ -219,7 +223,53 @@ test("only application management routes send a target to the access check", asy
   ]) {
     await authorize({ method, url, headers: { authorization: "Bearer a.b.c" } });
     assert.equal(target, expected, `${method} ${url}`);
+    const registry = url.startsWith(`${appPath}/accounts`);
+    assert.equal(appUnit, registry ? undefined : "unit-a");
+    if (registry) assert.equal(userRoute, true);
   }
+});
+
+test("application accounts use the registry RPC and validate path and cursor parameters", async t => {
+  const registry = `${appPath}/accounts`;
+  const account = { subject: "person:1", createdAt: "2026-12-04T00:00:00Z" };
+  const page = { items: [account], nextCursor: account.subject };
+  const replies = [
+    { status: 200, value: page }, { status: 201, value: account }, { status: 200, value: account }, { status: 204 },
+    { status: 404, error: "not_found" },
+  ];
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    assert.equal(input, `${config.dataUrl}/rpc/application_accounts`);
+    calls.push(JSON.parse(options.body));
+    return jsonResponse(replies.shift());
+  });
+  const call = async (method, path) => {
+    const reply = response();
+    // A real ServerResponse sets headersSent when writeHead runs.
+    reply.writeHead = function (status) { this.headersSent = true; this.statusCode = status; };
+    await handleApplications(request(method), reply, { tenantId: "tenant-a", issuer, subject: "backend", clientId: "app-x" }, config, url(path));
+    return [reply.statusCode, reply.body];
+  };
+  const memberPath = `${registry}/person%3A1`;
+  assert.deepEqual(await call("GET", `${registry}?limit=1&cursor=person%3A0`), [200, page]);
+  assert.deepEqual(await call("PUT", memberPath), [201, account]);
+  assert.deepEqual(await call("PUT", memberPath), [200, account]);
+  assert.deepEqual(await call("DELETE", memberPath), [204, undefined]);
+  await assert.rejects(call("PUT", `${registry}/missing`), { status: 404, message: "not_found" });
+  for (const suffix of ["?limit=101", "?limit=1&limit=2", "?cursor=", "?cursor=a.b", "?unit=unit-a"]) {
+    await assert.rejects(call("GET", registry + suffix), { status: 400, message: "invalid_query" });
+  }
+  for (const suffix of ["%", "subject%2Fother", "s".repeat(129)]) {
+    await assert.rejects(call("PUT", `${registry}/${suffix}`), { status: 400, message: "invalid_application_path" });
+  }
+  await assert.rejects(call("GET", memberPath), { status: 405 });
+  assert.deepEqual(calls, [
+    { operation: "list", payload: { appId, limit: 1, after: "person:0" } },
+    { operation: "put", payload: { appId, subject: account.subject } },
+    { operation: "put", payload: { appId, subject: account.subject } },
+    { operation: "delete", payload: { appId, subject: account.subject } },
+    { operation: "put", payload: { appId, subject: "missing" } },
+  ]);
 });
 
 test("authorizer carries selected units and current role decisions, including denied old tokens", async () => {

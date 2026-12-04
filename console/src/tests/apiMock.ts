@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import { vi } from "vitest";
+import type { ApiPage, DirectoryAccount } from "../types";
 
 export const TEST_IDENTITY = {
   subject: "test-operator",
@@ -84,8 +85,8 @@ function defaultResponse(url: string): Response {
     });
   }
   if (url.includes("/v1/metrics/requests")) return json(200, { items: [] });
-  if (url.includes("/v1/directory/accounts") || url.includes("/v1/directory/units?")) {
-    return json(200, { items: [], nextCursor: null });
+  if (url.includes("/v1/directory/accounts")) {
+    return json(200, { items: [], nextCursor: null } satisfies ApiPage<DirectoryAccount>);
   }
   if (url.includes("/v1/directory/principals")) {
     return json(200, { items: [], truncated: false });

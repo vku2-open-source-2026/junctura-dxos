@@ -1,0 +1,151 @@
+/* SPDX-FileCopyrightText: 2026 Junctura Contributors */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.org-tree {
+  --org-root: #19394b;
+  --org-root-text: #f1f8fa;
+  --org-unit-accent: #21745d;
+  --org-line: #688691;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.dark .org-tree {
+  --org-root: #24495e;
+  --org-root-text: #eef7fa;
+  --org-unit-accent: #71cdb4;
+  --org-line: #779ca9;
+}
+
+.org-tree-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.org-tree-viewport {
+  min-height: 15rem;
+  max-height: clamp(18rem, 58vh, 42rem);
+  overflow: auto;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 16px 16px;
+  cursor: grab;
+}
+
+.org-tree-viewport[data-presenting="true"] {
+  max-height: 70dvh;
+}
+
+.org-tree-viewport[data-dragging="true"] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.org-tree-canvas, .org-tree-sheet {
+  position: relative;
+}
+
+.org-tree-canvas {
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.org-tree-sheet {
+  transform-origin: top left;
+}
+
+.org-tree-links {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--org-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.org-tree-node {
+  position: absolute;
+  display: flex;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.org-tree-root {
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--org-root);
+  border-color: var(--org-root);
+  color: var(--org-root-text);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.org-tree-unit {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  border-color: color-mix(in srgb, var(--org-unit-accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--org-unit-accent) 5%, var(--card));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.org-tree-unit:hover, .org-tree-unit[aria-pressed="true"] {
+  border-color: var(--org-unit-accent);
+  background: color-mix(in srgb, var(--org-unit-accent) 13%, var(--card));
+}
+
+.org-tree-unit[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--org-unit-accent);
+}
+
+.org-tree-viewport:focus-visible, .org-tree-unit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.org-tree-viewport:focus-visible {
+  outline-offset: -2px;
+}
+
+.org-tree-root svg {
+  flex: none;
+}
+
+.org-tree-name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+}
+
+.org-tree-type {
+  color: var(--org-unit-accent);
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-tree-counts {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
