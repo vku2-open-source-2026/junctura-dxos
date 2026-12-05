@@ -312,13 +312,25 @@ test("the hash chain seals events and exposes modification, deletion and truncat
   assert.deepEqual([repeat.value.verified, repeat.value.entries, repeat.value.newlySealed, repeat.value.headHash],
     [true, sealed.value.entries, 0, sealed.value.headHash]);
 
+  const tenantFilter = `tenant_id=${q(tenantB)}`;
+  const hashAt = async seq => lastLine(await sql(`SELECT 'sha256:'||entry_hash FROM app_private.audit
+    WHERE ${tenantFilter} AND chain_seq=${seq};`));
+  const firstHash = await hashAt(1);
+  const firstId = lastLine(await sql(`SELECT event_id FROM app_private.audit WHERE ${tenantFilter} AND chain_seq=1;`));
+  await sql(`UPDATE app_private.audit SET prev_hash=repeat('f',64) WHERE ${tenantFilter} AND chain_seq=1;`);
+  const firstBroken = await verifyChain(tenantB, readerB);
+  assert.deepEqual(firstBroken.value.firstBreak, { chainSeq: 1, eventId: firstId, reason: "chain_link_mismatch" });
+  assert.equal(firstBroken.value.entries, 0);
+  assert.equal(firstBroken.value.headHash, firstHash);
+  await sql(`UPDATE app_private.audit SET prev_hash=repeat('0',64) WHERE ${tenantFilter} AND chain_seq=1;`);
+
   const second = lastLine(await sql(`SELECT event_id||'|'||coalesce(reason,'') FROM app_private.audit WHERE tenant_id=${q(tenantB)} AND chain_seq=2;`));
   const [eventId, original] = second.split("|");
   await sql(`UPDATE app_private.audit SET reason='edited after sealing' WHERE tenant_id=${q(tenantB)} AND event_id=${q(eventId)};`);
   const tampered = await verifyChain(tenantB, readerB);
   assert.equal(tampered.value.verified, false);
   assert.deepEqual(tampered.value.firstBreak, { chainSeq: 2, eventId, reason: "content_modified" });
-  assert.equal(tampered.value.headHash, null);
+  assert.equal(tampered.value.headHash, firstHash);
   await append(tenantB, readerB, "application.chain_fixture", "application", randomUUID());
   assert.equal((await verifyChain(tenantB, readerB)).value.newlySealed, 0, "nothing is sealed on top of a broken chain");
   await sql(`UPDATE app_private.audit SET reason=${q(original)} WHERE tenant_id=${q(tenantB)} AND event_id=${q(eventId)};`);
@@ -331,14 +343,29 @@ test("the hash chain seals events and exposes modification, deletion and truncat
   assert.equal(foreign.status, 403, "a reader cannot verify another tenant");
   assert.equal((await verifyChain(tenantB, stranger)).status, 403);
 
-  const last = lastLine(await sql(`SELECT max(chain_seq) FROM app_private.audit WHERE tenant_id=${q(tenantB)};`));
-  await sql(`DELETE FROM app_private.audit WHERE tenant_id=${q(tenantB)} AND chain_seq=${Number(last)};`);
+  const last = restored.value.entries;
+  const lastId = lastLine(await sql(`SELECT event_id FROM app_private.audit WHERE ${tenantFilter} AND chain_seq=${last};`));
+  await sql(`UPDATE app_private.audit_chain_heads SET last_hash=repeat('f',64) WHERE ${tenantFilter};`);
+  const badHead = await verifyChain(tenantB, readerB);
+  assert.deepEqual(badHead.value.firstBreak, { chainSeq: last, eventId: lastId, reason: "head_mismatch" });
+  assert.equal(badHead.value.headHash, restored.value.headHash);
+  await sql(`UPDATE app_private.audit_chain_heads SET last_hash=${q(restored.value.headHash.slice(7))} WHERE ${tenantFilter};`);
+
+  const remainingHash = await hashAt(last - 2);
+  await sql(`DELETE FROM app_private.audit WHERE ${tenantFilter} AND chain_seq>=${last - 1};`);
   const truncated = await verifyChain(tenantB, readerB);
   assert.equal(truncated.value.verified, false);
-  assert.equal(truncated.value.firstBreak.reason, "missing_entry");
+  assert.deepEqual(truncated.value.firstBreak, { chainSeq: last - 1, eventId: null, reason: "missing_entry" });
+  assert.equal(truncated.value.headHash, remainingHash);
   await sql(`DELETE FROM app_private.audit WHERE tenant_id=${q(tenantB)} AND chain_seq=2;`);
   const gap = await verifyChain(tenantB, readerB);
-  assert.deepEqual([gap.value.verified, gap.value.firstBreak.chainSeq, gap.value.firstBreak.reason], [false, 2, "missing_entry"]);
+  assert.equal(gap.value.verified, false);
+  assert.deepEqual(gap.value.firstBreak, { chainSeq: 2, eventId: null, reason: "missing_entry" });
+  assert.equal(gap.value.headHash, firstHash);
+  await sql(`DELETE FROM app_private.audit WHERE ${tenantFilter};`);
+  const missingAll = await verifyChain(tenantB, readerB);
+  assert.deepEqual(missingAll.value.firstBreak, { chainSeq: 1, eventId: null, reason: "missing_entry" });
+  assert.equal(missingAll.value.headHash, restored.value.headHash);
   const acl = await sql(`SELECT has_function_privilege('junctura_api','core.audit_verify(jsonb)','EXECUTE'),
     has_function_privilege('junctura_app_api','core.audit_verify(jsonb)','EXECUTE'),
     has_function_privilege('junctura_audit_api','core.audit_verify(jsonb)','EXECUTE'),

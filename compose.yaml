@@ -166,6 +166,7 @@ services:
       - ./infra/postgres/086-tenant-accounts.sql:/migrations/086-tenant-accounts.sql:ro
       - ./infra/postgres/087-directory-account-applications.sql:/migrations/087-directory-account-applications.sql:ro
       - ./infra/postgres/088-app-accounts.sql:/migrations/088-app-accounts.sql:ro
+      - ./infra/postgres/089-audit-head-subject-justification.sql:/migrations/089-audit-head-subject-justification.sql:ro
     depends_on:
       database:
         condition: service_healthy

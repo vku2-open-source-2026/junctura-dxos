@@ -514,13 +514,15 @@ test("object metadata upload, list and search round-trip through the SDK", async
 
 test("subject access methods carry the verified user token and keep the access id prefix", async () => {
   const requests = [];
+  const entries = [{ source: "capability", emergency: true, justification: "Cần truy cập để xử lý sự cố ngay" },
+    { source: "capability", emergency: false }];
   const client = createJuncturaClient({ ...options, fetcher: async (url, init) => {
     requests.push({ url, init });
     if (url.pathname.includes("/token")) return auth();
-    return json({ entries: [], nextCursor: null, truncated: false, generatedAt: "2030-01-12T12:00:00.000Z" });
+    return json({ entries, nextCursor: null, truncated: false, generatedAt: "2030-01-12T12:00:00.000Z" });
   } });
   const access = client.subjectAccess("user-token");
-  await access.list({ limit: 25 });
+  assert.deepEqual((await access.list({ limit: 25 })).entries, entries);
   assert.equal(requests.at(-1).url.pathname, "/v1/me/data-access");
   assert.equal(requests.at(-1).init.headers.get("Authorization"), "Bearer user-token");
   assert.equal(requests.at(-1).url.searchParams.get("limit"), "25");

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import examples from "../docs/contracts/examples/api-examples.json" with { type: "json" };
 import { handleSubjectAccessEvents, SUBJECT_ACCESS_EVENTS_PATH } from "../src/modules/subject-access/subject-access.mjs";
 
 const identity = { tenantId: "tenant-a", subject: "login-sub", subjectId: "subject-1",
@@ -79,6 +80,18 @@ test("list forwards limit and cursor to the database RPC", async () => {
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("list returns the optional exceptional access justification from the database", async () => {
+  const exceptional = examples.exceptionalSubjectAccessEntry.value;
+  const { justification, ...ordinary } = exceptional;
+  const entries = [exceptional, { ...ordinary, emergency: false, exceptionalAccess: false }];
+  const { response } = await call(() => async () => Response.json({ status: 200, value: {
+    entries, truncated: false, generatedAt: "2030-01-12T12:00:00.000Z",
+  } }), "GET", SUBJECT_ACCESS_EVENTS_PATH);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.payload.entries[0].justification, justification);
+  assert.equal(Object.hasOwn(response.payload.entries[1], "justification"), false);
 });
 
 test("a truncated page carries a cursor bound to the last entry and its caller", async () => {

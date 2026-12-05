@@ -12,6 +12,7 @@ All notable changes to Junctura are recorded here. Versions follow
 - Console: show where an audit chain breaks, with the event reference and chain head checksum.
 - Console: show the signed-in account's consents and count expired and withdrawn entries separately.
 - Node SDK: support delegated tokens for records, objects, search and directory, and complete the TypeScript declarations.
+- Core: return the audit checksum on a chain break and show subjects the reason for their own exceptional accesses.
 
 ## [0.5.0] - 2026-12-04
 
