@@ -161,7 +161,7 @@ npm run local:bootstrap
 npm run healthcheck
 ```
 
-Khi healthcheck đạt, mở Console để kiểm tra ứng dụng, quyền, quy trình và nhật ký. Dùng [Workspace](https://github.com/vku2-open-source-2026/junctura-workspace) để mở và xử lý hồ sơ liên đơn vị. [Hướng dẫn dựng Suite Y tế](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md)
+Khi healthcheck đạt, mở Console để kiểm tra ứng dụng, quyền, quy trình và nhật ký. Dùng [Workspace](https://github.com/vku2-open-source-2026/junctura-workspace) để mở và xử lý hồ sơ liên đơn vị. [Hướng dẫn dựng Junctura Suite](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md)
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
