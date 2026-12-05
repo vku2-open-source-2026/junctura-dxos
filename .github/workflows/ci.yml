@@ -118,6 +118,9 @@ jobs:
           npm run release:package
           cmp /tmp/junctura-first.tar dist/releases/*.tar
           npm run release:verify
+          archive_dir=$(mktemp -d)
+          tar -xzf dist/releases/*.tar.gz -C "$archive_dir"
+          (cd "$archive_dir"/junctura-* && npm run check:docs)
       - name: Verify guarded provider transport with host OpenSSL
         run: npm run test:provider-network
       - name: Verify fresh private execution authority and audit rollback
