@@ -149,7 +149,16 @@ npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 
 `local:bootstrap` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `local:seed` và `local:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
-Hoặc dùng bản phát hành: tải `junctura-<phiên bản>.tar.gz` và tệp `.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases/latest), kiểm tra bằng `sha256sum -c junctura-<phiên bản>.tar.gz.sha256`, giải nén (`tar -xzf junctura-0.4.1.tar.gz`), vào thư mục `junctura-0.4.1` rồi chạy ba lệnh trên từ `npm run setup`.
+Để dựng Core từ [bản phát hành v0.5.0](https://github.com/vku2-open-source-2026/junctura-dxos/releases/tag/v0.5.0), tải `junctura-0.5.0.tar.gz` và `junctura-0.5.0.tar.gz.sha256` vào cùng thư mục rồi chạy:
+
+```sh
+sha256sum -c junctura-0.5.0.tar.gz.sha256
+tar -xzf junctura-0.5.0.tar.gz
+cd junctura-0.5.0
+npm run setup
+npm run local:bootstrap
+npm run healthcheck
+```
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
