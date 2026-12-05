@@ -10,7 +10,8 @@ import { main, parseArgs, validateArchive } from "../scripts/app-backup.mjs";
 import { base, issuer, jsonResult, recordTestSupport } from "./record-test-support.mjs";
 
 const prefix = `restore_${randomUUID().slice(0, 8)}`;
-const support = recordTestSupport(prefix);
+// Model existing provider clients so the reconciler won't lease backup fixtures.
+const support = recordTestSupport(prefix, { providerReady: true });
 const { api, sql, q } = support;
 // Let the fixture pass the same check it would pass after the 24-hour TTL.
 async function expireReceipts(app) {
@@ -177,8 +178,8 @@ test("running app workflow and assignments refuse backup and restore without wri
       /app_backup_unsupported_state: idempotency_result=1$/);
     await expireReceipts(peer);
     await main(["backup", peer.appId, "--out", join(directory, "peer")]);
-    await sql(`INSERT INTO app_private.app_assignments (tenant_id,app_id,assignment_id,unit,target_type,target,app_role)
-      VALUES ('tenant-a',${q(owner.appId)},${q(assignmentId)},'workflow-unit','unit','workflow-unit','viewer');`);
+    await sql(`INSERT INTO app_private.app_assignments (tenant_id,app_id,assignment_id,unit,target_type,target,app_role,synchronized)
+      VALUES ('tenant-a',${q(owner.appId)},${q(assignmentId)},'workflow-unit','unit','workflow-unit','viewer',true);`);
     const checkpoint = await auditHead();
     const unsupported = /app_backup_unsupported_state: app_assignment=1, workflow_execution=1$/;
     await assert.rejects(main(["backup", owner.appId, "--out", blocked]), unsupported);

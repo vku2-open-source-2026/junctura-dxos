@@ -239,18 +239,18 @@ Core contracts; the Console does not meet the business application requirement. 
 
 ## Publishing a GitHub Release
 
-The owner publishes a final version from a committed `main` checkout after CI passes:
+Starting with Suite v0.6.0, use the [shared Suite release version](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md#phát-hành-đồng-bộ) as the Core source tag. The owner publishes from a committed `main` checkout after CI passes:
 
 ```sh
 npm run release:package
 npm run release:verify
-git tag -a v0.5.1 -m "Junctura v0.5.1"
-git push origin v0.5.1
+git tag -a v0.6.0 -m "Junctura v0.6.0"
+git push origin v0.6.0
 ```
 
-On GitHub, create a release from tag `v0.5.1` and attach `junctura-0.5.1.tar.gz`,
-`junctura-0.5.1.tar.gz.sha256` and `junctura-0.5.1.manifest.json`. Users verify the
-download with `sha256sum -c junctura-0.5.1.tar.gz.sha256` (or
-`Get-FileHash junctura-0.5.1.tar.gz` on Windows) before extracting. List unresolved
+On GitHub, create a release from tag `v0.6.0` and attach `junctura-0.6.0.tar.gz`,
+`junctura-0.6.0.tar.gz.sha256` and `junctura-0.6.0.manifest.json`. Users verify the
+download with `sha256sum -c junctura-0.6.0.tar.gz.sha256` (or
+`Get-FileHash junctura-0.6.0.tar.gz` on Windows) before extracting. List unresolved
 upstream image advisories from [SECURITY_REVIEW.md](SECURITY.md) under
 **Known issues**; they are tracked, not hidden.
