@@ -8,7 +8,7 @@ import { contractFetch } from "./contract.mjs";
 export const base = process.env.PUBLIC_URL ?? "http://127.0.0.1:8080";
 export const issuer = `${base}/identity/realms/junctura`;
 
-export function recordTestSupport(prefix) {
+export function recordTestSupport(prefix, { providerReady = false } = {}) {
   const clients = [];
   let adminToken;
   const run = promisify(execFile);
@@ -76,8 +76,8 @@ export function recordTestSupport(prefix) {
     const provider = `https://${clientId}.example.invalid`;
     if (enroll) {
       await sql(`INSERT INTO app_private.applications
-        (tenant_id,app_id,issuer,oauth_client_id,owner_subject,provider_origin,display_name,state,digest)
-        VALUES ('tenant-a',${q(appId)},${q(issuer)},${q(clientId)},${q(subject)},${q(provider)},${q(`Record test ${suffix}`)},'active','sha256:${"0".repeat(64)}');
+        (tenant_id,app_id,issuer,oauth_client_id,owner_subject,provider_origin,display_name,state,digest,provider_ready)
+        VALUES ('tenant-a',${q(appId)},${q(issuer)},${q(clientId)},${q(subject)},${q(provider)},${q(`Record test ${suffix}`)},'active','sha256:${"0".repeat(64)}',${providerReady});
         INSERT INTO app_private.enrollments (tenant_id,issuer,oauth_client_id,owner_subject,provider_origin,resource_subject)
         VALUES ('tenant-a',${q(issuer)},${q(clientId)},${q(subject)},${q(provider)},${q(subject)});`);
     }
