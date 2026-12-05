@@ -244,13 +244,13 @@ The owner publishes a final version from a committed `main` checkout after CI pa
 ```sh
 npm run release:package
 npm run release:verify
-git tag -a v0.5.0 -m "Junctura v0.5.0"
-git push origin v0.5.0
+git tag -a v0.5.1 -m "Junctura v0.5.1"
+git push origin v0.5.1
 ```
 
-On GitHub, create a release from tag `v0.5.0` and attach `junctura-0.5.0.tar.gz`,
-`junctura-0.5.0.tar.gz.sha256` and `junctura-0.5.0.manifest.json`. Users verify the
-download with `sha256sum -c junctura-0.5.0.tar.gz.sha256` (or
-`Get-FileHash junctura-0.5.0.tar.gz` on Windows) before extracting. List unresolved
+On GitHub, create a release from tag `v0.5.1` and attach `junctura-0.5.1.tar.gz`,
+`junctura-0.5.1.tar.gz.sha256` and `junctura-0.5.1.manifest.json`. Users verify the
+download with `sha256sum -c junctura-0.5.1.tar.gz.sha256` (or
+`Get-FileHash junctura-0.5.1.tar.gz` on Windows) before extracting. List unresolved
 upstream image advisories from [SECURITY_REVIEW.md](SECURITY.md) under
 **Known issues**; they are tracked, not hidden.

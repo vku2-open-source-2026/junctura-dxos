@@ -23,13 +23,15 @@ test("source release allowlist excludes local/private roots and rejects secrets 
 const versioned = ["package.json", "console/package.json", "console/package-lock.json", "sdk/node/package.json", "console/src/constants/brand.ts"];
 const wholeRepository = versioned.every(path => existsSync(new URL(`../${path}`, import.meta.url)));
 
-test("release packaging requires each app access migration", { skip: !wholeRepository }, () => {
+test("release packaging requires linked documentation and each app access migration", { skip: !wholeRepository }, () => {
+  const links = ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore", "demo/README.md"];
   const files = ["LICENSE", "NOTICE", "THIRD-PARTY.md", "CHANGELOG.md", "REUSE.toml", "LICENSES/Apache-2.0.txt",
     "compose.yaml", ".env.example", "docs/GETTING_STARTED.md", "docs/RELEASE.md", "docs/DEVELOPING.md",
+    ...links,
     ...readdirSync(new URL("../infra/postgres/", import.meta.url)).map(file => `infra/postgres/${file}`)];
   assertRequiredReleaseFiles(releaseFiles(files));
-  for (const name of ["047-app-access.sql", "048-app-data-units.sql", "049-access-denial-reasons.sql", "050-app-access-compatibility.sql", "051-delegation.sql"]) {
-    const path = `infra/postgres/${name}`;
+  const migrations = ["047-app-access.sql", "048-app-data-units.sql", "049-access-denial-reasons.sql", "050-app-access-compatibility.sql", "051-delegation.sql"];
+  for (const path of [...links, ...migrations.map(name => `infra/postgres/${name}`)]) {
     assert.throws(() => assertRequiredReleaseFiles(files.filter(file => file !== path)), {
       message: `Missing release file ${path}`,
     });

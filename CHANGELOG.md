@@ -8,6 +8,10 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+## [0.5.1]
+
+- Include the documentation linked from the source archive and check it after extraction.
+
 - Identity: make account switching available on Keycloak access denial and conflicting browser session screens.
 - Console: show exceptional access details, support reviewer decisions, and restore deep links after sign-in.
 - Console: fix pending application rejection while keeping a record of the decision.

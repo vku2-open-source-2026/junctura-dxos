@@ -149,16 +149,19 @@ npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
 
 `local:bootstrap` chạy `setup` khi thiếu `.env`, rồi `local:up`, `directory:provision`, `env:provision`, `local:seed` và `local:console`, và in địa chỉ Console. Login hints chỉ chứa tài khoản `demo` chỉ xem; mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
 
-Để dựng Core từ [bản phát hành v0.5.0](https://github.com/vku2-open-source-2026/junctura-dxos/releases/tag/v0.5.0), tải `junctura-0.5.0.tar.gz` và `junctura-0.5.0.tar.gz.sha256` vào cùng thư mục rồi chạy:
+Để dựng Core từ mã nguồn phát hành, dùng phiên bản trong [manifest Suite](https://github.com/vku2-open-source-2026/junctura-health/blob/main/suite.json). Với Core `0.5.1`, tải `junctura-0.5.1.tar.gz` và `junctura-0.5.1.tar.gz.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases) vào cùng thư mục. Sau đó chạy các lệnh sau trong thư mục tải về.
 
 ```sh
-sha256sum -c junctura-0.5.0.tar.gz.sha256
-tar -xzf junctura-0.5.0.tar.gz
-cd junctura-0.5.0
+sha256sum -c junctura-0.5.1.tar.gz.sha256
+tar -xzf junctura-0.5.1.tar.gz
+cd junctura-0.5.1
+npm run check:docs
 npm run setup
 npm run local:bootstrap
 npm run healthcheck
 ```
+
+Khi healthcheck đạt, mở Console để kiểm tra ứng dụng, quyền, quy trình và nhật ký. Dùng [Workspace](https://github.com/vku2-open-source-2026/junctura-workspace) để mở và xử lý hồ sơ liên đơn vị. [Hướng dẫn dựng Suite Y tế](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md)
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
