@@ -200,6 +200,21 @@ describe("ApiClient session boundaries", () => {
     );
   });
 
+  it("only includes an approval ID when reactivating an application", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => jsonResponse(200, {}));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new ApiClient();
+    client.setToken("token");
+
+    await client.transitionApplicationState("app", "revoke", "Rejected", "approval-id", 3);
+    await client.transitionApplicationState("app", "reactivate", "Approved", "approval-id", 4);
+
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toEqual([
+      { action: "revoke", reason: "Rejected" },
+      { action: "reactivate", reason: "Approved", approvalId: "approval-id" },
+    ]);
+  });
+
   it("reports missing audit permission without inventing a result", async () => {
     vi.stubGlobal(
       "fetch",

@@ -5,7 +5,6 @@ import { AlertTriangle, CheckCircle, Clock, ShieldCheck } from "lucide-react";
 import type { AuditVerification } from "../../../types";
 import { useI18n } from "../../../locales/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "../../common/Card";
-import { Badge } from "../../common/Badge";
 import { Button } from "../../common/Button";
 import { Term } from "../../common/Term";
 
@@ -26,7 +25,7 @@ export const IntegrityCard: React.FC<IntegrityCardProps> = ({
 }) => {
   const { t } = useI18n();
   const a = t.audit;
-  const label = (key: string) => (a as Record<string, string>)[key] ?? key;
+  const firstBreak = verification?.firstBreak;
 
   return (
     <Card>
@@ -91,12 +90,22 @@ export const IntegrityCard: React.FC<IntegrityCardProps> = ({
             {verification.verified ? (
               <p>{a.intactDesc}</p>
             ) : (
-              verification.firstBreak && (
-                <p className="text-red-700 dark:text-red-300">
-                  {a.brokenAt} —{" "}
-                  {label(`reason_${verification.firstBreak.reason}`)}
+              <div className="space-y-1 text-red-700 dark:text-red-300">
+                {firstBreak && (
+                  <>
+                    <p>
+                      {a.brokenAt} <strong>{firstBreak.chainSeq.toLocaleString(numberLocale)}</strong>
+                      {" — "}{a[`reason_${firstBreak.reason}`] ?? a.unknownBreakReason}
+                    </p>
+                    <p className="break-all">
+                      {a.breakEventId} <strong>{firstBreak.eventId ?? a.breakDetailUnavailable}</strong>
+                    </p>
+                  </>
+                )}
+                <p className="break-all">
+                  {a.breakHeadHash} <strong>{verification.headHash ?? a.breakDetailUnavailable}</strong>
                 </p>
-              )
+              </div>
             )}
 
             <p>

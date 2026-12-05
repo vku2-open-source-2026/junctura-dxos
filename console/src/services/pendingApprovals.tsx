@@ -185,7 +185,7 @@ export const PendingApprovalsProvider: React.FC<{
       if (item.kind === "application") {
         const app = await api.getApplication(item.appId);
         if (!app) throw new Error("application_not_found");
-        const approval = await api.createApproval({
+        await api.createApproval({
           resourceType: "application",
           resourceId: app.appId,
           resourceDigest: app.digest,
@@ -199,7 +199,7 @@ export const PendingApprovalsProvider: React.FC<{
           app.appId,
           "revoke",
           trimmed,
-          approval.approvalId,
+          undefined,
           app.revision
         );
       } else {

@@ -26,9 +26,27 @@ export type CapabilityAccessRequest = CapabilityAccessRequestCreate & {
 export type ExecutionTarget = { kind: 'capability'; capability: CapabilityReference }
   | { kind: 'composition'; compositionId: string; version: string; compositionDigest: string };
 export type Execution = { executionId: string; state: 'accepted' | 'running' | 'auth_required' | 'succeeded' | 'failed' | 'timed_out' | 'outcome_unknown' | 'cancelled'; output?: Json; [key: string]: unknown };
-export type ExecutionContext = { purpose: string; dataSubject?: string; exceptionalAccess?: boolean; emergency?: boolean; justification?: string };
-export type RequestOptions = { method?: string; json?: Json; body?: BodyInit; contentType?: string; ifMatch?: string; idempotencyKey?: string; lockId?: string; signal?: AbortSignal };
+export type ExecutionContext = { purpose: string; dataSubject?: string; dataSubjectKind?: 'login' | 'canonical'; exceptionalAccess?: boolean; emergency?: boolean; justification?: string };
+export type RequestOptions = { method?: string; json?: Json; body?: BodyInit; contentType?: string; ifMatch?: string; idempotencyKey?: string; lockId?: string; signal?: AbortSignal; bearer?: string; stream?: boolean };
 export type TicketContext = { active: false } | { active: true; context: { tenantId: string; executionId: string; purpose?: string; dataSubject?: string; exceptionalAccess?: boolean; emergency?: boolean; [key: string]: unknown }; [key: string]: unknown };
+
+type UserTokenOptions = { userToken?: string };
+type DirectoryPageOptions = UserTokenOptions & { limit?: number; cursor?: string };
+export type TokenExchangeResult = { access_token: string; token_type: 'Bearer'; expires_in: number };
+export type ApplicationState = 'pending' | 'active' | 'suspended' | 'revoked';
+export type Application = {
+  appId: string; tenantId: string; displayName: string; oauthClientId: string; providerOrigin: string;
+  state: ApplicationState; ownerSubject: string; revision: number; digest: string;
+  ownerUnit: string | null; deploymentUnits: string[];
+};
+export type ApplicationMetadataPatch = Partial<Pick<Application, 'displayName' | 'ownerUnit' | 'deploymentUnits'>>;
+export type ApplicationAssignmentInput = {
+  unit: string; targetType: 'unit' | 'group' | 'subject'; target: string; role: 'viewer' | 'editor' | 'manager';
+};
+export type ApplicationAssignment = ApplicationAssignmentInput & {
+  assignmentId: string; enabled: boolean; synchronized: boolean;
+};
+export type ApplicationOidcKeyRotation = { rotationId: string; createdAt: string; appliedAt: string | null };
 
 export type VersionedRecord = { id: string; collection: string; created_at: string; archivedAt?: string; version: number; data: JsonObject };
 export type CompatibilityRecord = { id: string; collection: string; created_at: string; archivedAt?: string; data: JsonObject };
@@ -236,19 +254,30 @@ export function createJuncturaClient(options: { baseUrl: string; issuer?: string
   leaseMessage(queue: string, options?: { visibilityTimeoutSeconds?: number; signal?: AbortSignal }): Promise<{ message: LeasedQueueMessage | null }>;
   ackMessage(queue: string, id: string, leaseToken: string, options?: { signal?: AbortSignal }): Promise<void>;
   nackMessage(queue: string, id: string, leaseToken: string, options?: { signal?: AbortSignal }): Promise<void>;
+  listApplications(options?: UserTokenOptions & { limit?: number; cursor?: string; q?: string; state?: ApplicationState; unit?: string }):
+    Promise<{ items: Application[]; nextCursor: string | null }>;
+  getApplication(appId: string, options?: UserTokenOptions): Promise<{ application: Application; etag: string | null }>;
+  updateApplication(appId: string, metadata: ApplicationMetadataPatch, options?: UserTokenOptions & { ifMatch?: string }):
+    Promise<{ application: Application; etag: string | null }>;
+  listApplicationAssignments(appId: string, options?: UserTokenOptions): Promise<{ items: ApplicationAssignment[] }>;
+  assignApplicationAccess(appId: string, assignment: ApplicationAssignmentInput, options?: UserTokenOptions): Promise<ApplicationAssignment>;
+  revokeApplicationAccess(appId: string, assignmentId: string, options?: UserTokenOptions): Promise<void>;
+  listApplicationOidcKeys(appId: string, options?: UserTokenOptions): Promise<{ items: ApplicationOidcKeyRotation[] }>;
+  rotateApplicationOidcKey(appId: string, options?: UserTokenOptions & { idempotencyKey?: string }): Promise<{ items: ApplicationOidcKeyRotation[] }>;
   identity(options?: { userToken?: string }): Promise<VerifiedIdentity>;
-  listDirectoryUnitTypes(page?: { limit?: number; cursor?: string }): Promise<DirectoryPage>;
-  putDirectoryUnitType(unitType: string, name: string): Promise<DirectoryUnitType>;
-  deleteDirectoryUnitType(unitType: string): Promise<void>;
-  listDirectoryUnits(page?: { limit?: number; cursor?: string }): Promise<DirectoryPage>;
-  putDirectoryUnit(unit: string, body: { unitType: string; name: string }): Promise<DirectoryUnit>;
-  deleteDirectoryUnit(unit: string): Promise<void>;
-  listDirectoryGroups(unit: string, page?: { limit?: number; cursor?: string }): Promise<DirectoryPage>;
-  putDirectoryGroup(unit: string, group: string, name: string): Promise<DirectoryGroup>;
-  deleteDirectoryGroup(unit: string, group: string): Promise<void>;
-  listDirectoryMembers(unit: string, page?: { limit?: number; cursor?: string }): Promise<DirectoryPage>;
-  putDirectoryMember(unit: string, subject: string, groups: string[]): Promise<DirectoryMember>;
-  deleteDirectoryMember(unit: string, subject: string): Promise<void>;
+  exchangeToken(subjectToken: string): Promise<TokenExchangeResult>;
+  listDirectoryUnitTypes(page?: DirectoryPageOptions): Promise<DirectoryPage>;
+  putDirectoryUnitType(unitType: string, name: string, options?: UserTokenOptions): Promise<DirectoryUnitType>;
+  deleteDirectoryUnitType(unitType: string, options?: UserTokenOptions): Promise<void>;
+  listDirectoryUnits(page?: DirectoryPageOptions): Promise<DirectoryPage>;
+  putDirectoryUnit(unit: string, body: { unitType: string; name: string }, options?: UserTokenOptions): Promise<DirectoryUnit>;
+  deleteDirectoryUnit(unit: string, options?: UserTokenOptions): Promise<void>;
+  listDirectoryGroups(unit: string, page?: DirectoryPageOptions): Promise<DirectoryPage>;
+  putDirectoryGroup(unit: string, group: string, name: string, options?: UserTokenOptions): Promise<DirectoryGroup>;
+  deleteDirectoryGroup(unit: string, group: string, options?: UserTokenOptions): Promise<void>;
+  listDirectoryMembers(unit: string, page?: DirectoryPageOptions): Promise<DirectoryPage>;
+  putDirectoryMember(unit: string, subject: string, groups: string[], options?: UserTokenOptions): Promise<DirectoryMember>;
+  deleteDirectoryMember(unit: string, subject: string, options?: UserTokenOptions): Promise<void>;
   consent(userToken: string): Readonly<{
     list(): Promise<{ consents: SubjectConsent[] }>;
     create(consent: ConsentCreate, idempotencyKey?: string): Promise<SubjectConsent>;
@@ -260,31 +289,31 @@ export function createJuncturaClient(options: { baseUrl: string; issuer?: string
     emergencyFeedback(executionId: string, feedback: { decision: 'recognized' | 'unrecognized' | 'other'; message?: string }):
       Promise<{ executionId: string; submittedAt: string }>;
   }>;
-  createRecord(collection: string, data: Json): Promise<{ id: string; data: Json; [key: string]: unknown }>;
-  getRecord(collection: string, id: string): Promise<{ id: string; data: Json; [key: string]: unknown }>;
-  listRecords(collection: string, query?: { limit?: number; order?: 'asc' | 'desc'; cursor?: string }): Promise<{ items: { id: string; collection: string; data: Json; created_at: string }[]; nextCursor: string | null }>;
-  registerCollectionSchema(collection: string, schema: CollectionSchemaWrite): Promise<CollectionSchemaRegistration>;
-  createVersionedRecord(collection: string, data: JsonObject, options?: { idempotencyKey?: string }): Promise<VersionedRecordResult>;
-  getVersionedRecord(collection: string, id: string): Promise<VersionedRecordResult | CompatibilityRecordResult>;
-  replaceVersionedRecord(collection: string, id: string, data: JsonObject, options: { ifMatch: string; idempotencyKey?: string }): Promise<VersionedRecordResult | CompatibilityRecordResult>;
-  incrementRecord(collection: string, id: string, operations: RecordIncrement[], options?: { ifMatch?: string; idempotencyKey?: string }): Promise<VersionedRecordResult>;
-  archiveRecord(collection: string, id: string, options: { ifMatch: string; idempotencyKey?: string }):
+  createRecord(collection: string, data: Json, options?: UserTokenOptions): Promise<{ id: string; data: Json; [key: string]: unknown }>;
+  getRecord(collection: string, id: string, options?: UserTokenOptions): Promise<{ id: string; data: Json; [key: string]: unknown }>;
+  listRecords(collection: string, query?: UserTokenOptions & { limit?: number; order?: 'asc' | 'desc'; cursor?: string }): Promise<{ items: { id: string; collection: string; data: Json; created_at: string }[]; nextCursor: string | null }>;
+  registerCollectionSchema(collection: string, schema: CollectionSchemaWrite, options?: UserTokenOptions): Promise<CollectionSchemaRegistration>;
+  createVersionedRecord(collection: string, data: JsonObject, options?: UserTokenOptions & { idempotencyKey?: string }): Promise<VersionedRecordResult>;
+  getVersionedRecord(collection: string, id: string, options?: UserTokenOptions): Promise<VersionedRecordResult | CompatibilityRecordResult>;
+  replaceVersionedRecord(collection: string, id: string, data: JsonObject, options: UserTokenOptions & { ifMatch: string; idempotencyKey?: string }): Promise<VersionedRecordResult | CompatibilityRecordResult>;
+  incrementRecord(collection: string, id: string, operations: RecordIncrement[], options?: UserTokenOptions & { ifMatch?: string; idempotencyKey?: string }): Promise<VersionedRecordResult>;
+  archiveRecord(collection: string, id: string, options: UserTokenOptions & { ifMatch: string; idempotencyKey?: string }):
     Promise<{ record: { id: string; collection: string; version: number; archivedAt: string }; etag: string | null }>;
-  deleteVersionedRecord(collection: string, id: string, ifMatch: string): Promise<void>;
-  upsertRecordByKey(collection: string, key: string, data: JsonObject, options?: { ifMatch?: string; idempotencyKey?: string }): Promise<VersionedRecordResult & { created: boolean }>;
-  writeRecordBatch(operations: RecordBatchOperation[], options?: { idempotencyKey?: string }): Promise<RecordBatchResult>;
-  listFilteredRecords(collection: string, query?: RecordListFilter): Promise<VersionedRecordPage | CompatibilityRecordPage>;
-  aggregateRecords(collection: string, query?: RecordAggregateFilter): Promise<RecordAggregate>;
-  lockRecord(collection: string, id: string, options?: { ttlSeconds?: number; lockId?: string; idempotencyKey?: string }): Promise<RecordLock>;
-  releaseRecordLock(collection: string, id: string, lockId: string): Promise<void>;
-  exportAppRecords(query?: { collection?: string }): Promise<Response>;
-  importAppRecords(ndjson: string | Uint8Array | ArrayBuffer | ReadableStream<Uint8Array> | Blob, options?: { idempotencyKey?: string }): Promise<RecordImportResult>;
-  shareResourceWithAppOrGroup(target: ResourceShareTarget, idempotencyKey?: string): Promise<ResourceShareResult>;
-  putObject(id: string, bytes: BodyInit, idempotencyKey?: string): Promise<ObjectMetadata>;
-  uploadObject(upload: ObjectUpload, idempotencyKey?: string): Promise<ObjectMetadata>;
-  listObjectsByMetadata(filters?: ObjectListFilter): Promise<ObjectMetadataPage>;
-  searchReadableResources(query: string, options?: { limit?: number; cursor?: string }): Promise<SearchPage>;
-  getObject(id: string): Promise<ArrayBuffer>;
+  deleteVersionedRecord(collection: string, id: string, ifMatch: string, options?: UserTokenOptions): Promise<void>;
+  upsertRecordByKey(collection: string, key: string, data: JsonObject, options?: UserTokenOptions & { ifMatch?: string; idempotencyKey?: string }): Promise<VersionedRecordResult & { created: boolean }>;
+  writeRecordBatch(operations: RecordBatchOperation[], options?: UserTokenOptions & { idempotencyKey?: string }): Promise<RecordBatchResult>;
+  listFilteredRecords(collection: string, query?: RecordListFilter & UserTokenOptions): Promise<VersionedRecordPage | CompatibilityRecordPage>;
+  aggregateRecords(collection: string, query?: RecordAggregateFilter & UserTokenOptions): Promise<RecordAggregate>;
+  lockRecord(collection: string, id: string, options?: UserTokenOptions & { ttlSeconds?: number; lockId?: string; idempotencyKey?: string }): Promise<RecordLock>;
+  releaseRecordLock(collection: string, id: string, lockId: string, options?: UserTokenOptions): Promise<void>;
+  exportAppRecords(query?: UserTokenOptions & { collection?: string }): Promise<Response>;
+  importAppRecords(ndjson: string | Uint8Array | ArrayBuffer | ReadableStream<Uint8Array> | Blob, options?: UserTokenOptions & { idempotencyKey?: string }): Promise<RecordImportResult>;
+  shareResourceWithAppOrGroup(target: ResourceShareTarget, idempotencyKey?: string, options?: UserTokenOptions): Promise<ResourceShareResult>;
+  putObject(id: string, bytes: BodyInit, idempotencyKey?: string, options?: UserTokenOptions): Promise<ObjectMetadata>;
+  uploadObject(upload: ObjectUpload, idempotencyKey?: string, options?: UserTokenOptions): Promise<ObjectMetadata>;
+  listObjectsByMetadata(filters?: ObjectListFilter & UserTokenOptions): Promise<ObjectMetadataPage>;
+  searchReadableResources(query: string, options?: UserTokenOptions & { limit?: number; cursor?: string }): Promise<SearchPage>;
+  getObject(id: string, options?: UserTokenOptions): Promise<ArrayBuffer>;
   listExceptionalAccesses(options?: { userToken?: string }): Promise<{ tasks: Array<{
     taskId: string; executionId: string; state: "pending" | "valid" | "invalid";
     actor: string; capabilityId: string; subjectId: string; accessedAt: string;

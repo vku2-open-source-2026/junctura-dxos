@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "../App";
 import type { TrustGraph } from "../types";
 import { api } from "../services/apiClient";
@@ -293,6 +293,65 @@ describe("Task 56b — session renewal", () => {
     expect(identity.status).toBe("authenticated");
     expect(api.getToken()).toBe("fresh-access");
     expect(identityCalls).toBe(2);
+  });
+});
+
+describe("Pending application rejection", () => {
+  beforeEach(() => {
+    resetState();
+    api.setToken("test-token");
+  });
+
+  afterEach(resetState);
+
+  it.each(["apps", "queue"])("records the denial and revokes the pending app from %s", async (entry) => {
+    const reason = "Cần bổ sung thông tin";
+    let approvalRecorded = false;
+    let revoked = false;
+    const fetchMock = installApiFetch([
+      (url, init) => {
+        if (url.endsWith("/v1/approvals")) {
+          const approval = JSON.parse(String(init?.body));
+          approvalRecorded = approval.decision === "deny" &&
+            approval.resourceId === APP_FIXTURE.appId && approval.resourceRevision === APP_FIXTURE.revision;
+          return json(201, { approvalId: "test-denial", state: "denied" });
+        }
+        if (url.endsWith(`/v1/applications/${APP_FIXTURE.appId}/state`)) {
+          const body = JSON.parse(String(init?.body));
+          if (Object.hasOwn(body, "approvalId")) return json(400, { error: "invalid_transition_body" });
+          if (!approvalRecorded) return json(409);
+          revoked = body.action === "revoke" && body.reason === reason;
+          return json(200, { ...APP_FIXTURE, state: "revoked", revision: 4 });
+        }
+        if (url.includes("/v1/trust/graph")) {
+          return json(200, { ...PENDING_GRAPH, nodes: revoked ? [] : PENDING_GRAPH.nodes });
+        }
+        if (url.includes("/v1/applications?")) {
+          return json(200, { items: [APP_FIXTURE], nextCursor: null });
+        }
+        if (url.endsWith(`/v1/applications/${APP_FIXTURE.appId}`)) {
+          return json(200, revoked ? { ...APP_FIXTURE, state: "revoked", revision: 4 } : APP_FIXTURE);
+        }
+      },
+    ]);
+
+    const { applications: a, queue: q } = viStrings;
+    const fromQueue = entry === "queue";
+    const reject = fromQueue ? q.reject : a.rejectBtn;
+    await openScreen(entry, fromQueue ? q.title : a.title);
+    fireEvent.click(await screen.findByRole("button", {
+      name: fromQueue ? `${q.openDetail}: ${APP_FIXTURE.displayName}` : APP_FIXTURE.displayName,
+    }));
+    fireEvent.click(await screen.findByRole("button", { name: reject }));
+    const dialog = within(screen.getByRole("dialog", { name: fromQueue ? q.rejectTitle : a.rejectBtn }));
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: ` ${reason} ` } });
+    fireEvent.click(dialog.getByRole("button", { name: reject }));
+
+    expect(await screen.findByText(fromQueue ? q.rejectDone : a.denySuccess)).toBeInTheDocument();
+    expect(revoked).toBe(true);
+    const transition = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/state"))?.[1];
+    expect(JSON.parse(String(transition?.body))).toEqual({ action: "revoke", reason });
+    expect(new Headers(transition?.headers).get("If-Match")).toBe(`"application-${APP_FIXTURE.appId}-3"`);
   });
 });
 

@@ -200,11 +200,11 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
   const addOwner = (query, ownerAppId) => {
     if (ownerAppId !== undefined) query.set("ownerAppId", ownerAppId);
   };
-  const directoryList = (path, { limit, cursor } = {}) => {
+  const directoryList = (path, { limit, cursor, userToken } = {}) => {
     const query = new URLSearchParams();
     if (limit !== undefined) query.set("limit", String(limit));
     if (cursor !== undefined) query.set("cursor", cursor);
-    return request(`${path}${query.size ? `?${query}` : ""}`);
+    return request(`${path}${query.size ? `?${query}` : ""}`, { bearer: userToken });
   };
   const finish = response => response.body?.cancel();
   const queuePath = queue => `/v1/queues/${segment(queue)}`;
@@ -268,51 +268,58 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
       })).json();
     },
     async identity({ userToken } = {}) { return (await request("/v1/identity", { bearer: userToken })).json(); },
-    async createRecord(collection, data) { return (await request(`/v2/data/${segment(collection)}`, { method: "POST", json: { data } })).json(); },
-    async getRecord(collection, id) { return (await request(`/v2/data/${segment(collection)}/${segment(id)}`)).json(); },
-    async listRecords(collection, { limit, order, cursor } = {}) {
+    async exchangeToken(subjectToken) {
+      return (await request("/v1/token-exchange", { method: "POST", json: { subjectToken } })).json();
+    },
+    async createRecord(collection, data, { userToken } = {}) {
+      return (await request(`/v2/data/${segment(collection)}`, { method: "POST", json: { data }, bearer: userToken })).json();
+    },
+    async getRecord(collection, id, { userToken } = {}) {
+      return (await request(recordPath(collection, id), { bearer: userToken })).json();
+    },
+    async listRecords(collection, { limit, order, cursor, userToken } = {}) {
       const query = new URLSearchParams();
       if (limit !== undefined) query.set("limit", String(limit));
       if (order !== undefined) query.set("order", order);
       if (cursor !== undefined) query.set("cursor", cursor);
-      return (await request(`/v2/data/${segment(collection)}${query.size ? `?${query}` : ""}`)).json();
+      return (await request(`/v2/data/${segment(collection)}${query.size ? `?${query}` : ""}`, { bearer: userToken })).json();
     },
-    async registerCollectionSchema(collection, schema) {
-      return (await request(`/v2/data-schemas/${segment(collection)}`, { method: "PUT", json: schema })).json();
+    async registerCollectionSchema(collection, schema, { userToken } = {}) {
+      return (await request(`/v2/data-schemas/${segment(collection)}`, { method: "PUT", json: schema, bearer: userToken })).json();
     },
-    async createVersionedRecord(collection, data, { idempotencyKey = randomUUID() } = {}) {
-      return etagged(await request(`/v2/data/${segment(collection)}`, { method: "POST", json: { data }, idempotencyKey }));
+    async createVersionedRecord(collection, data, { idempotencyKey = randomUUID(), userToken } = {}) {
+      return etagged(await request(`/v2/data/${segment(collection)}`, { method: "POST", json: { data }, idempotencyKey, bearer: userToken }));
     },
-    async getVersionedRecord(collection, id) {
-      return etagged(await request(recordPath(collection, id)));
+    async getVersionedRecord(collection, id, { userToken } = {}) {
+      return etagged(await request(recordPath(collection, id), { bearer: userToken }));
     },
-    async replaceVersionedRecord(collection, id, data, { ifMatch, idempotencyKey } = {}) {
+    async replaceVersionedRecord(collection, id, data, { ifMatch, idempotencyKey, userToken } = {}) {
       requirePrecondition(ifMatch);
-      return etagged(await request(recordPath(collection, id), { method: "PATCH", json: { data }, ifMatch, idempotencyKey }));
+      return etagged(await request(recordPath(collection, id), { method: "PATCH", json: { data }, ifMatch, idempotencyKey, bearer: userToken }));
     },
-    async incrementRecord(collection, id, operations, { ifMatch, idempotencyKey = randomUUID() } = {}) {
+    async incrementRecord(collection, id, operations, { ifMatch, idempotencyKey = randomUUID(), userToken } = {}) {
       if (!Array.isArray(operations) || operations.length === 0) throw new TypeError("operations must be a non-empty array");
-      return etagged(await request(recordPath(collection, id), { method: "PATCH", json: { operations }, ifMatch, idempotencyKey }));
+      return etagged(await request(recordPath(collection, id), { method: "PATCH", json: { operations }, ifMatch, idempotencyKey, bearer: userToken }));
     },
-    async archiveRecord(collection, id, { ifMatch, idempotencyKey = randomUUID() } = {}) {
+    async archiveRecord(collection, id, { ifMatch, idempotencyKey = randomUUID(), userToken } = {}) {
       requirePrecondition(ifMatch);
-      return etagged(await request(`${recordPath(collection, id)}:archive`, { method: "POST", ifMatch, idempotencyKey }));
+      return etagged(await request(`${recordPath(collection, id)}:archive`, { method: "POST", ifMatch, idempotencyKey, bearer: userToken }));
     },
-    async deleteVersionedRecord(collection, id, ifMatch) {
+    async deleteVersionedRecord(collection, id, ifMatch, { userToken } = {}) {
       requirePrecondition(ifMatch);
-      await finish(await request(recordPath(collection, id), { method: "DELETE", ifMatch }));
+      await finish(await request(recordPath(collection, id), { method: "DELETE", ifMatch, bearer: userToken }));
     },
-    async upsertRecordByKey(collection, key, data, { ifMatch, idempotencyKey = randomUUID() } = {}) {
+    async upsertRecordByKey(collection, key, data, { ifMatch, idempotencyKey = randomUUID(), userToken } = {}) {
       const response = await request(`/v2/data/${segment(collection)}/by-key/${segment(key)}`, {
-        method: "PUT", json: { data }, ifMatch, idempotencyKey,
+        method: "PUT", json: { data }, ifMatch, idempotencyKey, bearer: userToken,
       });
       return { ...(await etagged(response)), created: response.status === 201 };
     },
-    async writeRecordBatch(operations, { idempotencyKey = randomUUID() } = {}) {
+    async writeRecordBatch(operations, { idempotencyKey = randomUUID(), userToken } = {}) {
       if (!Array.isArray(operations) || operations.length === 0) throw new TypeError("operations must be a non-empty array");
-      return (await request("/v2/data:batch", { method: "POST", json: { operations }, idempotencyKey })).json();
+      return (await request("/v2/data:batch", { method: "POST", json: { operations }, idempotencyKey, bearer: userToken })).json();
     },
-    async listFilteredRecords(collection, { limit, order, cursor, sort, where, ownerAppId, createdFrom, createdTo } = {}) {
+    async listFilteredRecords(collection, { limit, order, cursor, sort, where, ownerAppId, createdFrom, createdTo, userToken } = {}) {
       const query = new URLSearchParams();
       if (limit !== undefined) query.set("limit", String(limit));
       if (order !== undefined) query.set("order", order);
@@ -322,9 +329,9 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
       addOwner(query, ownerAppId);
       if (createdFrom !== undefined) query.set("createdFrom", createdFrom);
       if (createdTo !== undefined) query.set("createdTo", createdTo);
-      return (await request(`/v2/data/${segment(collection)}${query.size ? `?${query}` : ""}`)).json();
+      return (await request(`/v2/data/${segment(collection)}${query.size ? `?${query}` : ""}`, { bearer: userToken })).json();
     },
-    async aggregateRecords(collection, { count, sum, avg, groupBy = [], where, ownerAppId, createdFrom, createdTo } = {}) {
+    async aggregateRecords(collection, { count, sum, avg, groupBy = [], where, ownerAppId, createdFrom, createdTo, userToken } = {}) {
       if (count !== undefined && count !== true) throw new TypeError("count must be true");
       const measures = Object.entries({ count, sum, avg }).filter(([, value]) => value !== undefined);
       if (measures.length > 1) throw new TypeError("select one aggregate");
@@ -340,9 +347,9 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
       }
       addWhere(query, where);
       addOwner(query, ownerAppId);
-      return (await request(`/v2/data/${segment(collection)}/aggregate?${query}`)).json();
+      return (await request(`/v2/data/${segment(collection)}/aggregate?${query}`, { bearer: userToken })).json();
     },
-    async lockRecord(collection, id, { ttlSeconds, lockId, idempotencyKey = randomUUID() } = {}) {
+    async lockRecord(collection, id, { ttlSeconds, lockId, idempotencyKey = randomUUID(), userToken } = {}) {
       const body = {};
       if (ttlSeconds !== undefined) {
         if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 1800) throw new TypeError("ttlSeconds must be between 1 and 1800");
@@ -352,38 +359,38 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
         if (typeof lockId !== "string" || !lockId) throw new TypeError("lockId must be a non-empty string");
         body.lockId = lockId;
       }
-      return (await request(recordLockPath(collection, id), { method: "POST", json: body, idempotencyKey })).json();
+      return (await request(recordLockPath(collection, id), { method: "POST", json: body, idempotencyKey, bearer: userToken })).json();
     },
-    async releaseRecordLock(collection, id, lockId) {
+    async releaseRecordLock(collection, id, lockId, { userToken } = {}) {
       if (typeof lockId !== "string" || !lockId) throw new TypeError("lockId must be a non-empty string");
-      await finish(await request(recordLockPath(collection, id), { method: "DELETE", lockId }));
+      await finish(await request(recordLockPath(collection, id), { method: "DELETE", lockId, bearer: userToken }));
     },
-    async exportAppRecords({ collection } = {}) {
+    async exportAppRecords({ collection, userToken } = {}) {
       const query = new URLSearchParams();
       if (collection !== undefined) query.set("collection", collection);
-      return request(`/v2/data:export${query.size ? `?${query}` : ""}`);
+      return request(`/v2/data:export${query.size ? `?${query}` : ""}`, { bearer: userToken });
     },
-    async importAppRecords(ndjson, { idempotencyKey = randomUUID() } = {}) {
+    async importAppRecords(ndjson, { idempotencyKey = randomUUID(), userToken } = {}) {
       if (ndjson === undefined || ndjson === null) throw new TypeError("NDJSON body is required");
-      return (await request("/v2/data:import", { method: "POST", body: ndjson, contentType: "application/x-ndjson", idempotencyKey })).json();
+      return (await request("/v2/data:import", { method: "POST", body: ndjson, contentType: "application/x-ndjson", idempotencyKey, bearer: userToken })).json();
     },
-    async shareResourceWithAppOrGroup(target, idempotencyKey = randomUUID()) {
+    async shareResourceWithAppOrGroup(target, idempotencyKey = randomUUID(), { userToken } = {}) {
       if (!target || typeof target !== "object" || Array.isArray(target)) throw new TypeError("share target must be an object");
-      return (await request("/v2/resource-shares", { method: "POST", json: target, idempotencyKey })).json();
+      return (await request("/v2/resource-shares", { method: "POST", json: target, idempotencyKey, bearer: userToken })).json();
     },
-    async putObject(id, bytes, idempotencyKey = randomUUID()) {
+    async putObject(id, bytes, idempotencyKey = randomUUID(), { userToken } = {}) {
       if (!bytes) throw new TypeError("object bytes are required");
-      return (await request(`/v2/objects/${segment(id)}`, { method: "PUT", body: bytes, contentType: "application/octet-stream", idempotencyKey })).json();
+      return (await request(`/v2/objects/${segment(id)}`, { method: "PUT", body: bytes, contentType: "application/octet-stream", idempotencyKey, bearer: userToken })).json();
     },
-    async uploadObject({ file, recordRef, tags } = {}, idempotencyKey = randomUUID()) {
+    async uploadObject({ file, recordRef, tags } = {}, idempotencyKey = randomUUID(), { userToken } = {}) {
       if (!file) throw new TypeError("file is required");
       const form = new FormData();
       form.append("file", file instanceof Blob ? file : new Blob([file], { type: "application/octet-stream" }), "object");
       if (recordRef !== undefined) form.append("recordRef", new Blob([JSON.stringify(recordRef)], { type: "application/json" }));
       if (tags !== undefined) form.append("tags", new Blob([JSON.stringify(tags)], { type: "application/json" }));
-      return (await request("/v2/objects", { method: "POST", body: form, idempotencyKey })).json();
+      return (await request("/v2/objects", { method: "POST", body: form, idempotencyKey, bearer: userToken })).json();
     },
-    async listObjectsByMetadata({ recordRef, tag, limit, cursor } = {}) {
+    async listObjectsByMetadata({ recordRef, tag, limit, cursor, userToken } = {}) {
       const query = new URLSearchParams();
       if (recordRef !== undefined) {
         if (!recordRef || typeof recordRef !== "object" || Array.isArray(recordRef)) throw new TypeError("recordRef must be an object");
@@ -395,36 +402,46 @@ export function createJuncturaClient({ baseUrl, issuer, clientId, clientSecret, 
       if (tag !== undefined) query.set("tag", tag);
       if (limit !== undefined) query.set("limit", String(limit));
       if (cursor !== undefined) query.set("cursor", cursor);
-      return (await request(`/v2/objects${query.size ? `?${query}` : ""}`)).json();
+      return (await request(`/v2/objects${query.size ? `?${query}` : ""}`, { bearer: userToken })).json();
     },
-    async searchReadableResources(query, { limit, cursor } = {}) {
+    async searchReadableResources(query, { limit, cursor, userToken } = {}) {
       if (typeof query !== "string" || query.length < 1 || query.length > 256) throw new TypeError("query must be a string of 1..256 characters");
       const search = new URLSearchParams({ q: query });
       if (limit !== undefined) search.set("limit", String(limit));
       if (cursor !== undefined) search.set("cursor", cursor);
-      return (await request(`/v1/search?${search}`)).json();
+      return (await request(`/v1/search?${search}`, { bearer: userToken })).json();
     },
-    async getObject(id) { return (await request(`/v2/objects/${segment(id)}`)).arrayBuffer(); },
+    async getObject(id, { userToken } = {}) {
+      return (await request(`/v2/objects/${segment(id)}`, { bearer: userToken })).arrayBuffer();
+    },
     async listDirectoryUnitTypes(page) { return (await directoryList("/v1/directory/unit-types", page)).json(); },
-    async putDirectoryUnitType(unitType, name) {
-      return (await request(`/v1/directory/unit-types/${segment(unitType)}`, { method: "PUT", json: { name } })).json();
+    async putDirectoryUnitType(unitType, name, { userToken } = {}) {
+      return (await request(`/v1/directory/unit-types/${segment(unitType)}`, { method: "PUT", json: { name }, bearer: userToken })).json();
     },
-    async deleteDirectoryUnitType(unitType) { await finish(await request(`/v1/directory/unit-types/${segment(unitType)}`, { method: "DELETE" })); },
+    async deleteDirectoryUnitType(unitType, { userToken } = {}) {
+      await finish(await request(`/v1/directory/unit-types/${segment(unitType)}`, { method: "DELETE", bearer: userToken }));
+    },
     async listDirectoryUnits(page) { return (await directoryList("/v1/directory/units", page)).json(); },
-    async putDirectoryUnit(unit, { unitType, name }) {
-      return (await request(`/v1/directory/units/${segment(unit)}`, { method: "PUT", json: { unitType, name } })).json();
+    async putDirectoryUnit(unit, { unitType, name }, { userToken } = {}) {
+      return (await request(`/v1/directory/units/${segment(unit)}`, { method: "PUT", json: { unitType, name }, bearer: userToken })).json();
     },
-    async deleteDirectoryUnit(unit) { await finish(await request(`/v1/directory/units/${segment(unit)}`, { method: "DELETE" })); },
+    async deleteDirectoryUnit(unit, { userToken } = {}) {
+      await finish(await request(`/v1/directory/units/${segment(unit)}`, { method: "DELETE", bearer: userToken }));
+    },
     async listDirectoryGroups(unit, page) { return (await directoryList(`/v1/directory/units/${segment(unit)}/groups`, page)).json(); },
-    async putDirectoryGroup(unit, group, name) {
-      return (await request(`/v1/directory/units/${segment(unit)}/groups/${segment(group)}`, { method: "PUT", json: { name } })).json();
+    async putDirectoryGroup(unit, group, name, { userToken } = {}) {
+      return (await request(`/v1/directory/units/${segment(unit)}/groups/${segment(group)}`, { method: "PUT", json: { name }, bearer: userToken })).json();
     },
-    async deleteDirectoryGroup(unit, group) { await finish(await request(`/v1/directory/units/${segment(unit)}/groups/${segment(group)}`, { method: "DELETE" })); },
+    async deleteDirectoryGroup(unit, group, { userToken } = {}) {
+      await finish(await request(`/v1/directory/units/${segment(unit)}/groups/${segment(group)}`, { method: "DELETE", bearer: userToken }));
+    },
     async listDirectoryMembers(unit, page) { return (await directoryList(`/v1/directory/units/${segment(unit)}/members`, page)).json(); },
-    async putDirectoryMember(unit, subject, groups) {
-      return (await request(`/v1/directory/units/${segment(unit)}/members/${segment(subject)}`, { method: "PUT", json: { groups } })).json();
+    async putDirectoryMember(unit, subject, groups, { userToken } = {}) {
+      return (await request(`/v1/directory/units/${segment(unit)}/members/${segment(subject)}`, { method: "PUT", json: { groups }, bearer: userToken })).json();
     },
-    async deleteDirectoryMember(unit, subject) { await finish(await request(`/v1/directory/units/${segment(unit)}/members/${segment(subject)}`, { method: "DELETE" })); },
+    async deleteDirectoryMember(unit, subject, { userToken } = {}) {
+      await finish(await request(`/v1/directory/units/${segment(unit)}/members/${segment(subject)}`, { method: "DELETE", bearer: userToken }));
+    },
     // Consent belongs to a verified person, not to the app's client
     // credentials: pass the caller's OIDC access token (with its
     // operator-bound subjectId) and every call carries it instead of the
