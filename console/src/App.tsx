@@ -39,6 +39,7 @@ import type { PlatformFunctionId } from "./constants/platformFunctions";
 import { hashPath, platformIdFromHash, screenFromHash } from "./services/appRouting";
 
 const PUBLIC_SCREENS: ScreenId[] = ["welcome", "login"];
+const RETURN_HASH_KEY = "junctura_console_return_hash";
 
 function isPublicScreen(screen: ScreenId): boolean {
   return PUBLIC_SCREENS.includes(screen);
@@ -70,22 +71,41 @@ const AppContent: React.FC<AppContentProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!hasSession) return;
     const segment = hashPath()[0];
     if (segment === "services" || segment === "cores") {
       window.history.replaceState(null, "", "#/platform");
     }
-  }, [currentScreen]);
+  }, [currentScreen, hasSession]);
 
   useEffect(() => {
     if (identityState.status === "loading") return;
     if (hasSession && isPublic) {
-      setCurrentScreen("dashboard");
-      window.history.replaceState(null, "", "#/dashboard");
+      let destination = "#/dashboard";
+      try {
+        const savedHash = sessionStorage.getItem(RETURN_HASH_KEY);
+        sessionStorage.removeItem(RETURN_HASH_KEY);
+        if (savedHash?.startsWith("#") && !isPublicScreen(screenFromHash(savedHash))) {
+          destination = savedHash;
+        }
+      } catch {
+        // A blocked store leaves the default destination in place.
+      }
+      window.history.replaceState(null, "", destination);
+      setCurrentScreen(screenFromHash());
+      setPlatformServiceId(platformIdFromHash());
       return;
     }
     if (!hasSession && !isPublic) {
-      setCurrentScreen("login");
+      try {
+        sessionStorage.setItem(RETURN_HASH_KEY, window.location.hash);
+      } catch {
+        // Login is already rendered. Keep the hash if it cannot be saved.
+        return;
+      }
       window.history.replaceState(null, "", "#/login");
+      setCurrentScreen("login");
+      setPlatformServiceId(null);
     }
   }, [currentScreen, hasSession, isPublic, identityState.status]);
 

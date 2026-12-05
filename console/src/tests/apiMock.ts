@@ -141,6 +141,7 @@ function defaultResponse(url: string): Response {
     return json(200, { items: [], limit: 100 });
   }
   if (url.includes("/v1/me/consents")) return json(200, { consents: [] });
+  if (url.endsWith("/v1/exceptional-accesses")) return json(200, { tasks: [] });
   if (url.includes("/v1/emergency-accesses")) {
     return json(200, { reviews: [] });
   }
