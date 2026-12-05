@@ -41,7 +41,7 @@ required corresponding-source offers; process separation alone is not an exempti
 | SeaweedFS OSS | `4.48`, `sha256:4e61d15fd35994cb1e43e1e553dff106794841fd9a99ade2fc8c8bfce4d7872d` | [Apache-2.0](https://github.com/seaweedfs/seaweedfs/blob/4.48/LICENSE), [image source](https://github.com/seaweedfs/seaweedfs/tree/4.48/docker) | Hosted filer/object storage; not the Enterprise image. Preserve Apache notices and base-package obligations if redistributed. |
 | Flowable REST OSS | `8.0.0`, `sha256:708dfa32f27b93180bb6e7a30684d881d995fe257f5b8413e14b20a55c25672d` | [Apache-2.0](https://github.com/flowable/flowable-engine/blob/flowable-8.0.0/LICENSE), [image/base source](https://github.com/flowable/flowable-engine/tree/flowable-8.0.0/docker) | Hosted BPMN engine via REST, without a Junctura GUI. Java runtime, fonts and Alpine packages have separate terms; retain their notices and review corresponding-source requirements before binary distribution. |
 | ClamAV (Debian image) | `1.5.4`, `sha256:c21aa18cc0a358678255a3dfb343a4555b58f71b97d7b869df8fdf7ea0a5b4b1` | [GPL-2.0-only](https://github.com/Cisco-Talos/clamav/blob/clamav-1.5.4/COPYING.txt), [official Docker docs](https://docs.clamav.net/manual/Installing/Docker.html), [clamav-debian image](https://hub.docker.com/r/clamav/clamav-debian) | Isolated malware scanner on the internal `scanner` network. GPLv2 applies to the ClamAV programs; Junctura does not modify or vendor ClamAV source. Binary redistribution of the image requires preserving GPL notices and corresponding-source offers for GPLv2 components. Signature databases have separate upstream terms from Cisco Talos. |
-| OpenBao | `2.7.2`, `sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f` | [MPL-2.0](https://github.com/openbao/openbao/blob/v2.7.2/LICENSE), [official image](https://hub.docker.com/r/openbao/openbao) | Self-hosted secrets manager for application runtime secrets. MPL-2.0 covered-file obligations apply if OpenBao source files are modified; Junctura ships configuration/adapters only. Alpine base packages retain their own notices. |
+| OpenBao | `2.7.3`, `sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9` | [MPL-2.0](https://github.com/openbao/openbao/blob/v2.7.3/LICENSE), [official image](https://hub.docker.com/r/openbao/openbao) | Self-hosted secrets manager for application runtime secrets. MPL-2.0 covered-file obligations apply if OpenBao source files are modified; Junctura ships configuration/adapters only. Alpine base packages retain their own notices. |
 | Typesense | `30.2`, `sha256:610f2d34b1f93d00762869da2c67736775e5798d19a2c8b91b014b8a0cc1e110` | [GPL-3.0](https://github.com/typesense/typesense/blob/v30.2/LICENSE.txt) (single license, no source-available or enterprise-licensed components), [official image](https://hub.docker.com/r/typesense/typesense) | Derived search index on the internal `searchnet` network; no published port. Unmodified upstream image, run as a separate service; Junctura does not modify its source and communicates with it only over HTTP, shipping just an adapter and configuration. GPL-3.0 source-offer obligations apply to anyone who modifies Typesense or redistributes its image. The index holds no authoritative data and is rebuilt from PostgreSQL and the Filer. |
 | Prometheus | `v3.15.1`, `sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2` | [Apache-2.0](https://github.com/prometheus/prometheus/blob/v3.15.1/LICENSE), [official image](https://hub.docker.com/r/prom/prometheus) | Optional metrics store (compose `monitoring` profile), loopback port only, scraping on the internal `monitoring` network. Unmodified upstream image; keep Apache-2.0 and `NOTICE` content and base-image notices if redistributed. |
 | Grafana OSS | `12.4.15`, `sha256:2894082f6cf7081aefdc1389265c04000812309208c190d75e8c65f7a30e4b7e` | [AGPL-3.0](https://github.com/grafana/grafana/blob/v12.4.15/LICENSE), [official image](https://hub.docker.com/r/grafana/grafana) | Optional dashboards (compose `monitoring` profile), loopback port only. OSS edition, not Enterprise. Unmodified upstream image run as a separate network service; Junctura ships only provisioning files and does not link to or modify Grafana source. AGPL-3.0 source-offer obligations apply to anyone who modifies Grafana or redistributes its image. |
@@ -89,19 +89,19 @@ The optional `console/` package uses modern open-source frontend libraries for t
 
 | Package | Version | License | Upstream repository | Use and obligations |
 | --- | --- | --- | --- | --- |
-| React & React DOM | 19.x | MIT | [facebook/react](https://github.com/facebook/react) | UI component tree and rendering runtime. MIT license notice preserved. |
-| Lucide React | 1.61.x | ISC / MIT | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | Accessible SVG infrastructure iconography. ISC terms preserved. |
-| clsx | 2.1.x | MIT | [lukeed/clsx](https://github.com/lukeed/clsx) | Conditional CSS class composition. MIT notice preserved. |
-| tailwind-merge | 3.x | MIT | [dcastil/tailwind-merge](https://github.com/dcastil/tailwind-merge) | Conflict-free Tailwind class merging. MIT notice preserved. |
-| Tailwind CSS | 4.x | MIT | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Build-time CSS utility token processing. Zero runtime overhead. |
-| Vite | 6.x | MIT | [vitejs/vite](https://github.com/vitejs/vite) | Build tool and local development server. The packaged Console does not use Vite preview. |
+| React & React DOM | 19.3.1 / 19.3.1 | MIT | [facebook/react](https://github.com/facebook/react) | UI component tree and rendering runtime. MIT license notice preserved. |
+| Lucide React | 1.84.0 | ISC | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | Accessible SVG infrastructure iconography. ISC terms preserved. |
+| clsx | 2.1.1 | MIT | [lukeed/clsx](https://github.com/lukeed/clsx) | Conditional CSS class composition. MIT notice preserved. |
+| tailwind-merge | 3.7.0 | MIT | [dcastil/tailwind-merge](https://github.com/dcastil/tailwind-merge) | Conflict-free Tailwind class merging. MIT notice preserved. |
+| Tailwind CSS | 4.3.5 | MIT | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Build-time CSS utility token processing. Zero runtime overhead. |
+| Vite | 6.4.5 | MIT | [vitejs/vite](https://github.com/vitejs/vite) | Build tool and local development server. The packaged Console does not use Vite preview. |
 | Vitest | 4.1.12 | MIT | [vitest-dev/vitest](https://github.com/vitest-dev/vitest/tree/v4.1.12) | Development-only test runner; reviewed upgrade removes vulnerable mocker/tinypool graph. Exact transitives remain in console/package-lock.json. |
-| Testing Library React | 16.x | MIT | [testing-library/react-testing-library](https://github.com/testing-library/react-testing-library) | User-centric DOM testing utilities. |
-| jsdom | 26.x | MIT | [jsdom/jsdom](https://github.com/jsdom/jsdom) | Test DOM environment. MIT notice preserved. |
-| @testing-library/jest-dom | 6.9.x | MIT | [testing-library/jest-dom](https://github.com/testing-library/jest-dom) | DOM assertions for tests. MIT notice preserved. |
-| @vitejs/plugin-react | 4.x | MIT | [vitejs/vite-plugin-react](https://github.com/vitejs/vite-plugin-react) | React transform for Vite. MIT notice preserved. |
-| TypeScript | 5.9.x | Apache-2.0 | [microsoft/TypeScript](https://github.com/microsoft/TypeScript) | Build-time type checking. Apache-2.0 notice preserved. |
-| @types React and Node packages | matching majors | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) | Development-only type declarations. MIT notices preserved. |
+| Testing Library React | 16.3.3 | MIT | [testing-library/react-testing-library](https://github.com/testing-library/react-testing-library) | User-centric DOM testing utilities. |
+| jsdom | 26.1.0 | MIT | [jsdom/jsdom](https://github.com/jsdom/jsdom) | Test DOM environment. MIT notice preserved. |
+| @testing-library/jest-dom | 6.9.1 | MIT | [testing-library/jest-dom](https://github.com/testing-library/jest-dom) | DOM assertions for tests. MIT notice preserved. |
+| @vitejs/plugin-react | 4.7.0 | MIT | [vitejs/vite-plugin-react](https://github.com/vitejs/vite-plugin-react) | React transform for Vite. MIT notice preserved. |
+| TypeScript | 5.9.3 | Apache-2.0 | [microsoft/TypeScript](https://github.com/microsoft/TypeScript) | Build-time type checking. Apache-2.0 notice preserved. |
+| @types React and Node packages | 19.3.3 / 19.3.0 / 22.20.5 | MIT | [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) | Development-only type declarations. MIT notices preserved. |
 
 The Console loads Inter and JetBrains Mono stylesheets from Google Fonts at runtime;
 the font files are not bundled in the image. Inter and JetBrains Mono are distributed
@@ -113,8 +113,8 @@ to `/usr/share/licenses/junctura/`; the Nginx and Debian base-layer notices rema
 in the image. The static build is served by Nginx, not by a Node runtime.
 
 The build also generates `THIRD-PARTY-NOTICES.txt` from installed runtime package
-license/notice files and serves it with the static Console. See the exact
-[246-entry lock inventory](docs/security/console-dependencies.json),
+license/notice files and serves it with the static Console. See the current [Console lockfile](console/package-lock.json), the previous
+[lock inventory snapshot](docs/security/console-dependencies.json), the
 [container SPDX inventory](docs/security/container-packages.json) and
 [scope/findings](docs/archive/SECURITY_REVIEW.md). Lightning CSS's unmodified MPL-2.0 build
 tools and caniuse-lite's CC-BY-4.0 build data are fetched only during builds;
