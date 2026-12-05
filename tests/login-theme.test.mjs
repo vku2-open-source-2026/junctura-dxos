@@ -63,8 +63,8 @@ test("a refused account can switch to another one without opening a new tab", ()
   assert.match(page, /data-action="switch-account"/);
   assert.match(page, /msg\("differentUserAuthenticated"\)/);
   assert.match(page, /url\.loginUrl\?keep_before\("\/login-actions\/"\)/);
-  assert.match(page, /\/protocol\/openid-connect\/logout\?client_id=\$\{client\.clientId\?url\}/);
-  assert.match(page, /post_logout_redirect_uri=\$\{client\.baseUrl\?url\}/);
+  assert.match(page, /\/protocol\/openid-connect\/logout\?client_id=\$\{client\.clientId\?url\('UTF-8'\)\}/);
+  assert.match(page, /post_logout_redirect_uri=\$\{client\.baseUrl\?url\('UTF-8'\)\}/);
   for (const [locale, text] of [["vi", "Đổi tài khoản"], ["en", "Switch account"]]) {
     assert.match(readFileSync(`${THEME}/messages/messages_${locale}.properties`, "utf8"), new RegExp(`^switchAccount=${text}$`, "m"));
   }

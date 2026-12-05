@@ -14,7 +14,7 @@
     </#if>
     <#if (accessDenied || activeSession) && client?? && url.loginUrl?? && url.loginUrl?contains("/login-actions/")>
       <p><a class="${properties.kcButtonPrimaryClass!} ${properties.kcButtonBlockClass!}" data-action="switch-account"
-        href="${url.loginUrl?keep_before("/login-actions/")}/protocol/openid-connect/logout?client_id=${client.clientId?url}<#if client.baseUrl?has_content>&amp;post_logout_redirect_uri=${client.baseUrl?url}</#if>">${msg("switchAccount")}</a></p>
+        href="${url.loginUrl?keep_before("/login-actions/")}/protocol/openid-connect/logout?client_id=${client.clientId?url('UTF-8')}<#if client.baseUrl?has_content>&amp;post_logout_redirect_uri=${client.baseUrl?url('UTF-8')}</#if>">${msg("switchAccount")}</a></p>
     </#if>
     <#if client?? && client.baseUrl?has_content>
       <a href="${client.baseUrl}">${msg("backToApplication")}</a>
