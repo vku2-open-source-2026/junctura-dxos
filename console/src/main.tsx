@@ -3,6 +3,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { screenFromHash } from "./services/appRouting";
 import { handleCallback } from "./services/oidc";
 import "./index.css";
 
@@ -10,9 +11,7 @@ const rootElement = document.getElementById("root");
 
 async function bootstrap(): Promise<void> {
   const result = await handleCallback();
-  if (result.status === "success") {
-    window.history.replaceState(null, "", "#/dashboard");
-  } else if (result.status === "error") {
+  if (result.status === "error" && screenFromHash() === "welcome") {
     window.history.replaceState(null, "", "#/login");
   }
   if (!rootElement) return;

@@ -37,6 +37,9 @@ import type {
   CapabilityVersion,
   SubjectConsent,
   EmergencyAccess,
+  ExceptionalAccessDecision,
+  ExceptionalAccessReview,
+  ExceptionalAccessTask,
   TrafficSeries,
   FeatureSeries,
   RecentRequest,
@@ -1048,6 +1051,30 @@ export class ApiClient {
     if (!res.ok) await this.fail(res, "emergency_unavailable");
     const data = (await res.json()) as { reviews?: EmergencyAccess[] };
     return Array.isArray(data.reviews) ? data.reviews : [];
+  }
+
+  public async getExceptionalAccesses(): Promise<ExceptionalAccessTask[]> {
+    const res = await this.send("/v1/exceptional-accesses", {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) await this.fail(res, "exceptional_accesses_unavailable");
+    const data = (await res.json()) as { tasks?: ExceptionalAccessTask[] } | null;
+    if (!Array.isArray(data?.tasks)) throw new ApiError(0, "invalid_exceptional_accesses_response");
+    return data.tasks;
+  }
+
+  public async reviewExceptionalAccess(
+    executionId: string,
+    review: { decision: ExceptionalAccessDecision; reason: string }
+  ): Promise<ExceptionalAccessReview> {
+    const res = await this.send(`/v1/exceptional-accesses/${encodeURIComponent(executionId)}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(review),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) await this.fail(res, "exceptional_review_failed");
+    return (await res.json()) as ExceptionalAccessReview;
   }
 
   public async getTrafficSeries(minutes: number): Promise<TrafficSeries> {

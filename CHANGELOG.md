@@ -8,6 +8,7 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Console: show exceptional access details, support reviewer decisions, and restore deep links after sign-in.
 - Console: fix pending application rejection while keeping a record of the decision.
 - Console: show where an audit chain breaks, with the event reference and chain head checksum.
 - Console: show the signed-in account's consents and count expired and withdrawn entries separately.

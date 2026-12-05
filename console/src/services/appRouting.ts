@@ -34,13 +34,12 @@ function isScreenId(value: string): value is ScreenId {
   return (VALID_SCREENS as string[]).includes(value);
 }
 
-export function hashPath(): string[] {
-  const hash = window.location.hash.replace(/^#\/?/, "");
-  return hash.split("?")[0].split("/").filter(Boolean);
+export function hashPath(hash = window.location.hash): string[] {
+  return hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean);
 }
 
-export function screenFromHash(): ScreenId {
-  const path = hashPath();
+export function screenFromHash(hash?: string): ScreenId {
+  const path = hashPath(hash);
   if (path.length === 0) return "welcome";
   const segment = path[0];
   const mapped = LEGACY_SCREEN_MAP[segment] ?? segment;

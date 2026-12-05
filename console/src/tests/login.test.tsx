@@ -2,21 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
+import ReactDOM from "react-dom/client";
 import App from "../App";
 import { api } from "../services/apiClient";
 import { vi as viStrings } from "../locales/vi";
 import { LOGIN_HINTS_URL } from "../services/loginHints";
+import { OIDC_SESSION_KEY } from "../services/oidc";
 import { TEST_IDENTITY } from "./apiMock";
 
 const ACCOUNTS = [
   { username: "admin1", password: "fixture-secret-1", label: "Admin 1" },
   { username: "admin2", password: "fixture-secret-2", label: "Admin 2" },
 ];
+const DOCS_DEEP_LINK = "#/docs/api?op=listExceptionalAccesses";
 
 interface FetchStubOptions {
   hints?: unknown;
@@ -139,6 +143,65 @@ describe("LoginScreen", () => {
     expect(body.get("username")).toBe("admin1");
     expect(body.get("password")).toBe("fixture-secret-1");
     expect(body.get("otp")).toBe("012345");
+  });
+
+  it("restores the full deep link after sign-in and a reload clears only the in-memory session", async () => {
+    stubFetch();
+    window.history.replaceState(null, "", `/${DOCS_DEEP_LINK}`);
+    const initial = render(<App />);
+    await findLoginHeading();
+    await waitFor(() => expect(window.location.hash).toBe("#/login"));
+    initial.unmount();
+
+    const login = render(<App />);
+    await screen.findByDisplayValue("admin1");
+    fireEvent.click(screen.getByRole("button", { name: viStrings.login.submit }));
+    expect(await screen.findByText(viStrings.docs.apiDocs.baseUrlTitle)).toBeInTheDocument();
+    expect(window.location.hash).toBe(DOCS_DEEP_LINK);
+    expect(sessionStorage).toHaveLength(0);
+    expect(Object.values(localStorage)).not.toContain("fixture-token");
+
+    login.unmount();
+    api.setToken(null);
+    render(<App />);
+    await screen.findByDisplayValue("admin1");
+    fireEvent.click(screen.getByRole("button", { name: viStrings.login.submit }));
+    expect(await screen.findByText(viStrings.docs.apiDocs.baseUrlTitle)).toBeInTheDocument();
+    expect(window.location.hash).toBe(DOCS_DEEP_LINK);
+  });
+
+  it("restores the deep link through the OIDC callback bootstrap", async () => {
+    const fetchMock = stubFetch();
+    window.history.replaceState(null, "", `/${DOCS_DEEP_LINK}`);
+    const login = render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe("#/login"));
+    login.unmount();
+
+    sessionStorage.setItem(OIDC_SESSION_KEY, JSON.stringify({
+      verifier: "v".repeat(43),
+      state: "test-state",
+      nonce: "test-nonce",
+      redirectUri: `${window.location.origin}/`,
+    }));
+    window.history.replaceState(null, "", "/?code=fixture-code&state=test-state");
+    const rootElement = document.createElement("div");
+    rootElement.id = "root";
+    document.body.append(rootElement);
+    const createRoot = vi.spyOn(ReactDOM, "createRoot");
+    try {
+      await import("../main");
+      expect(await screen.findByText(viStrings.docs.apiDocs.baseUrlTitle)).toBeInTheDocument();
+      expect(window.location.hash).toBe(DOCS_DEEP_LINK);
+      expect(window.location.search).toBe("");
+      expect(sessionStorage).toHaveLength(0);
+      expect(fetchMock.mock.calls.some(([, init]) =>
+        new URLSearchParams(String(init?.body)).get("grant_type") === "authorization_code"
+      )).toBe(true);
+    } finally {
+      act(() => createRoot.mock.results[0]?.value?.unmount());
+      createRoot.mockRestore();
+      rootElement.remove();
+    }
   });
 
   it("explains invalid credentials on a 401 response", async () => {

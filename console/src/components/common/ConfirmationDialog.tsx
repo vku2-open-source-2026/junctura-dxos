@@ -10,6 +10,7 @@ interface ConfirmationDialogProps {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  closeLabel?: string;
   variant?: "danger" | "warning" | "info";
   isLoading?: boolean;
   confirmDisabled?: boolean;
@@ -24,6 +25,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   description,
   confirmLabel = "Xác nhận",
   cancelLabel = "Hủy bỏ",
+  closeLabel = "Close dialog",
   variant = "warning",
   isLoading = false,
   confirmDisabled = false,
@@ -102,7 +104,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
               onClick={onCancel}
               disabled={isLoading}
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md"
-              aria-label="Close dialog"
+              aria-label={closeLabel}
             >
               <X className="w-4 h-4" />
             </button>

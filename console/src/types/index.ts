@@ -527,6 +527,28 @@ export interface EmergencyAccess {
   reviewedAt: string | null;
 }
 
+export type ExceptionalAccessDecision = "valid" | "invalid";
+
+export interface ExceptionalAccessTask {
+  taskId: string;
+  executionId: string;
+  state: "pending" | ExceptionalAccessDecision;
+  actor: string;
+  capabilityId: string;
+  subjectId: string;
+  accessedAt: string;
+  justification: string;
+  reviewedAt: string | null;
+  reason: string | null;
+}
+
+export interface ExceptionalAccessReview {
+  taskId: string;
+  executionId: string;
+  state: ExceptionalAccessDecision;
+  reviewedAt: string;
+}
+
 export interface SecretMetadata {
   name: string;
   version: number | string;

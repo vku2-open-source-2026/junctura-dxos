@@ -334,29 +334,13 @@ describe("Task 45 — application detail", () => {
 describe("Task 45 — read-only oversight pages", () => {
   beforeEach(resetState);
 
-  it("keeps consents and emergency access read-only", async () => {
+  it("keeps consents read-only", async () => {
     installApiFetch();
     await openScreen("consents", viStrings.consents.title);
     expect(screen.getByText(viStrings.consents.readOnlyNote)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /thu hồi đồng ý|withdraw consent/i })
     ).toBeNull();
-    cleanup();
-
-    resetState();
-    installApiFetch();
-    await openScreen("emergency", viStrings.emergency.title);
-    expect(
-      screen.getByText(viStrings.emergency.readOnlyNote)
-    ).toBeInTheDocument();
-    const main = screen.getByRole("main");
-    const navButtons = within(main)
-      .queryAllByRole("navigation")
-      .flatMap((nav) => within(nav).queryAllByRole("button"));
-    const reviewActions = within(main)
-      .queryAllByRole("button", { name: /hậu kiểm|review/i })
-      .filter((button) => !navButtons.includes(button));
-    expect(reviewActions).toEqual([]);
   });
 
   it("limits the approval queue to applications and grant proposals", async () => {
