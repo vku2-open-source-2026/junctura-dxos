@@ -693,7 +693,7 @@ export class ApiClient {
       headers["If-Match"] = `"application-${appId}-${revision}"`;
     }
     const body: Record<string, string> = { action, reason };
-    if (approvalId) body["approvalId"] = approvalId;
+    if (action === "reactivate" && approvalId) body["approvalId"] = approvalId;
     const res = await this.send(
       `/v1/applications/${encodeURIComponent(appId)}/state`,
       {

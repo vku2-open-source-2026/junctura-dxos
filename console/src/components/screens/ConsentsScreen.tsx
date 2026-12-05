@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, RefreshCw, ShieldOff, UserCheck } from "lucide-react";
+import { CheckCircle2, Clock, RefreshCw, ShieldOff, UserCheck } from "lucide-react";
 import type { SubjectConsent } from "../../types";
 import { ApiError, api } from "../../services/apiClient";
 import { useI18n } from "../../locales/i18n";
@@ -14,7 +14,6 @@ import { EmptyState } from "../common/EmptyState";
 import { ErrorState } from "../common/ErrorState";
 import { ForbiddenNotice } from "../common/ForbiddenNotice";
 import { LoadingSkeleton } from "../common/LoadingSkeleton";
-import { PermissionDenied } from "../common/PermissionDenied";
 import { SearchFilterBar } from "../common/SearchFilterBar";
 import { StatCard } from "../common/StatCard";
 
@@ -23,6 +22,11 @@ const SOON_MS = 30 * 86_400_000;
 export const ConsentsScreen: React.FC = () => {
   const { t, language } = useI18n();
   const c = t.consents;
+  const stateLabel = {
+    active: c.stateActive,
+    expired: c.stateExpired,
+    revoked: c.stateRevoked,
+  };
   const { can } = useSession();
 
   const [consents, setConsents] = useState<SubjectConsent[]>([]);
@@ -64,7 +68,8 @@ export const ConsentsScreen: React.FC = () => {
   const activeCount = consents.filter(
     (consent) => consent.state === "active"
   ).length;
-  const revokedCount = consents.length - activeCount;
+  const revokedCount = consents.filter((consent) => consent.state === "revoked").length;
+  const expiredCount = consents.filter((consent) => consent.state === "expired").length;
   const expiringSoon = consents.filter(
     (consent) =>
       consent.state === "active" &&
@@ -87,13 +92,13 @@ export const ConsentsScreen: React.FC = () => {
           .includes(needle);
       })
       .sort((left, right) => {
-        if (left.state !== right.state) return left.state === "active" ? -1 : 1;
-        return Date.parse(left.expiresAt) - Date.parse(right.expiresAt);
+        const activeFirst = Number(right.state === "active") - Number(left.state === "active");
+        return activeFirst || Date.parse(left.expiresAt) - Date.parse(right.expiresAt);
       });
   }, [consents, query, numberLocale]);
 
   if (!can("audit.read")) {
-    return <PermissionDenied actionName={c.title} requiredRole="audit.read" />;
+    return <ForbiddenNotice />;
   }
 
   return (
@@ -114,7 +119,7 @@ export const ConsentsScreen: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title={c.activeCount}
           value={activeCount}
@@ -124,6 +129,11 @@ export const ConsentsScreen: React.FC = () => {
           title={c.revokedCount}
           value={revokedCount}
           icon={<ShieldOff className="h-4 w-4" aria-hidden="true" />}
+        />
+        <StatCard
+          title={c.stateExpired}
+          value={expiredCount}
+          icon={<Clock className="h-4 w-4" aria-hidden="true" />}
         />
         <StatCard
           title={c.expiringSoon}
@@ -179,7 +189,7 @@ export const ConsentsScreen: React.FC = () => {
                 <Badge
                   variant={consent.state === "active" ? "teal" : "default"}
                 >
-                  {consent.state === "active" ? c.stateActive : c.stateRevoked}
+                  {stateLabel[consent.state]}
                 </Badge>
               </CardHeader>
               <CardContent className="min-w-0 space-y-1 text-sm text-slate-600 dark:text-slate-300">

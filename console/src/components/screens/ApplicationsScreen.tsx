@@ -178,7 +178,7 @@ export const ApplicationsScreen: React.FC = () => {
           detailApp.appId,
           "revoke",
           reason,
-          approval.approvalId,
+          undefined,
           detailApp.revision
         );
       }

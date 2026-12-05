@@ -10,6 +10,87 @@ const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(
 const auth = () => json({ access_token: "synthetic-token", token_type: "Bearer", expires_in: 300 });
 const options = { baseUrl: "http://127.0.0.1:8080", clientId: "synthetic-client", clientSecret: "synthetic-secret" };
 
+test("SDK exchanges a login token using the app bearer and reuses the result as a user bearer", async () => {
+  const issued = { access_token: "delegated-token", token_type: "Bearer", expires_in: 60 };
+  let logins = 0;
+  const client = createJuncturaClient({ ...options, fetcher: async (url, init) => {
+    if (url.pathname.endsWith("/openid-connect/token")) {
+      logins++;
+      return auth();
+    }
+    if (url.pathname === "/v1/token-exchange") {
+      assert.equal(init.method, "POST");
+      assert.equal(init.headers.get("Authorization"), "Bearer synthetic-token");
+      assert.equal(init.headers.get("Content-Type"), "application/json");
+      assert.deepEqual(JSON.parse(init.body), { subjectToken: "login-token" });
+      return json(issued);
+    }
+    assert.equal(url.pathname, "/v2/data/entries");
+    const expectedBearer = url.searchParams.has("limit") ? "delegated-token" : "synthetic-token";
+    assert.equal(init.headers.get("Authorization"), `Bearer ${expectedBearer}`);
+    return json({ items: [], nextCursor: null });
+  } });
+  const result = await client.exchangeToken("login-token");
+  assert.deepEqual(result, issued);
+  await client.listRecords("entries", { limit: 5, userToken: result.access_token });
+  await client.listRecords("entries");
+  assert.equal(logins, 1);
+});
+
+test("SDK records, objects, search and directory send userToken only as a bearer", async () => {
+  const calls = [];
+  const user = { userToken: "delegated-token" };
+  const client = createJuncturaClient({ ...options, fetcher: async (url, init) => {
+    calls.push(`${init.method} ${url.pathname}${url.search}`);
+    assert.equal(init.headers.get("Authorization"), "Bearer delegated-token");
+    assert.ok(!String(init.body).includes(user.userToken));
+    return json({}, 200, { etag: '"v1"' });
+  } });
+  const record = { title: "entry" };
+  const schema = { schema: {}, indexed: [], uniqueKey: null, searchable: [], sensitive: [] };
+  const ifMatch = '"v1"';
+  const callCases = [
+    ["POST /v2/data/entries", () => client.createRecord("entries", record, user)],
+    ["GET /v2/data/entries/id", () => client.getRecord("entries", "id", user)],
+    ["GET /v2/data/entries?limit=1", () => client.listRecords("entries", { limit: 1, ...user })],
+    ["PUT /v2/data-schemas/entries", () => client.registerCollectionSchema("entries", schema, user)],
+    ["POST /v2/data/entries", () => client.createVersionedRecord("entries", record, user)],
+    ["GET /v2/data/entries/id", () => client.getVersionedRecord("entries", "id", user)],
+    ["PATCH /v2/data/entries/id", () => client.replaceVersionedRecord("entries", "id", record, { ifMatch, ...user })],
+    ["PATCH /v2/data/entries/id", () => client.incrementRecord("entries", "id", [{ op: "increment", field: "count", by: 1 }], user)],
+    ["POST /v2/data/entries/id:archive", () => client.archiveRecord("entries", "id", { ifMatch, ...user })],
+    ["DELETE /v2/data/entries/id", () => client.deleteVersionedRecord("entries", "id", ifMatch, user)],
+    ["PUT /v2/data/entries/by-key/key", () => client.upsertRecordByKey("entries", "key", record, user)],
+    ["POST /v2/data:batch", () => client.writeRecordBatch([{ op: "create", collection: "entries", data: record }], user)],
+    ["GET /v2/data/entries?limit=2", () => client.listFilteredRecords("entries", { limit: 2, ...user })],
+    ["GET /v2/data/entries/aggregate?count=", () => client.aggregateRecords("entries", user)],
+    ["POST /v2/data/entries/id:lock", () => client.lockRecord("entries", "id", user)],
+    ["DELETE /v2/data/entries/id:lock", () => client.releaseRecordLock("entries", "id", "lock", user)],
+    ["GET /v2/data:export?collection=entries", () => client.exportAppRecords({ collection: "entries", ...user })],
+    ["POST /v2/data:import", () => client.importAppRecords("{}\n", user)],
+    ["POST /v2/resource-shares", () => client.shareResourceWithAppOrGroup({ resourceType: "record", resourceId: "id", granteeAppId: appId, action: "read", expiresAt: "2027-01-01T00:00:00Z" }, undefined, user)],
+    ["PUT /v2/objects/id", () => client.putObject("id", "bytes", "existing-key", user)],
+    ["POST /v2/objects", () => client.uploadObject({ file: "bytes" }, undefined, user)],
+    ["GET /v2/objects?tag=source", () => client.listObjectsByMetadata({ tag: "source", ...user })],
+    ["GET /v2/objects/id", () => client.getObject("id", user)],
+    ["GET /v1/search?q=entry&limit=1", () => client.searchReadableResources("entry", { limit: 1, ...user })],
+    ["GET /v1/directory/unit-types", () => client.listDirectoryUnitTypes(user)],
+    ["PUT /v1/directory/unit-types/type", () => client.putDirectoryUnitType("type", "Type", user)],
+    ["DELETE /v1/directory/unit-types/type", () => client.deleteDirectoryUnitType("type", user)],
+    ["GET /v1/directory/units?cursor=next", () => client.listDirectoryUnits({ cursor: "next", ...user })],
+    ["PUT /v1/directory/units/unit", () => client.putDirectoryUnit("unit", { unitType: "type", name: "Unit" }, user)],
+    ["DELETE /v1/directory/units/unit", () => client.deleteDirectoryUnit("unit", user)],
+    ["GET /v1/directory/units/unit/groups", () => client.listDirectoryGroups("unit", user)],
+    ["PUT /v1/directory/units/unit/groups/group", () => client.putDirectoryGroup("unit", "group", "Group", user)],
+    ["DELETE /v1/directory/units/unit/groups/group", () => client.deleteDirectoryGroup("unit", "group", user)],
+    ["GET /v1/directory/units/unit/members", () => client.listDirectoryMembers("unit", user)],
+    ["PUT /v1/directory/units/unit/members/subject", () => client.putDirectoryMember("unit", "subject", ["group"], user)],
+    ["DELETE /v1/directory/units/unit/members/subject", () => client.deleteDirectoryMember("unit", "subject", user)],
+  ];
+  for (const [, call] of callCases) await call();
+  assert.deepEqual(calls, callCases.map(([request]) => request));
+});
+
 const appId = "11111111-1111-4111-8111-111111111111";
 const bundlePath = `secret/data/tenants/tenant-a/connections/${appId}`;
 const bundleIssuer = `${options.baseUrl}/identity/realms/technical`;

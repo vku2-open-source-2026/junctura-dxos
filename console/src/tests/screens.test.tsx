@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Junctura Contributors
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import App from "../App";
+import { IntegrityCard } from "../components/screens/audit/IntegrityCard";
+import { I18nProvider } from "../locales/i18n";
 import { api } from "../services/apiClient";
 import { vi as viStrings } from "../locales/vi";
 import { installApiFetch, json, TEST_IDENTITY } from "./apiMock";
@@ -83,6 +85,32 @@ describe("Signed-in screens render from real API data", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows consents for the signed-in account and counts expired consents separately", async () => {
+    const consent = {
+      capabilityId: "read-entry",
+      capabilityTitle: "Xem thông tin",
+      purposes: ["đối chiếu"],
+      createdAt: "2026-01-01T00:00:00Z",
+      expiresAt: "2026-02-01T00:00:00Z",
+    };
+    installApiFetch([
+      (url) => url.endsWith("/v1/me/consents") ? json(200, { consents: [
+        { ...consent, consentId: "c1", recipientUnit: "Đơn vị A", state: "expired", revokedAt: null },
+        { ...consent, consentId: "c2", recipientUnit: "Đơn vị B", state: "expired", revokedAt: null },
+        { ...consent, consentId: "c3", recipientUnit: "Đơn vị C", state: "revoked", revokedAt: consent.expiresAt },
+      ] }) : undefined,
+    ]);
+
+    await openScreen("consents", "Đồng ý của bạn");
+    expect(screen.getByText(/chỉ hiển thị các đồng ý.*tài khoản đang đăng nhập/)).toBeInTheDocument();
+    const expired = await screen.findAllByText("Đã hết hạn");
+    const withdrawn = screen.getAllByText("Đã rút lại");
+    expect(expired).toHaveLength(3);
+    expect(withdrawn).toHaveLength(2);
+    expect(expired[0].parentElement?.parentElement).toHaveTextContent("Đã hết hạn2");
+    expect(withdrawn[0].parentElement?.parentElement).toHaveTextContent("Đã rút lại1");
+  });
+
   it("surfaces a friendly error when the trust graph cannot load", async () => {
     installApiFetch([
       (url) =>
@@ -92,5 +120,62 @@ describe("Signed-in screens render from real API data", () => {
     expect(
       (await screen.findAllByText(viStrings.grants.loadErrorTitle)).length
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("Audit chain integrity details", () => {
+  afterEach(resetState);
+
+  it.each([
+    ["vi", "vi-VN", "Chuỗi đứt tại sự kiện số 1.234", "Mã tra cứu sự kiện", "Mã kiểm tra cuối chuỗi", "nội dung đã bị sửa"],
+    ["en", "en-GB", "Chain breaks at event 1,234", "Event reference", "Chain head checksum", "content was modified"],
+  ])("shows the broken link and head hash in %s", (language, numberLocale, location, eventLabel, hashLabel, reason) => {
+    localStorage.setItem("junctura_lang", language);
+    const eventId = "b9982179-af42-418d-90a1-e42bcce5676d";
+    const headHash = "a".repeat(64);
+    render(
+      <I18nProvider>
+        <IntegrityCard
+          verification={{
+            verified: false, entries: 1234, newlySealed: 0, headHash,
+            firstBreak: { chainSeq: 1234, eventId, reason: "content_modified" },
+            verifiedAt: "2026-11-10T00:00:00Z",
+          }}
+          verifying={false}
+          error={null}
+          numberLocale={numberLocale}
+          onVerify={() => {}}
+        />
+      </I18nProvider>
+    );
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(location);
+    expect(status).toHaveTextContent(reason);
+    expect(within(status).getByText(eventId).parentElement).toHaveTextContent(`${eventLabel} ${eventId}`);
+    expect(within(status).getByText(headHash).parentElement).toHaveTextContent(`${hashLabel} ${headHash}`);
+  });
+
+  it("labels unavailable details when the backend reports a missing event", () => {
+    render(
+      <I18nProvider>
+        <IntegrityCard
+          verification={{
+            verified: false, entries: 3, newlySealed: 0, headHash: null,
+            firstBreak: { chainSeq: 4, eventId: null, reason: "missing_entry" },
+            verifiedAt: "2026-11-10T00:00:00Z",
+          }}
+          verifying={false}
+          error={null}
+          numberLocale="vi-VN"
+          onVerify={() => {}}
+        />
+      </I18nProvider>
+    );
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Chuỗi đứt tại sự kiện số 4");
+    expect(status).toHaveTextContent("Mã tra cứu sự kiện Không có thông tin");
+    expect(status).toHaveTextContent("Mã kiểm tra cuối chuỗi Không có thông tin");
   });
 });

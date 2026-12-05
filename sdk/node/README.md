@@ -85,6 +85,33 @@ if (!redeemed.active) return reply(403);
 const { purpose, dataSubject, emergency } = redeemed.context;
 ```
 
+## Act on behalf of a signed-in user
+
+Call `exchangeToken(subjectToken)` with the user's login access token. The SDK sends
+that token in the body of `POST /v1/token-exchange` and authenticates the request with
+the application's service account. The result contains `access_token`,
+`token_type: "Bearer"` and `expires_in` in seconds. The delegated bearer lasts at
+most 60 seconds. Exchange the login token again when you need a fresh bearer.
+
+```js
+const { access_token: userToken } = await junctura.exchangeToken(loginAccessToken);
+const records = await junctura.listRecords("entries", { limit: 25, userToken });
+const matches = await junctura.searchReadableResources("entry", { userToken });
+const bytes = await junctura.getObject(objectId, { userToken });
+```
+
+Records, objects, search and directory methods accept `userToken` in their options.
+Supply a bearer that the route permits. For example, pass an authorized operator's
+login bearer to `listDirectoryUnits({ limit: 25, userToken })`. The Gateway still
+checks route permissions and any applicable app or unit assignment. Without
+`userToken`, these methods use the application's service-account bearer.
+
+Pass options after the positional idempotency key for `putObject`, `uploadObject`
+and `shareResourceWithAppOrGroup`. Pass `undefined` as the key to let the SDK
+generate one, for example `putObject(objectId, bytes, undefined, { userToken })`.
+The generic `request` method uses `bearer` for the same override and accepts
+`stream: true` to apply the SDK timeout only until response headers arrive.
+
 ## API
 
 | Method | Purpose |
