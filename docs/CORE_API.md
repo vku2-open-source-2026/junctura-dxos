@@ -1222,7 +1222,9 @@ the reader and acting application from the exchanged token and records both in t
 - `GET /v1/me/data-access` merges capability calls and application events that were declared visible
   to the caller's bound subject at append time, newest first with a stable `accessId` tie-break and a
   cursor bound to the caller. Restricted actions and unresolved outcomes stay invisible. The page is
-  re-checked against the live bindings on every request.
+  re-checked against the live bindings on every request. The subject's exceptional capability
+  accesses include the stored `justification`, limited to the first 500 characters. Ordinary
+  capability accesses and application events omit the field.
 - `POST /v1/me/emergency-accesses/{id}/feedback` records the data subject's feedback on their own
   break-glass access. `POST /v1/me/data-access/{id}/flag` flags a visible access event using its
   `accessId`; retrying with the same reason replays the original report and a changed reason answers

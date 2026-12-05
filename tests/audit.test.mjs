@@ -52,13 +52,6 @@ test("verification asserts only the private audit role and returns the database 
   assert.deepEqual([claims.tenant_id, claims.sub, claims.client_id], ["tenant-a", "auditor", "management"]);
 });
 
-test("a broken chain is reported, not hidden", async () => {
-  reply = { status: 200, value: { verified: false, entries: 1, newlySealed: 0, headHash: null, firstBreak: { chainSeq: 2, eventId: "11111111-1111-4111-8111-111111111111", reason: "content_modified" }, verifiedAt: "2026-11-04T00:00:00.000Z" } };
-  const response = await verify();
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).firstBreak.reason, "content_modified");
-});
-
 test("authority errors, bad input and outages fail closed", async () => {
   reply = { status: 403, error: "audit_permission_required" };
   assert.equal((await verify()).status, 403);

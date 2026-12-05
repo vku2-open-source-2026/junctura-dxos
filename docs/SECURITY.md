@@ -214,8 +214,13 @@ entry_hash = hex(SHA256(UTF8(jsonb_build_array(
 
 Entry 1 uses 64 zeroes for `prev_hash`; canonical JSONB/integer microseconds avoid session
 time zone/date-style differences. Results include `verified`, `entries`, `newlySealed`,
-`headHash`, `verifiedAt` and `firstBreak` (`chainSeq`, `eventId`, `reason`). Break kinds:
-`content_modified`, `chain_link_mismatch`, `missing_entry` or `head_mismatch`.
+`headHash`, `verifiedAt` and `firstBreak` (`chainSeq`, `eventId`, `reason`). `headHash` is the
+checksum of the last verified entry. If a break prevents verification of the first entry, it
+reports the first remaining sealed row's stored checksum, or the saved head checksum if no sealed
+row remains. These fallback checksums are unverified. With no stored checksum, `headHash` is `null`.
+Break kinds are `content_modified`, `chain_link_mismatch`, `missing_entry` and `head_mismatch`.
+For a missing entry, `chainSeq` is the first missing sequence number and `eventId` is `null`.
+A head mismatch references the last verified entry.
 
 Migration 075 adds optional server-derived request correlation (schema version `3`) for the
 `grant.activated`, `grant.revoked`, `application.assignment_granted` and
@@ -237,6 +242,8 @@ caller's tenant/issuer/subject entries, newest first, up to 200 with `truncated`
 signed page key whose fixed-length fingerprint covers the tenant, issuer, login subject and verified
 subject, so an issuer of any length stays inside the cursor limit and a cursor replayed by anyone
 else fails closed. Entries describe declared reservations rather than proving completed access.
+An exceptional capability access in the caller's own history includes its stored `justification`,
+limited to the first 500 characters. Ordinary capability calls and application events omit the field.
 
 For a development stack, enroll a demo app first, e.g. `npm run app:enroll -- demo`. The
 helper provisions `junctura-demo-auditor-<tenant>` with only `audit.read`:

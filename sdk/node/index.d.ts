@@ -137,6 +137,8 @@ export type ObjectListFilter = { recordRef?: RecordRef; tag?: string; limit?: nu
 export type CapabilitySubjectAccessEntry = {
   source: 'capability'; accessId: string; executionId: string; accessedAt: string; purpose: string;
   flaggedAt: string | null; state: string; exceptionalAccess?: boolean; emergency: boolean; review: 'pending' | 'justified' | 'unjustified' | null;
+  /** Stored reason for the subject's exceptional access, limited to 500 characters. */
+  justification?: string;
   consumer: { appId: string; displayName: string | null }; provider: { appId: string; displayName: string | null };
   capability: { capabilityId: string; version: string; title: string | null };
 };

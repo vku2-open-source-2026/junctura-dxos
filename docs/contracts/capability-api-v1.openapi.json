@@ -8239,7 +8239,22 @@
           "provider",
           "capability"
         ],
-        "additionalProperties": false
+        "if": {
+          "properties": {
+            "emergency": { "const": true },
+            "exceptionalAccess": { "const": true }
+          }
+        },
+        "then": {
+          "properties": {
+            "justification": {
+              "type": "string",
+              "maxLength": 500,
+              "description": "Stored reason for an exceptional access in the verified subject's own history."
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "ConsentCreatePlanned": {
         "type": "object",
@@ -10484,14 +10499,16 @@
         "properties": {
           "chainSeq": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "Sequence of the first broken or missing entry. A head mismatch references the last verified entry."
           },
           "eventId": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "ID at chainSeq when the event exists. Null for a missing entry."
           },
           "reason": {
             "type": "string",
@@ -10534,7 +10551,7 @@
               "null"
             ],
             "pattern": "^sha256:[0-9a-f]{64}$",
-            "description": "Hash of the newest sealed entry; null when empty or broken."
+            "description": "Hash of the last verified entry. If no entry verifies and a break is detected, returns the first remaining sealed row's stored hash, or the saved head hash when no sealed row remains. Fallback hashes are unverified. Null when no stored hash is available."
           },
           "firstBreak": {
             "oneOf": [

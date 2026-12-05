@@ -112,6 +112,18 @@ generate one, for example `putObject(objectId, bytes, undefined, { userToken })`
 The generic `request` method uses `bearer` for the same override and accepts
 `stream: true` to apply the SDK timeout only until response headers arrive.
 
+Use the signed-in subject's login token to list their own access history. The
+optional `justification` contains up to 500 characters of the stored reason for
+an exceptional capability access.
+
+```js
+const { entries } = await junctura.subjectAccess(loginAccessToken).list({ limit: 25 });
+const reasons = entries.flatMap(entry =>
+  entry.source === "capability" && entry.justification !== undefined
+    ? [{ accessId: entry.accessId, justification: entry.justification }]
+    : []);
+```
+
 ## API
 
 | Method | Purpose |

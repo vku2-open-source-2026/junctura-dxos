@@ -35,8 +35,10 @@ const ticketHash = executionId => `sha256:${executionId.replaceAll("-", "").repe
 // Two owner-visible executions share this instant; the page key must keep the
 // full precision or the tie beyond the cursor would be skipped.
 const shared = "2026-11-20 12:00:00.123456+00";
+const ownerJustification = "Cần truy cập để xử lý sự cố ngay ".padEnd(500, "ệ");
+const strangerJustification = "A separate incident requires exceptional access";
 
-const seedExecution = async ({ executionId, dataSubject, emergency, review, recordedAt }) => {
+const seedExecution = async ({ executionId, dataSubject, emergency, justification, review, recordedAt }) => {
   await sql(`INSERT INTO execution_private.executions (tenant_id, execution_id, issuer, initiating_subject,
       initiating_client, consumer_app_id, provider_app_id, version_id, grant_id, capability_id, version,
       manifest_digest, input, input_digest, request_digest, idempotency_key, deadline_at, authority_expires_at,
@@ -51,7 +53,7 @@ const seedExecution = async ({ executionId, dataSubject, emergency, review, reco
       data_subject, subject_kind, emergency, justification${recordedAt ? ", recorded_at" : ""})
     VALUES ('tenant-a', '${executionId}', 'service_review', ${q(dataSubject)}, 'canonical',
       ${emergency ? "true" : "false"},
-      ${emergency ? q("Subject unreachable during the fixture emergency") : "NULL"}${recordedAt ? `, '${recordedAt}'::timestamptz` : ""});`);
+      ${justification ? q(justification) : "NULL"}${recordedAt ? `, '${recordedAt}'::timestamptz` : ""});`);
   if (review) {
     await sql(`INSERT INTO execution_private.emergency_reviews (tenant_id, execution_id, state)
       VALUES ('tenant-a', '${executionId}', 'pending');`);
@@ -133,9 +135,12 @@ before(async () => {
       'fixture', 'fixture-management');`);
   // Two owner-visible capability accesses share one instant; the emergency one
   // carries its justification and a pending review. One names the stranger.
-  await seedExecution({ executionId: randomUUID(), dataSubject: subjectId, recordedAt: shared });
-  await seedExecution({ executionId: randomUUID(), dataSubject: subjectId, emergency: true, review: true, recordedAt: shared });
-  await seedExecution({ executionId: randomUUID(), dataSubject: strangerSubjectId });
+  await seedExecution({ executionId: randomUUID(), dataSubject: subjectId, recordedAt: shared,
+    justification: "Stored reason on a regular access must stay private" });
+  await seedExecution({ executionId: randomUUID(), dataSubject: subjectId, emergency: true,
+    justification: ownerJustification, review: true, recordedAt: shared });
+  await seedExecution({ executionId: randomUUID(), dataSubject: strangerSubjectId, emergency: true,
+    justification: strangerJustification });
   // Two application events share that same instant; the first append seals
   // them together with the capability rows.
   await seedSharedAppEvents();
@@ -205,6 +210,25 @@ test("the merged history interleaves both sources newest first and marks flags",
   const foreign = await (await api("/v1/me/data-access", stranger)).json();
   assert.equal(foreign.entries.filter(entry => entry.source === "capability").length, 1);
   assert.equal(foreign.entries.filter(entry => entry.source === "application").length, 0);
+});
+
+test("only the bound subject sees the stored reason for an exceptional capability access", async () => {
+  const own = await walk(owner, 2);
+  assert.deepEqual(own.filter(entry => Object.hasOwn(entry, "justification")).map(entry => entry.justification),
+    [ownerJustification]);
+  assert.equal(own.find(entry => entry.justification === ownerJustification).exceptionalAccess, true);
+  const foreign = await walk(stranger, 2);
+  assert.deepEqual(foreign.map(entry => entry.justification), [strangerJustification]);
+
+  const claims = { tenant_id: "tenant-a", iss: issuer, sub: stranger.id, subject_id: subjectId };
+  const forged = await sql(`SET ROLE junctura_subject_api;
+    SELECT set_config('request.jwt.claims', ${q(JSON.stringify(claims))}, false);
+    SELECT core.subject_access_command('list','{"limit":25}')->>'error';`);
+  assert.equal(forged.split("\n").at(-1), "verified_subject_required");
+  const scope = await sql(`SELECT relrowsecurity, relforcerowsecurity,
+    has_table_privilege('junctura_subject_api',oid,'SELECT')
+    FROM pg_class WHERE oid='execution_private.execution_contexts'::regclass;`);
+  assert.equal(scope, "t|t|f");
 });
 
 test("pagination keeps every entry including same-instant ties, and the cursor is caller-bound", async () => {
