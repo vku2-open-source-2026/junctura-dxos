@@ -8,6 +8,10 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+## [0.6.0]
+
+- Use the shared Junctura Suite version for the component release.
+
 ## [0.5.1]
 
 - Include the documentation linked from the source archive and check it after extraction.
