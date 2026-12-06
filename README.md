@@ -27,7 +27,7 @@ DX-OS là tầng lõi dùng chung. Console đi cùng Core để quản trị n�
 
 | Tầng | Gọi tới | Được gọi bởi |
 | --- | --- | --- |
-| Tầng 1 · DX-OS (Core) | Keycloak, PostgreSQL/PostgREST, SeaweedFS, ClamAV, Flowable, OpenBao và Typesense | Tầng 2 · Workspace. Tầng 3 · Health, Clinic, Hospital, MyHealth, Pharmacy và Insurance. Console quản trị cũng gọi Core. |
+| Tầng 1 · DX-OS (Core) | Keycloak, PostgreSQL/PostgREST, SeaweedFS, ClamAV, Flowable, OpenBao và Typesense | Tầng 2 · Workspace. Các ứng dụng ngành ở Tầng 3. Console quản trị cũng gọi Core. |
 
 ## Điểm nổi bật
 
@@ -109,7 +109,7 @@ demo/           Kịch bản video kỹ thuật
 | [Core API](docs/CORE_API.md#route-index) · [Foundation OpenAPI](docs/contracts/foundation-api.openapi.json) · [Capability OpenAPI](docs/contracts/capability-api-v1.openapi.json) | Tuyến API, yêu cầu xác thực, quyền và hợp đồng. |
 | [Console](docs/CONSOLE.md) · [Chia sẻ năng lực](docs/CAPABILITIES.md) · [Node SDK](sdk/node/README.md) | Quản trị, cấp quyền và tích hợp ứng dụng. |
 | [Kiểm thử](docs/TESTING.md) · [Phát triển](docs/DEVELOPING.md) | Kiểm tra tĩnh, kiểm hợp đồng và các bộ kiểm thử tích hợp. |
-| [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) · [Lịch sử thay đổi](CHANGELOG.md) | Chẩn đoán, giám sát, sao lưu và đóng gói. |
+| [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) · [Lịch sử thay đổi](CHANGELOG.md) | Xử lý sự cố, giám sát, sao lưu và đóng gói. |
 | [Kiến trúc](docs/ARCHITECTURE.md) · [Mô hình ba tầng](docs/TIER_MODEL.md) · [Bảo mật](docs/SECURITY.md) | Vai trò các dịch vụ, ranh giới tin cậy và giới hạn triển khai. |
 | [Sandbox](https://junctura.studio) · [Kịch bản demo](demo/README.md) | Console công khai với tài khoản chỉ đọc và kịch bản trình diễn kỹ thuật. |
 | [Bản đồ tài liệu](docs/README.md) · [English](docs/README_EN.md) · [Đối chiếu OLP'26](docs/OLP_REQUIREMENTS.md) | Mục lục, giới thiệu tiếng Anh và đối chiếu yêu cầu. |

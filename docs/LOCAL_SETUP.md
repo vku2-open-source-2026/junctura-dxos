@@ -43,6 +43,6 @@ Khi kiểm tra sức khỏe đạt, mở Console tại `http://127.0.0.1:3000`. 
 
 Để đăng ký ứng dụng đầu tiên và thử một lượt gọi, xem [cấp thông tin xác thực](GETTING_STARTED.md#operator-tasks-issue-and-enroll-application-credentials), [khởi động ứng dụng phía máy chủ](GETTING_STARTED.md#bootstrap-a-server-side-application) và [bảng lệnh](GETTING_STARTED.md#command-reference).
 
-## Chẩn đoán, sao lưu và khôi phục
+## Xử lý sự cố, sao lưu và khôi phục
 
 Chạy `npm run doctor` khi cổng hoặc dịch vụ chưa sẵn sàng. `npm run local:down` dừng stack và giữ lại các volume có tên. `npm run backup` ghi bản sao vào `backups/<thời-điểm>`. Để phục hồi, thay `<thời-điểm>` bằng thư mục bản sao rồi dùng `npm run restore -- backups/<thời-điểm> --yes`. Lệnh khôi phục thay thế dữ liệu hiện tại. Xem phạm vi sao lưu và điều kiện khôi phục trong [hướng dẫn vận hành](OPERATIONS.md#backup-and-restore).
