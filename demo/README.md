@@ -3,9 +3,9 @@
 
 # Video demo kỹ thuật
 
-Thư mục này chứa video demo kỹ thuật của Junctura DX-OS. Video sẽ được bổ sung sau.
+Thư mục này ghi lại kịch bản và hướng dẫn quay demo kỹ thuật của Junctura DX-OS.
 
-- Tệp dự kiến: `demo/junctura-dxos-demo.mp4` (định dạng H.264/AAC, độ phân giải 1080p).
+- Nếu lưu video trong kho mã, dùng tên `demo/junctura-dxos-demo.mp4` (định dạng H.264/AAC, độ phân giải 1080p).
 - Giữ tệp dưới 100 MB; tệp lớn hơn nên đăng ở nơi khác và dẫn liên kết từ README.
 - Thư mục `demo/` không nằm trong gói phát hành (`scripts/package-release.mjs`).
 

@@ -26,6 +26,19 @@ test("installer verifies downloaded Node.js and never overwrites configuration",
   assert.doesNotMatch(script, /sudo /);
 });
 
+test("installer selects main when the latest release endpoint returns 404", { skip }, () => {
+  const setup = script.slice(0, script.indexOf("# 1. Preflight"));
+  const selectSource = script.slice(script.indexOf("# 2. Source"), script.indexOf("# 3. Node.js"));
+  const output = execFileSync("bash", ["-c", `
+    ${setup}
+    curl() { return 22; }
+    JUNCTURA_VERSION= JUNCTURA_DIR=.
+    ${selectSource}
+    printf '%s\\n' "$version"
+  `], { encoding: "utf8" });
+  assert.match(output, /\nmain\n$/);
+});
+
 test("installer falls back to building when prebuilt images are unavailable", { skip }, () => {
   assert.match(script, /docker manifest inspect "\$IMAGE_PREFIX-core:\$version"/);
   assert.match(script, /--no-build --wait/);

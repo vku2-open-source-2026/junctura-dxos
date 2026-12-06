@@ -8,6 +8,8 @@ All notable changes to Junctura are recorded here. Versions follow
 
 ## Unreleased
 
+- Fall back to the `main` branch when the installer cannot find the latest release.
+
 ## [0.6.0]
 
 - Use the shared Junctura Suite version for the component release.

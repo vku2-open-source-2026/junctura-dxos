@@ -13,7 +13,7 @@
 #
 # Optional settings (environment variables):
 #   JUNCTURA_DIR=junctura            install folder when downloading the source
-#   JUNCTURA_VERSION=v0.3.1          release tag or branch to install (default: latest release)
+#   JUNCTURA_VERSION=v0.6.0          release tag or branch to install (default: latest release)
 #   JUNCTURA_PORT=8080               API gateway port
 #   JUNCTURA_CONSOLE_PORT=3000       Console port
 #   JUNCTURA_PROJECT=junctura        Docker Compose project name (containers and volumes)
@@ -56,7 +56,7 @@ if [[ -n "$script" && -f "$script" && -f "$(dirname "$script")/compose.yaml" ]];
   say "Dùng mã nguồn tại $(pwd)"
 else
   version="${JUNCTURA_VERSION:-$(fetch "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
-    | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)}"
+    | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)}" || version=main
   version="${version:-main}"
   dir="${JUNCTURA_DIR:-junctura}"
   if [[ -f "$dir/compose.yaml" ]]; then
