@@ -87,7 +87,7 @@ Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.
 ## Kiến trúc
 
 <p align="center">
-  <a href="docs/images/architecture.svg"><img src="docs/images/architecture.svg" alt="Kiến trúc Junctura DX-OS: máy khách, Tầng 2 và Tầng 3 cắm vào một điểm nối (Caddy và cổng API), Core headless chia sẻ năng lực bằng vé một lần, dịch vụ nền tự chủ có giấy phép rõ ràng" width="100%"></a>
+  <a href="docs/images/architecture.svg"><img src="docs/images/architecture.svg" alt="Kiến trúc Tầng 1 Junctura DX-OS: máy khách và tầng trên đi qua Caddy TLS, Nginx API Gateway và Keycloak, qua Boundary Guard và Router vào năm module Junctura Core và năm nhóm hạ tầng nội bộ cô lập" width="100%"></a>
 </p>
 
 - **Tầng 1 · Junctura Core (repo này).** Nền tảng headless: không có giao diện người dùng cuối và không chứa nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất.
