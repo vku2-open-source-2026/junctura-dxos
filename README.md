@@ -29,6 +29,12 @@ DX-OS là tầng lõi dùng chung. Console đi cùng Core để quản trị n�
 | --- | --- | --- |
 | Tầng 1 · DX-OS (Core) | Keycloak, PostgreSQL/PostgREST, SeaweedFS, ClamAV, Flowable, OpenBao và Typesense | Tầng 2 · Workspace. Các ứng dụng ngành ở Tầng 3. Console quản trị cũng gọi Core. |
 
+## Xem nhanh
+
+Ảnh chụp từ bản demo, dữ liệu là dữ liệu giả lập.
+
+<img src="docs/screenshots/console-landing.png" alt="Console DX-OS" width="720"><br><sub><b>Console DX-OS</b></sub>
+
 ## Điểm nổi bật
 
 - Bản ghi có phiên bản. PostgreSQL giới hạn truy cập theo tenant và ứng dụng bằng Row-Level Security.
