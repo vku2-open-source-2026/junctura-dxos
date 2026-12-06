@@ -33,7 +33,12 @@ DX-OS là tầng lõi dùng chung. Console đi cùng Core để quản trị n�
 
 Ảnh chụp từ bản demo, dữ liệu là dữ liệu giả lập.
 
-<img src="docs/screenshots/console-landing.png" alt="Console DX-OS" width="720"><br><sub><b>Console DX-OS</b></sub>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/preview-1.png" alt="Console DX-OS"><br><sub><b>Console DX-OS</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/preview-2.png" alt="Chức năng dùng chung của DX-OS"><br><sub><b>Chức năng dùng chung của DX-OS</b></sub></td>
+  </tr>
+</table>
 
 ## Điểm nổi bật
 
