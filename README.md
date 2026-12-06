@@ -64,6 +64,14 @@ Chuỗi băm SHA-256 giúp phát hiện thay đổi trong phần nhật ký đã
 
 **Yêu cầu.** Git, Node.js 24 và Docker Engine hoặc Docker Desktop với Linux container và Compose từ 2.20.
 
+**Cài một lệnh.** Trình cài tải bản phát hành mới nhất, dựng stack và tạo dữ liệu mô phỏng. [Chi tiết trình cài](docs/LOCAL_SETUP.md)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
+```
+
+**Hoặc chạy từ mã nguồn.**
+
 1. Tải mã nguồn và vào thư mục dự án.
 
    ```bash
