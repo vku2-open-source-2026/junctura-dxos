@@ -10,11 +10,11 @@
 **Nền tảng lõi nguồn mở để các ứng dụng chia sẻ dữ liệu và năng lực với nhau — có cấp quyền, thu hồi và kiểm chứng.**
 
 [![Foundation checks](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml/badge.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.5.0-176B80.svg)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
+[![Release](https://img.shields.io/github/v/release/vku2-open-source-2026/junctura-dxos?color=176B80)](https://github.com/vku2-open-source-2026/junctura-dxos/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
-[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [API](#api-chính) · [Tài liệu](#tài-liệu) · [English](docs/README_EN.md)
+[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Giao diện](#giao-diện) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tài liệu](#tài-liệu) · [English](docs/README_EN.md)
 
 </div>
 
@@ -76,6 +76,17 @@ Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.
 - OpenAPI 3.1 cho mọi API, Node SDK không phụ thuộc thư viện ngoài.
 - Console quản trị song ngữ Việt/Anh.
 - Bí mật quản lý bằng OpenBao; migration cơ sở dữ liệu có checksum chống sửa lén.
+
+## Giao diện
+
+Ảnh chụp từ bản demo, dữ liệu là dữ liệu giả lập.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/preview-1.png" alt="Console DX-OS"><br><sub><b>Console DX-OS</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/preview-2.png" alt="Chức năng dùng chung của DX-OS"><br><sub><b>Chức năng dùng chung của DX-OS</b></sub></td>
+  </tr>
+</table>
 
 ## Kiến trúc
 
@@ -176,22 +187,9 @@ Lần chạy đầu cần tải image và bộ nhận diện mã độc của Cl
 - Gọi API bằng Node SDK: [khởi động ứng dụng phía máy chủ](docs/GETTING_STARTED.md#bootstrap-a-server-side-application) · [SDK](sdk/node/README.md).
 - Mọi lệnh `npm run`: [bảng lệnh](docs/GETTING_STARTED.md#command-reference).
 
-## API chính
-
-Mọi API đi qua cổng `http://127.0.0.1:8080` và yêu cầu `Authorization: Bearer <token>` (trừ health và OIDC).
-
-| Nhóm | Endpoint tiêu biểu |
-| --- | --- |
-| Dữ liệu | `GET·POST /v2/data/{collection}` · `GET·PATCH·DELETE /v2/data/{collection}/{id}` |
-| Tệp | `POST /v2/objects` · `GET·PUT·DELETE /v2/objects/{id}` |
-| Chia sẻ | `POST /v2/resource-shares` · `DELETE /v2/resource-shares/{id}` |
-| Quy trình | `GET /v1/workflows/definitions` · `POST /v1/workflows/executions` |
-| Năng lực và quyền | `GET /v1/capabilities` · `POST /v1/trust/grants` · `POST /v1/capability-executions` |
-| Kiểm toán | `POST /v1/audit-events/verify` |
-
-Đặc tả đầy đủ (route, quyền, payload): [Core API](docs/CORE_API.md) · [Foundation OpenAPI](docs/contracts/foundation-api.openapi.json) · [Capability OpenAPI](docs/contracts/capability-api-v1.openapi.json).
-
 ## Tài liệu
+
+Tham chiếu chi tiết: [Cấu hình](docs/CONFIGURATION.md) · [Kiểm thử](docs/TESTING.md)
 
 [Bản đồ tài liệu](docs/README.md) xếp mọi tài liệu theo mục đích đọc. Các tài liệu chính:
 
