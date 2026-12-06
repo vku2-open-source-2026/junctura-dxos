@@ -39,11 +39,7 @@ Các gói ngành và ứng dụng ở repo riêng.
 
 ## Video demo kỹ thuật
 
-<!-- TODO: nhúng video khi đã quay xong. Đặt bản đầy đủ tại demo/junctura-dxos-demo.mp4 và bản ngắn
-     tự chạy trên GitHub tại demo/junctura-dxos-demo.gif, rồi thay dòng "Video đang được thực hiện"
-     bằng ảnh GIF kèm liên kết tới tệp mp4. Xem demo/README.md. -->
-
-*Video đang được thực hiện.* Nội dung dự kiến, chạy trên server demo [junctura.studio](https://junctura.studio):
+Kịch bản demo kỹ thuật gồm các thao tác sau.
 
 1. **Đăng ký và phê duyệt ứng dụng** qua Console, người duyệt độc lập.
 2. **Công bố và cấp quyền chức năng** giữa hai ứng dụng, rồi gọi bằng vé dùng một lần.
