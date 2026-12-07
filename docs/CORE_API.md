@@ -65,7 +65,7 @@ npm run test:audit
 ```
 
 Sau khi dọn dữ liệu kiểm thử, các bộ kiểm thử tích hợp và ứng dụng xác thực lưu lượng HTTP ghi nhận trong bộ nhớ. Mỗi thao tác Foundation được giao cho bộ kiểm thử phải có ca thành công. Với yêu cầu thất bại, bộ kiểm thử xác thực đặc tả phản hồi và bỏ qua lược đồ yêu cầu thành công.
-Bộ quan sát bỏ qua header thông tin xác thực, che các trường OAuth đã biết và chỉ giữ độ dài dữ liệu nhị phân. Thông tin chẩn đoán không chứa giá trị payload.
+Bộ quan sát bỏ qua header thông tin xác thực, che các trường OAuth đã biết và chỉ giữ độ dài dữ liệu nhị phân. Thông tin gỡ lỗi không chứa giá trị payload.
 Kiểm thử xác nhận dữ liệu byte giữ nguyên khi gửi và nhận lại, đồng thời kiểm tra phân quyền. Kiểm thử tích hợp còn bao gồm giả mạo tenant, đăng nhập và đăng xuất PKCE và khôi phục dịch vụ phụ thuộc.
 CI kiểm tra cả cấu trúc lẫn hoạt động thực tế. Trình kiểm tra không bổ sung phụ thuộc cho môi trường sản xuất.
 Phạm vi kiểm thử không bao quát mọi trường hợp hết thời gian chờ proxy, lưu lượng đột biến chạm giới hạn, nhánh giao diện của nhà cung cấp hay hành vi giao thức riêng của nhà cung cấp.

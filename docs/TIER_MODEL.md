@@ -3,34 +3,34 @@
 
 # Mô hình ba tầng
 
-Tổ chức thường mua hoặc tự xây từng phần mềm rời rạc, mỗi phần mềm lại dựng riêng đăng nhập, dữ liệu, phân quyền và quy trình. Kết quả là những ốc đảo dữ liệu; hoặc ngược lại, một hệ nguyên khối buộc mọi thay đổi nghiệp vụ phải sửa vào lõi và khoá tổ chức vào một nhà cung cấp.
+Các tổ chức thường mua hoặc tự xây từng phần mềm riêng lẻ. Mỗi phần mềm lại có cơ chế đăng nhập, dữ liệu, phân quyền và quy trình riêng, khiến dữ liệu bị chia cắt. Với hệ thống nguyên khối, mỗi khi đổi nghiệp vụ, tổ chức phải sửa lõi và vẫn phụ thuộc vào một nhà cung cấp.
 
-Junctura DX-OS chia hệ thống thành ba tầng để mỗi tầng giữ một mối quan tâm riêng: nền tảng dùng chung, không gian làm việc dùng chung và nghiệp vụ ngành. Tầng trên đổi nghiệp vụ mà không phải sửa tầng nền; tầng nền phục vụ nhiều ngành mà không mang từ vựng của ngành nào.
+Junctura DX-OS chia hệ thống thành ba tầng: nền tảng dùng chung, không gian làm việc dùng chung và nghiệp vụ ngành. Các tầng trên có thể thay đổi nghiệp vụ mà không cần sửa tầng nền. Tầng nền phục vụ nhiều ngành và không dùng từ vựng riêng của ngành nào.
 
 ## Tầng 1 — Nền tảng dịch vụ lõi
 
-**Vai trò.** Tầng 1 là nền tảng dịch vụ lõi (headless PaaS): cung cấp những dịch vụ mọi ứng dụng đều cần qua API, không phục vụ trực tiếp người dùng cuối. Tối thiểu gồm định danh và đăng nhập một lần, cổng API, dữ liệu có cấu trúc, lưu trữ tệp và động cơ quy trình; ngoài ra có quản lý bí mật, nhật ký được bảo vệ và xác minh bằng chuỗi băm SHA-256 (xác minh dựa trên dữ liệu và đầu chuỗi trong cơ sở dữ liệu), sao lưu/khôi phục và các dịch vụ chia sẻ năng lực giữa ứng dụng.
+**Vai trò.** Tầng 1 là nền tảng dịch vụ lõi (headless PaaS). Lõi cung cấp qua API các dịch vụ mà mọi ứng dụng đều cần và không phục vụ trực tiếp người dùng cuối. Các dịch vụ tối thiểu gồm định danh và đăng nhập một lần, cổng API, dữ liệu có cấu trúc, lưu trữ tệp và bộ máy chạy quy trình. Lõi cũng quản lý bí mật, sao lưu và khôi phục, đồng thời cung cấp dịch vụ để các ứng dụng chia sẻ năng lực. Lõi bảo vệ và xác minh nhật ký bằng chuỗi băm SHA-256, dựa trên dữ liệu và đầu chuỗi trong cơ sở dữ liệu.
 
 **Được làm**
-- Cung cấp năng lực dùng chung qua API công khai, có định danh, phân quyền và ghi vết.
+- Cung cấp năng lực dùng chung qua API công khai có định danh, phân quyền và ghi vết.
 - Lưu mọi trạng thái của hệ thống: bản ghi, tệp, quy trình, định danh và bí mật.
-- Chạy đầy đủ khi không có Console. Console là ứng dụng quản trị phát hành cùng lõi, gọi lõi qua cổng API như mọi ứng dụng khác và chỉ quyết quyền truy cập nền tảng (đăng ký ứng dụng, quyền dùng chức năng), không quyết nghiệp vụ.
+- Chạy đầy đủ khi không có Console. Console là ứng dụng quản trị phát hành cùng lõi và gọi lõi qua cổng API như các ứng dụng khác. Console xử lý quyền truy cập nền tảng (đăng ký ứng dụng, quyền dùng chức năng) và không can thiệp vào quyết định nghiệp vụ.
 
 **Không được làm**
 - Ghi cứng tên ngành, tên ứng dụng, tên đơn vị hay quy trình nghiệp vụ.
-- Biết ứng dụng thuộc ngành hay luồng dữ liệu nào: lõi chỉ biết mã ứng dụng và tên do ứng dụng tự đặt. Tách luồng theo từng ngành là việc của Tầng 2, dùng ranh giới có sẵn của lõi là tổ chức (tenant) và đơn vị; lõi không có khái niệm "luồng".
+- Biết ứng dụng thuộc ngành hay luồng dữ liệu nào. Lõi chỉ biết mã ứng dụng và tên do ứng dụng tự đặt. Lõi không có khái niệm "luồng". Tầng 2 tách luồng theo ngành dựa trên ranh giới tổ chức (tenant) và đơn vị mà lõi đã có.
 - Chạy nghiệp vụ ngành hoặc thay ứng dụng ra quyết định nghiệp vụ.
 - Trở thành giao diện người dùng cuối của một ngành.
 
-**Repo trong org:** `junctura-dxos` — lõi headless và SDK `@junctura/server-client`. Repo này cũng chứa Console quản trị để phát hành cùng lõi; Console chỉ xem và duyệt quyền truy cập nền tảng.
+**Repo trong org:** `junctura-dxos` chứa lõi headless, SDK `@junctura/server-client` và Console quản trị. Console phát hành cùng lõi và chỉ dùng để xem, duyệt quyền truy cập nền tảng.
 
 ## Tầng 2 — Không gian năng lực số
 
-**Vai trò.** Tầng 2 số hoá các hoạt động quản trị dùng chung thành một không gian làm việc có giao diện người dùng cuối, trung lập ngành. Không gian này đi theo thang H–P–D–I: làm việc số, chuẩn hoá quy trình và hồ sơ, điều hành bằng dữ liệu, rồi hỗ trợ AI. Nghiệp vụ ngành không nằm trong mã Tầng 2 mà đến từ các gói ngành (pack) được đọc khi triển khai.
+**Vai trò.** Tầng 2 số hoá các hoạt động quản trị dùng chung trong một không gian làm việc có giao diện cho người dùng cuối. Không gian này không phụ thuộc vào ngành cụ thể và đi theo thang H–P–D–I: làm việc số, chuẩn hoá quy trình và hồ sơ, điều hành bằng dữ liệu, rồi hỗ trợ AI. Mã Tầng 2 không chứa nghiệp vụ ngành. Khi triển khai, Tầng 2 đọc phần nghiệp vụ từ các gói ngành (pack).
 
 **Được làm**
 - Cung cấp giao diện dùng chung: hồ sơ, công việc, bảng tin, danh bạ và các màn hình quản trị nội bộ.
-- Dùng Tầng 1 qua SDK `@junctura/server-client`; cung cấp API cho ứng dụng Tầng 3.
+- Dùng Tầng 1 qua SDK `@junctura/server-client` và cung cấp API cho ứng dụng Tầng 3.
 - Đọc gói ngành để hiển thị quy trình, biểu mẫu và loại đơn vị do gói khai báo.
 
 **Không được làm**
@@ -38,47 +38,47 @@ Junctura DX-OS chia hệ thống thành ba tầng để mỗi tầng giữ một
 - Ghi cứng tên ngành, tên ứng dụng hoặc quy tắc nghiệp vụ chuyên ngành.
 - Tự quyết định nghiệp vụ thay cho ứng dụng Tầng 3.
 
-**Repo trong org:** `junctura-workspace` — không gian làm việc chung, thư viện `@junctura/ui`. Repo đang được dựng.
+**Repo trong org:** `junctura-workspace` chứa không gian làm việc chung và thư viện `@junctura/ui`. Repo đang được dựng.
 
 ## Tầng 3 — Nền tảng kinh doanh số
 
-**Vai trò.** Tầng 3 mang nghiệp vụ chuyên ngành và cắm-rút được. Một gói ngành gồm hợp đồng năng lực, quy trình BPMN, loại đơn vị, lược đồ dữ liệu, danh mục dùng chung, dữ liệu mẫu và thư viện giao diện; các ứng dụng nghiệp vụ dùng gói đó để chạy quy trình của mình.
+**Vai trò.** Tầng 3 chứa nghiệp vụ chuyên ngành và có thể gắn vào hoặc tháo khỏi hệ thống. Một gói ngành gồm hợp đồng năng lực, quy trình BPMN, loại đơn vị, lược đồ dữ liệu, danh mục dùng chung, dữ liệu mẫu và thư viện giao diện. Các ứng dụng nghiệp vụ dùng gói ngành để chạy quy trình của mình.
 
 **Được làm**
-- Dùng Tầng 2 qua API của không gian làm việc, và dùng Tầng 1 trong giới hạn cho phép.
-- Trao đổi với ứng dụng Tầng 3 khác qua vé dùng một lần của Tầng 1, theo hợp đồng năng lực, đồng thuận và nhật ký. Khi bật thực thi năng lực, Core chuyển yêu cầu đến nhà cung cấp bằng vé dùng một lần và kiểm tra đồng thuận khi lời gọi có chủ thể dữ liệu, theo chính sách hiện hành.
-- Rút ra khỏi hệ thống mà không làm hỏng Tầng 1 và Tầng 2.
+- Dùng Tầng 2 qua API của không gian làm việc và dùng Tầng 1 trong giới hạn cho phép.
+- Trao đổi với ứng dụng Tầng 3 khác bằng vé dùng một lần của Tầng 1, theo hợp đồng năng lực và các yêu cầu về đồng thuận, ghi nhật ký. Khi tính năng thực thi năng lực được bật, Core chuyển yêu cầu đến nhà cung cấp bằng vé dùng một lần. Nếu lời gọi có chủ thể dữ liệu, Core kiểm tra đồng thuận theo chính sách hiện hành.
+- Có thể tháo khỏi hệ thống mà không làm hỏng Tầng 1 và Tầng 2.
 
 **Không được làm**
 - Gọi thẳng ứng dụng Tầng 3 khác.
 - Dùng API quản trị của Tầng 1.
-- Giữ cơ sở dữ liệu riêng hoặc ghi tệp cục bộ; dữ liệu nghiệp vụ phải nằm ở Tầng 1.
+- Giữ cơ sở dữ liệu riêng hoặc ghi tệp cục bộ. Ứng dụng phải lưu dữ liệu nghiệp vụ ở Tầng 1.
 
 Các gói ngành và ứng dụng ở repo riêng.
 
 ## Nguyên tắc lưu trữ
 
-Các ứng dụng đang chuyển dữ liệu về Tầng 1. Khi hoàn tất, ứng dụng Tầng 2 và Tầng 3 phải lưu trạng thái nghiệp vụ qua API Core: không SQLite, không ghi tệp lên đĩa, không đọc dữ liệu nghiệp vụ từ dữ liệu mẫu lúc chạy. Trạng thái — bản ghi, tệp, quy trình, định danh và bí mật — sẽ do Tầng 1 giữ; dữ liệu mẫu chỉ được nạp vào Tầng 1 qua API bằng lệnh dựng môi trường.
+Các ứng dụng đang chuyển dữ liệu về Tầng 1. Khi chuyển xong, ứng dụng Tầng 2 và Tầng 3 phải lưu trạng thái nghiệp vụ qua API Core. Ứng dụng không được dùng SQLite, ghi tệp lên đĩa hay lấy dữ liệu nghiệp vụ từ dữ liệu mẫu lúc chạy. Tầng 1 sẽ giữ toàn bộ trạng thái (bản ghi, tệp, quy trình, định danh và bí mật). Chỉ lệnh dựng môi trường mới nạp dữ liệu mẫu vào Tầng 1 qua API.
 
 Khi đó:
-- Có thể xoá container của một ứng dụng mà vẫn giữ dữ liệu.
-- Khi mọi trạng thái ứng dụng đã chuyển về Tầng 1, sao lưu đồng bộ các kho của Tầng 1 sẽ bao phủ trạng thái đó. Phạm vi `npm run backup` và các thành phần cần sao lưu riêng được mô tả trong hướng dẫn vận hành.
-- Console có thể thấy cấu trúc của dữ liệu đã chuyển về Core, không phải bản sao nghiệp vụ.
+- Xoá container của ứng dụng vẫn giữ được dữ liệu.
+- Khi các ứng dụng đã chuyển hết trạng thái về Tầng 1, bản sao lưu đồng bộ các kho của Tầng 1 sẽ chứa toàn bộ trạng thái đó. Hướng dẫn vận hành mô tả phạm vi của `npm run backup` và các thành phần cần sao lưu riêng.
+- Console có thể xem cấu trúc dữ liệu đã chuyển về Core. Phần hiển thị này không chứa bản sao dữ liệu nghiệp vụ.
 
 ## Luật gọi giữa các tầng
 
 | Bên gọi → bên được gọi | Luật | Cách |
 | --- | --- | --- |
-| Tầng 2 → Tầng 1 | Được | Backend Tầng 2 xác thực người dùng và gọi Core qua `@junctura/server-client` bằng định danh ứng dụng đã đăng ký. Ủy quyền thay mặt người dùng là hướng thiết kế, Core hiện chưa hỗ trợ. |
-| Tầng 3 → Tầng 2 | Được | API của không gian làm việc: hồ sơ, công việc, bảng tin, danh bạ |
-| Tầng 3 → Tầng 1 | Được, giới hạn | Đăng nhập, dữ liệu và tệp của chính ứng dụng, bản ghi danh mục đã được chủ sở hữu cấp quyền đọc cụ thể, vé gọi năng lực, đồng thuận; không dùng API quản trị. Quy trình liên đơn vị đi qua Tầng 2 |
-| Tầng 3 → Tầng 3 | Cấm gọi thẳng | Chỉ qua vé dùng một lần của Tầng 1 theo hợp đồng năng lực |
+| Tầng 2 → Tầng 1 | Được | Backend Tầng 2 xác thực người dùng và dùng định danh ứng dụng đã đăng ký để gọi Core qua `@junctura/server-client`. Core chưa hỗ trợ ủy quyền thay mặt người dùng, dù thiết kế đã tính đến cơ chế này. |
+| Tầng 3 → Tầng 2 | Được | Dùng API của không gian làm việc để truy cập hồ sơ, công việc, bảng tin và danh bạ. |
+| Tầng 3 → Tầng 1 | Được, có giới hạn | Ứng dụng được đăng nhập, dùng dữ liệu và tệp của mình, đọc bản ghi danh mục mà chủ sở hữu đã cấp quyền đọc cụ thể, dùng vé gọi năng lực và cơ chế đồng thuận. Ứng dụng không được dùng API quản trị. Quy trình liên đơn vị đi qua Tầng 2. |
+| Tầng 3 → Tầng 3 | Cấm gọi thẳng | Chỉ gọi qua vé dùng một lần của Tầng 1 theo hợp đồng năng lực. |
 | Tầng 1, Tầng 2 → tên ngành, tên ứng dụng | Cấm ghi cứng ở cả hai tầng | `npm run check:neutral` hiện chạy trong CI repo lõi, gồm mã Console |
 | Ứng dụng → lưu trữ cục bộ | Cấm | `check:storage` ở các repo ứng dụng (dự kiến) |
 
-Ứng dụng đọc bản ghi danh mục đã được chủ sở hữu cấp quyền đọc cụ thể. Chia sẻ theo nhóm và API ghi nhật ký nghiệp vụ đang ở mức hợp đồng dự kiến.
+Chia sẻ theo nhóm và API ghi nhật ký nghiệp vụ hiện mới ở mức hợp đồng dự kiến.
 
-Cấm ghi cứng ở cả hai tầng. `npm run check:neutral` hiện chạy trong CI repo lõi, gồm mã Console, để chặn từ vựng ngành lọt vào Tầng 1 và Tầng 2. `check:storage` là kiểm tra dự kiến cho các repo ứng dụng, chưa có trong repo này.
+CI của repo lõi chạy `npm run check:neutral` trên cả mã Console để chặn từ vựng ngành lọt vào Tầng 1 và Tầng 2. Repo này chưa có `check:storage`. Kiểm tra đó dự kiến dành cho các repo ứng dụng.
 
 ## Phụ thuộc gói npm
 
@@ -90,7 +90,7 @@ Sơ đồ dưới đây mô tả hướng phụ thuộc dự kiến giữa các 
         └── Các gói ngành và ứng dụng ở repo riêng (Tầng 3)
 ```
 
-Ứng dụng Tầng 3 dùng `@junctura/ui` và các gói của gói ngành; không tự dựng lại thành phần giao diện đã có ở Tầng 2.
+Ứng dụng Tầng 3 dùng `@junctura/ui` và các gói thành phần của gói ngành. Ứng dụng không tự dựng lại các thành phần giao diện đã có ở Tầng 2.
 
 ## Sơ đồ
 
@@ -121,14 +121,14 @@ flowchart TB
 
 ## Ba mức demo
 
-1. **Chỉ Tầng 1:** chạy `junctura-dxos` với lõi và Console; chứng minh định danh, cổng API, dữ liệu, tệp, quy trình, chia sẻ năng lực và kiểm toán.
+1. **Chỉ Tầng 1:** chạy `junctura-dxos` với lõi và Console để cho thấy các chức năng định danh, cổng API, dữ liệu, tệp, quy trình, chia sẻ năng lực và kiểm toán hoạt động.
 2. **Tầng 1 + Tầng 2:** thêm `junctura-workspace` và một gói ngành, sau đó đổi gói qua cấu hình. Tiêu chí đạt mức 2 là có ít nhất một ứng dụng H–P–D–I dùng Core trong một luồng đầu cuối.
 3. **Đủ ba tầng:** thêm danh mục dùng chung và các ứng dụng ở repo riêng.
 
 ## Trạng thái hiện tại
 
 - **Tầng 1:** đã chạy và được kiểm thử trong repo này.
-- **Tầng 2:** `junctura-workspace` đã phát hành (v0.6.x), chạy end-to-end trên Core.
-- **Tầng 3:** các gói ngành và ứng dụng ở repo riêng đang chuyển dữ liệu về Tầng 1; mức demo thứ ba là dự kiến.
+- **Tầng 2:** `junctura-workspace` đã phát hành (v0.6.x) và chạy end-to-end trên Core.
+- **Tầng 3:** các gói ngành và ứng dụng ở repo riêng đang chuyển dữ liệu về Tầng 1. Mức demo thứ ba vẫn là dự kiến.
 
-Các mục chưa xong được ghi rõ là "đang" hoặc "dự kiến"; không coi tài liệu thiết kế là tính năng đã chạy.
+Tài liệu dùng "đang" hoặc "dự kiến" để đánh dấu các mục chưa hoàn tất. Mô tả trong tài liệu thiết kế chưa đủ để xác nhận một tính năng đã chạy.
