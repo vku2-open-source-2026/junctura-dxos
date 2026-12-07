@@ -22,5 +22,5 @@ dịch vụ hoặc tập lệnh có thể thực thi, hook của bộ máy thự
 thuộc tính và bí danh không gian tên. Nếu một định nghĩa bị từ chối, lần chạy
 đó sẽ dừng cả triển khai nghiệp vụ lẫn triển khai kỹ thuật.
 
-Xem [triển khai quy trình](../../docs/CORE_API.md#business-workflow-definitions)
+Xem [triển khai quy trình](../../docs/CORE_API.md#định-nghĩa-quy-trình-nghiệp-vụ)
 để biết đầy đủ chính sách, cấu hình tenant và cách hệ thống xử lý khi triển khai lại.

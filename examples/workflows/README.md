@@ -8,4 +8,4 @@ Các tệp BPMN này là mẫu tạm thời và được giữ nguyên để tha
 sẽ được chuyển sang kho mã của một ứng dụng Layer-2.
 
 Mỗi ứng dụng chỉ định thư mục quy trình riêng qua
-`WORKFLOW_DEFINITIONS_DIR`. Xem [chính sách triển khai](../../docs/CORE_API.md#business-workflow-definitions).
+`WORKFLOW_DEFINITIONS_DIR`. Xem [chính sách triển khai](../../docs/CORE_API.md#định-nghĩa-quy-trình-nghiệp-vụ).

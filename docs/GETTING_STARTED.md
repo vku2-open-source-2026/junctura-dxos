@@ -84,7 +84,7 @@ cũng tạo các tài khoản `admin1`–`admin3` và tài khoản giám khảo 
 `.junctura/demo-accounts.json` (quyền 0600). Đầu ra không in mật khẩu. Gợi ý đăng
 nhập công khai chỉ hiển thị `demo`. Tài khoản giám khảo mặc định hết hạn vào
 ngày 2026-12-15. Hệ thống chỉ áp dụng thời hạn khi bạn chạy lại `env:provision`.
-Nếu muốn bỏ qua tài khoản và dữ liệu mô phỏng, dùng `local:up`. Xem [Vận hành](OPERATIONS.md#public-demo-server).
+Nếu muốn bỏ qua tài khoản và dữ liệu mô phỏng, dùng `local:up`. Xem [Vận hành](OPERATIONS.md#máy-chủ-demo-công-khai).
 
 `healthcheck` đọc `.env` để kiểm tra tiến trình có đang chạy và Foundation đã
 cấu hình có sẵn sàng hay không. Khi cả hai đều đạt, lệnh in dòng sau ở cuối.
@@ -155,16 +155,16 @@ hiện.
 2. Xác minh danh tính của chủ sở hữu và người phê duyệt. Hai vai trò này phải do
    hai người riêng biệt đảm nhiệm. Xác minh cả client quản lý của họ. Đăng ký
    chủ sở hữu và người phê duyệt độc lập với đúng các quyền cần thiết, dùng SQL
-   trong mục [Đăng ký ứng dụng](CAPABILITIES.md#application-registration).
+   trong mục [Đăng ký ứng dụng](CAPABILITIES.md#đăng-ký-ứng-dụng).
 3. Đăng ký đúng OAuth client, chủ sở hữu và origin HTTPS chuẩn của nhà cung cấp.
    Gắn `resource_subject` với ID người dùng đã xác minh của tài khoản dịch vụ
-   theo mục [đăng ký tài nguyên](SECURITY.md#resource-authorization). Đừng suy
+   theo mục [đăng ký tài nguyên](SECURITY.md#phân-quyền-tài-nguyên). Đừng suy
    ra giá trị này từ tên người dùng hoặc cho phép ứng dụng ghi đè tenant hay chủ
    sở hữu.
 4. Chủ sở hữu gửi POST đến `/v1/applications`. Người phê duyệt độc lập tạo phê
    duyệt ứng dụng tại `/v1/approvals`, gắn với digest và revision. Sau đó người
    này gửi POST đến `/v1/applications/{appId}/approve` kèm phê duyệt và giá trị
-   `If-Match` chính xác. Làm theo [quy trình API đầy đủ](CAPABILITIES.md#application-registration).
+   `If-Match` chính xác. Làm theo [quy trình API đầy đủ](CAPABILITIES.md#đăng-ký-ứng-dụng).
 5. Sau khi Core kích hoạt ứng dụng và ghi gói kết nối, cấp AppRole giới hạn trong
    phạm vi ứng dụng theo hướng dẫn bên dưới. Chuyển origin của OpenBao, RoleID và
    SecretID qua kênh cấu hình riêng của môi trường triển khai. Ghi lại thay đổi
@@ -208,7 +208,7 @@ Lệnh khởi tạo cấp token OpenBao có hiệu lực 2 phút và SecretID c�
 dùng một bản triển khai, xác minh danh tính của bản đó rồi chạy
 `sh scripts/provision-app-bootstrap.sh revoke "$TENANT" "$APP_ID"`. Nếu ứng
 dụng đã được kích hoạt trước khi có cơ chế cấp gói kết nối, hãy đổi bí mật
-OIDC của ứng dụng một lần qua [Core](CORE_API.md#application-deployment-and-access).
+OIDC của ứng dụng một lần qua [Core](CORE_API.md#triển-khai-và-truy-cập-ứng-dụng).
 
 Cung cấp các thiết lập riêng sau cho tiến trình backend. Dùng HTTPS nếu OpenBao
 chạy từ xa. Giữ SecretID và gói kết nối trong cấu hình và bộ nhớ phía máy chủ.
@@ -227,7 +227,7 @@ Ví dụ in danh tính đã xác minh và xác nhận ứng dụng đã tạo, �
 riêng của mình. [Ví dụ HTTP](../examples/foundation-http.mjs) có thêm phần về
 đối tượng, quy trình và cách chia sẻ quyền đọc có thời hạn. Xem các thiết lập
 bắt buộc cho bên nhận quyền trong
-[DEVELOPING](DEVELOPING.md#developer-journey-and-cleanup).
+[DEVELOPING](DEVELOPING.md#dữ-liệu-demo-và-quy-trình-cho-nhà-phát-triển).
 
 Máy chủ của một ứng dụng độc lập có thể dùng client trực tiếp.
 
@@ -251,7 +251,7 @@ Mặc định, bộ nạp cache gói kết nối trong 30 giây và gộp các y
 thời. Đặt `cacheMs: 0` để tải gói mỗi lần gọi bộ nạp. Dùng `refresh: true` để
 tải ngay sau khi đổi thông tin xác thực. Nếu tải lại thất bại, lời gọi bộ nạp
 trả về lỗi. Để dùng thông tin xác thực mới, tạo lại Gateway client từ gói mới
-nhất. Xem [mã lỗi SDK](../sdk/node/README.md#bootstrap-errors).
+nhất. Xem [mã lỗi SDK](../sdk/node/README.md#lỗi-khởi-tạo).
 
 Bạn có thể dùng SDK để truy vấn danh tính, thao tác với bản ghi và đối tượng v2,
 truy cập định nghĩa quy trình và khởi động quy trình. SDK cũng hỗ trợ khám phá
@@ -319,7 +319,7 @@ tin xác thực Core cho bên cung cấp.
    đó, người có quyền phát hành công bố kế hoạch. Mỗi bước cần một quyền
    invoke riêng, khớp chính xác và còn hiệu lực. Xem các liên kết đến nội dung
    POST, PUT, phê duyệt và dữ liệu mẫu về kế hoạch trong mục
-   [phối hợp có giới hạn](CAPABILITIES.md#composition).
+   [phối hợp có giới hạn](CAPABILITIES.md#phối-hợp-năng-lực).
 
 ```js
 const accepted = await junctura.execute({
@@ -364,10 +364,10 @@ tin xác thực kiểm thử của người vận hành. Đừng chạy trên d�
 thật.
 
 Khi tích hợp bên cung cấp của bạn, làm theo thứ tự gọi HTTP trong
-[Capability Registry](CAPABILITIES.md#capability-registry),
-[Direct Trust](CAPABILITIES.md#direct-trust-grants),
-[gọi thực thi có kiểm soát](CAPABILITIES.md#capability-execution) và
-[phối hợp có giới hạn](CAPABILITIES.md#composition).
+[Capability Registry](CAPABILITIES.md#sổ-đăng-ký-năng-lực),
+[Direct Trust](CAPABILITIES.md#cấp-quyền-trust-trực-tiếp),
+[gọi thực thi có kiểm soát](CAPABILITIES.md#thực-thi-năng-lực) và
+[phối hợp có giới hạn](CAPABILITIES.md#phối-hợp-năng-lực).
 Dùng [Capability OpenAPI](contracts/capability-api-v1.openapi.json) làm nguồn
 chuẩn khi tra nội dung chính xác của yêu cầu, các quyền độc lập, ETag và trạng
 thái được hỗ trợ.
@@ -388,7 +388,7 @@ thái được hỗ trợ.
 | `npm run console` | Chạy Console ở chế độ phát triển |
 | `npm run env:provision` | Tạo hoặc cập nhật tài khoản `demo`/`production`, quyền trên Console và gợi ý đăng nhập (chỉ cho `demo`) |
 | `npm run local:seed` | Nạp dữ liệu mô phỏng qua API thật. Lệnh từ chối chạy với `production`, `tenant-a` và `tenant-b` |
-| `npm run local:console` | Build lại Console kèm gợi ý đăng nhập ([hướng dẫn](OPERATIONS.md#public-demo-server)) |
+| `npm run local:console` | Build lại Console kèm gợi ý đăng nhập ([hướng dẫn](OPERATIONS.md#máy-chủ-demo-công-khai)) |
 | `npm test` · `npm run test:integration` | Kiểm thử đơn vị · kiểm thử tích hợp |
 
 ## Xử lý sự cố
@@ -404,7 +404,7 @@ thái được hỗ trợ.
 | 412 / 428 | Đọc tài nguyên hiện tại và gửi chính xác ETag của tài nguyên trong `If-Match`. |
 | 409 do xung đột khóa chống xử lý trùng | Dùng lại yêu cầu gốc với khóa gốc. Nếu chủ đích là tạo công việc mới, dùng khóa mới. |
 | 503 / chưa sẵn sàng | Chạy doctor và `local:status`. Chỉ xem log của dịch vụ đang lỗi và giữ kín nội dung. |
-| Migration bị từ chối do sai tổng kiểm tra hoặc do cơ sở dữ liệu bị lệch | Giữ lại dữ liệu và làm theo [hướng dẫn gỡ lỗi migration](DEVELOPING.md#database-migrations). Tuyệt đối tránh sửa SQL đã áp dụng. |
+| Migration bị từ chối do sai tổng kiểm tra hoặc do cơ sở dữ liệu bị lệch | Giữ lại dữ liệu và làm theo [hướng dẫn gỡ lỗi migration](DEVELOPING.md#migration-cơ-sở-dữ-liệu). Tuyệt đối tránh sửa SQL đã áp dụng. |
 | Endpoint C4 trả về 404 | Tính năng thực thi mặc định tắt và cần bật chủ động. Dùng dữ liệu kiểm thử riêng hoặc cấu hình vận hành đã được rà soát. |
 | `auth_required` / `outcome_unknown` | Dừng thăm dò vì không thể tiếp tục xem công việc là đang chạy. Kiểm tra giới hạn khôi phục trong tài liệu. Đừng gửi lại yêu cầu tạo tác động bên ngoài. |
 

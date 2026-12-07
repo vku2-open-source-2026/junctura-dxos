@@ -165,13 +165,13 @@ Khi healthcheck báo các dịch vụ đã sẵn sàng, mở Console để kiể
 | `http://127.0.0.1:8080` | Cổng API |
 | `http://127.0.0.1:3000` | Junctura Console |
 
-Lần chạy đầu mất vài phút để tải image và bộ nhận diện mã độc của ClamAV. Nếu gặp lỗi, chạy `npm run doctor`. Để dừng hệ thống mà vẫn giữ dữ liệu, chạy `npm run local:down`. Dùng `npm run backup` để sao lưu và `npm run restore -- backups/<thời-điểm> --yes` để khôi phục (xem [Vận hành](docs/OPERATIONS.md#backup-and-restore)).
+Lần chạy đầu mất vài phút để tải image và bộ nhận diện mã độc của ClamAV. Nếu gặp lỗi, chạy `npm run doctor`. Để dừng hệ thống mà vẫn giữ dữ liệu, chạy `npm run local:down`. Dùng `npm run backup` để sao lưu và `npm run restore -- backups/<thời-điểm> --yes` để khôi phục (xem [Vận hành](docs/OPERATIONS.md#sao-lưu-và-khôi-phục)).
 
 ### Bước tiếp theo
 
-- Đăng ký ứng dụng đầu tiên: [hướng dẫn cấp thông tin xác thực](docs/GETTING_STARTED.md#operator-tasks-issue-and-enroll-application-credentials).
-- Gọi API bằng Node SDK: [khởi động ứng dụng phía máy chủ](docs/GETTING_STARTED.md#bootstrap-a-server-side-application) · [SDK](sdk/node/README.md).
-- Mọi lệnh `npm run`: [bảng lệnh](docs/GETTING_STARTED.md#command-reference).
+- Đăng ký ứng dụng đầu tiên: [hướng dẫn cấp thông tin xác thực](docs/GETTING_STARTED.md#tác-vụ-vận-hành-để-cấp-và-đăng-ký-thông-tin-xác-thực-cho-ứng-dụng).
+- Gọi API bằng Node SDK: [khởi động ứng dụng phía máy chủ](docs/GETTING_STARTED.md#khởi-tạo-ứng-dụng-phía-máy-chủ) · [SDK](sdk/node/README.md).
+- Mọi lệnh `npm run`: [bảng lệnh](docs/GETTING_STARTED.md#tra-cứu-lệnh).
 
 ## Tài liệu
 

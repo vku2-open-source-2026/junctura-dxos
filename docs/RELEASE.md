@@ -93,7 +93,7 @@ Mở `http://127.0.0.1:23000/#/getting-started`. Bước thiết lập ghi `.env
 thư mục mới. Compose tạo volume mới theo tên dự án. `local:down` giữ lại các
 volume đó. Khi dùng thông tin xác thực mới, đừng dùng lại tên dự án của bản
 cài đặt khác. Ví dụ SDK dùng OpenBao AppRole của một ứng dụng đã đăng ký. Xem
-[hướng dẫn đăng ký ứng dụng](GETTING_STARTED.md#bootstrap-a-server-side-application).
+[hướng dẫn đăng ký ứng dụng](GETTING_STARTED.md#khởi-tạo-ứng-dụng-phía-máy-chủ).
 `local:up` chờ cả Foundation và Console báo hoạt động bình thường.
 
 Để kiểm thử hồi quy, cài các phần phụ thuộc trong `requirements-contracts.txt`,
@@ -217,7 +217,7 @@ trước khi mở lại quyền ghi, hãy khôi phục nguồn đã xác minh.
 5. Build bản Core/Console mới rồi chạy `docker compose run --rm data-migrate`.
    Trình chạy migration kiểm tra checksum, danh sách phiên bản đã áp dụng, các
    khóa và độ lệch lược đồ. Nếu trình chạy từ chối, hãy dừng lại. Xem
-   [MIGRATIONS](DEVELOPING.md#database-migrations). Không chấp nhận sai lệch lược
+   [MIGRATIONS](DEVELOPING.md#migration-cơ-sở-dữ-liệu). Không chấp nhận sai lệch lược
    đồ khi chưa rà soát.
 6. Chạy `npm run local:up`, `npm run healthcheck`, `npm run doctor` và
    `npm run check:schema-drift`. Xác minh luồng đọc và ghi của ứng dụng đã đăng ký.
