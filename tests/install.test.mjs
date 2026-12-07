@@ -47,7 +47,7 @@ test("installer falls back to building when prebuilt images are unavailable", { 
 
 test("documentation shows the one-line install", { skip }, () => {
   const line = "curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash";
-  for (const doc of ["README.md", "docs/README_EN.md", "docs/GETTING_STARTED.md"]) {
+  for (const doc of ["README.md", "docs/GETTING_STARTED.md"]) {
     assert.ok(readFileSync(doc, "utf8").includes(line), `${doc} must show the one-line install`);
   }
 });

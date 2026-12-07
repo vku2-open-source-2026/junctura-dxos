@@ -24,7 +24,7 @@ const versioned = ["package.json", "console/package.json", "console/package-lock
 const wholeRepository = versioned.every(path => existsSync(new URL(`../${path}`, import.meta.url)));
 
 test("release packaging requires linked documentation and each app access migration", { skip: !wholeRepository }, () => {
-  const links = ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore", "demo/README.md"];
+  const links = ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore"];
   const files = ["LICENSE", "NOTICE", "THIRD-PARTY.md", "CHANGELOG.md", "REUSE.toml", "LICENSES/Apache-2.0.txt",
     "compose.yaml", ".env.example", "docs/GETTING_STARTED.md", "docs/RELEASE.md", "docs/DEVELOPING.md",
     ...links,

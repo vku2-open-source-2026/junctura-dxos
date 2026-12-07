@@ -11,7 +11,7 @@ import { constants, gzipSync } from "node:zlib";
 const roots = new Set(["src", "console", "sdk", "infra", "scripts", "docs", "examples", "tests", "integration", ".github", "LICENSES"]);
 const rootFiles = new Set([".env.example", ".node-version", ".dockerignore", ".gitattributes", ".gitignore",
   "README.md", "LICENSE", "NOTICE", "THIRD-PARTY.md", "CHANGELOG.md", "REUSE.toml", "compose.yaml", "compose.providers.yaml", "Dockerfile", "package.json", "requirements-contracts.txt", "requirements-reuse.txt",
-  "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore", "demo/README.md"]);
+  "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore"]);
 
 export function releaseFiles(paths) {
   return paths.filter(path => {
@@ -26,7 +26,7 @@ export function releaseFiles(paths) {
 }
 
 export function assertRequiredReleaseFiles(files) {
-  for (const path of ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore", "demo/README.md"]) {
+  for (const path of ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore"]) {
     assert.ok(files.includes(path), `Missing release file ${path}`);
   }
   for (const required of ["LICENSE", "NOTICE", "THIRD-PARTY.md", "CHANGELOG.md", "REUSE.toml", "LICENSES/Apache-2.0.txt", "compose.yaml", ".env.example", "docs/GETTING_STARTED.md", "docs/RELEASE.md", "docs/DEVELOPING.md", "infra/postgres/017-composition-exact-grants.sql", "infra/postgres/018-audit-chain.sql", "infra/postgres/019-trust-graph.sql", "infra/postgres/020-subject-access.sql", "infra/postgres/021-consent-emergency.sql", "infra/postgres/022-directory.sql", "infra/postgres/023-principal-profile.sql", "infra/postgres/024-directory-active-only.sql", "infra/postgres/025-storage-summary.sql", "infra/postgres/026-storage-collections.sql", "infra/postgres/027-application-stats.sql", "infra/postgres/028-trust-graph-read.sql", "infra/postgres/029-read-only-viewers.sql", "infra/postgres/030-versioned-records.sql", "infra/postgres/031-record-queries.sql", "infra/postgres/032-record-locks-and-increments.sql", "infra/postgres/033-record-batch.sql", "infra/postgres/034-record-archives.sql", "infra/postgres/035-app-group-shares.sql", "infra/postgres/036-subject-bindings.sql", "infra/postgres/037-directory-management.sql", "infra/postgres/038-verified-subject-consents.sql", "infra/postgres/039-workflow-deadlines.sql", "infra/postgres/040-workflow-completion-outbox.sql", "infra/postgres/041-workflow-task-recovery.sql",

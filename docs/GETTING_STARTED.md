@@ -1,31 +1,33 @@
 <!-- SPDX-FileCopyrightText: 2026 Junctura Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Start Junctura locally
+# Chạy Junctura trên máy cục bộ
 
-This is the application developer's entry point. You need Git, Node 24 and Docker
-Engine with Linux containers (Docker Desktop also works). No server, domain or
-public TLS is needed. Windows PowerShell with Docker Desktop (Linux containers) is
-exercised by the local release checks; Ubuntu 24.04 is exercised by CI. Other host
-platforms are not verified here.
+Tài liệu này dành cho nhà phát triển ứng dụng. Bạn cần Git, Node 24 và Docker
+Engine chạy được container Linux. Docker Desktop cũng dùng được. Bạn không cần
+máy chủ, tên miền hay TLS công khai. Các bài kiểm tra bản phát hành cục bộ chạy
+trên Windows PowerShell với Docker Desktop ở chế độ container Linux. CI chạy
+kiểm tra trên Ubuntu 24.04. Quy trình này chưa kiểm chứng các nền tảng khác.
 
-## Install, start, inspect and stop
+## Cài đặt, khởi động, kiểm tra trạng thái và dừng
 
-The quickest path needs only Docker with Compose 2.20 or newer:
+Cách nhanh nhất chỉ cần Docker với Compose 2.20 trở lên.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
 ```
 
-The installer downloads the latest release into `junctura`, uses Node.js 24 when present or
-downloads a checksum-verified copy into `.junctura/node`, pulls the published Core and Console
-images when they exist for that release (otherwise builds them), creates `.env`, starts the stack,
-provisions the demo accounts and data, runs the health check and prints the Console address.
-Set `JUNCTURA_VERSION`, `JUNCTURA_DIR`, `JUNCTURA_PORT`, `JUNCTURA_CONSOLE_PORT`,
-`JUNCTURA_BUILD=1` or `JUNCTURA_NODE=portable` to change those choices. From a clone, run
-`bash install.sh`. On Windows, run it inside WSL2.
+Trình cài đặt tải bản phát hành mới nhất vào `junctura` và dùng Node.js 24 nếu
+máy đã có. Nếu chưa có, nó tải một bản vào `.junctura/node` rồi kiểm tra checksum.
+Tiếp theo, nó kéo image Core và Console của bản phát hành đó, hoặc tự build nếu
+chưa có image. Sau đó, nó tạo `.env`, khởi động hệ thống, cấp tài khoản và dữ
+liệu demo, kiểm tra tình trạng hệ thống rồi in địa chỉ Console.
+Đặt `JUNCTURA_VERSION`, `JUNCTURA_DIR`, `JUNCTURA_PORT`, `JUNCTURA_CONSOLE_PORT`,
+`JUNCTURA_BUILD=1` hoặc `JUNCTURA_NODE=portable` để thay đổi các lựa chọn trên.
+Nếu đã clone kho mã nguồn, chạy `bash install.sh`. Trên Windows, chạy lệnh này trong WSL2.
 
-To run the steps yourself, use these commands from the repository root in PowerShell or a shell:
+Nếu muốn tự chạy từng bước, mở PowerShell hoặc shell ở thư mục gốc của kho mã
+nguồn rồi chạy các lệnh sau.
 
 ```sh
 git clone https://github.com/vku2-open-source-2026/junctura-dxos.git
@@ -36,18 +38,19 @@ npm run local:bootstrap
 npm run healthcheck
 ```
 
-Setup generates independent 256-bit secrets from the committed environment
-template. It refuses to overwrite an existing `.env`. Preserve that file and the
-database volumes; editing a password does not rotate an existing database account
-or Keycloak realm. On Windows, keep the repository on a private user account and
-check its filesystem permissions; Unix mode 0600 is not a Windows ACL guarantee.
+Bước thiết lập dùng mẫu biến môi trường trong kho mã nguồn để tạo các bí mật
+256 bit độc lập. Nếu đã có `.env`, bước này từ chối ghi đè. Giữ lại tệp đó và
+các volume cơ sở dữ liệu. Sửa mật khẩu trong tệp không đổi mật khẩu của tài
+khoản cơ sở dữ liệu hay realm Keycloak đã có. Trên Windows, lưu kho mã nguồn
+trong tài khoản người dùng riêng tư và kiểm tra quyền truy cập trên hệ thống tệp.
+Quyền 0600 của Unix không bảo đảm quyền tương ứng trong ACL của Windows.
 
-### Use the published images
+### Dùng image đã phát hành
 
-Release tags publish `ghcr.io/vku2-open-source-2026/junctura-core` and
-`ghcr.io/vku2-open-source-2026/junctura-console` to GitHub Container Registry. After
-`npm run setup`, run the tagged images instead of building the Core and Console
-locally:
+Quy trình phát hành đẩy image `ghcr.io/vku2-open-source-2026/junctura-core` và
+`ghcr.io/vku2-open-source-2026/junctura-console` lên GitHub Container Registry
+theo tag. Sau khi chạy `npm run setup`, bạn có thể dùng image theo tag để khỏi
+phải build Core và Console trên máy.
 
 ```sh
 export JUNCTURA_IMAGE_PREFIX=ghcr.io/vku2-open-source-2026/junctura
@@ -57,55 +60,64 @@ docker compose --profile console pull
 docker compose --profile console up --detach --wait
 ```
 
-`JUNCTURA_IMAGE_PREFIX` and `JUNCTURA_IMAGE_TAG` select both published images, and
-`JUNCTURA_PULL_POLICY=missing` stops Compose from building them. When they are unset,
-Compose builds `junctura-core:local` and `junctura-console:local` from this
-checkout exactly as before. Do not use `npm run local:up` for a tagged install
-because that command requests a local build. The remaining third-party services
-stay pinned to the digests in `compose.yaml`.
+`JUNCTURA_IMAGE_PREFIX` và `JUNCTURA_IMAGE_TAG` chọn cả hai image đã phát hành.
+`JUNCTURA_PULL_POLICY=missing` ngăn Compose build các image đó. Nếu bạn chưa đặt
+các biến này, Compose vẫn build `junctura-core:local` và `junctura-console:local`
+từ bản mã nguồn đang dùng. Khi cài theo tag, tránh dùng `npm run local:up` vì
+lệnh này yêu cầu build cục bộ. Các dịch vụ bên thứ ba vẫn dùng đúng digest đã
+ghim trong `compose.yaml`.
 
-Before startup, doctor reports available ports and stopped services. After startup,
-it reports Gateway and Console readiness. It prints configuration key names, never
-their secret values. Optional Python/OpenSSL diagnostics concern integration tests,
-not the ordinary installation. C4A/C4B should both report disabled.
+Trước khi khởi động, doctor cho biết cổng nào còn trống và dịch vụ nào đang dừng.
+Sau khi khởi động, lệnh cho biết Gateway và Console đã sẵn sàng chưa. Lệnh chỉ
+in tên các khóa cấu hình và giữ kín giá trị bí mật. Bạn có thể bỏ qua phần chẩn
+đoán Python/OpenSSL vì phần này chỉ dùng cho kiểm thử tích hợp. Kết quả phải
+báo cả C4A và C4B đang tắt.
 
-`local:bootstrap` runs `setup` only when `.env` is missing, then `local:up` (build,
-start, migrations, wait up to 300 seconds), `directory:provision`, `env:provision`, `local:seed` and
-`local:console`, and prints the Console URL. Provisioning creates the read-only
-`demo` account in tenant `demo` and `admin1`–`admin3` plus the read-only judge
-`giamkhao` in tenant `production`; passwords are generated at run time, never
-printed, and stored in `.junctura/demo-accounts.json` (mode 0600). Only `demo`
-appears in the public login hints; the judge expiry defaults to 2026-12-15 and is
-applied only when `env:provision` is re-run. Use `local:up` instead if you do not
-want the simulated accounts and data. See [Operations](OPERATIONS.md#public-demo-server). `healthcheck` reads `.env` and requires both process
-liveness and configured Foundation readiness. Expected final probe output:
+`local:bootstrap` chỉ chạy `setup` nếu chưa có `.env`. Tiếp theo, lệnh chạy
+`local:up` (build, khởi động, chạy migration và chờ tối đa 300 giây), rồi chạy
+`directory:provision`, `env:provision`, `local:seed` và `local:console` trước
+khi in URL của Console.
+
+Bước cấp tài khoản tạo tài khoản chỉ đọc `demo` trong tenant `demo`. Bước này
+cũng tạo các tài khoản `admin1`–`admin3` và tài khoản giám khảo chỉ đọc
+`giamkhao` trong tenant `production`. Lệnh tạo mật khẩu lúc chạy và lưu vào
+`.junctura/demo-accounts.json` (quyền 0600). Đầu ra không in mật khẩu. Gợi ý đăng
+nhập công khai chỉ hiển thị `demo`. Tài khoản giám khảo mặc định hết hạn vào
+ngày 2026-12-15. Hệ thống chỉ áp dụng thời hạn khi bạn chạy lại `env:provision`.
+Nếu muốn bỏ qua tài khoản và dữ liệu mô phỏng, dùng `local:up`. Xem [Vận hành](OPERATIONS.md#public-demo-server).
+
+`healthcheck` đọc `.env` để kiểm tra tiến trình có đang chạy và Foundation đã
+cấu hình có sẵn sàng hay không. Khi cả hai đều đạt, lệnh in dòng sau ở cuối.
 
 ```text
 Gateway liveness and configured Foundation readiness passed
 ```
 
-Open [Junctura Console](http://127.0.0.1:3000/#/getting-started). The API origin is
-`http://127.0.0.1:8080`. The Console starts in synthetic PREVIEW mode; LIVE requires
-a valid token and shows missing/rejected credentials explicitly. Its browser token
-is memory-only. Never paste a confidential OAuth client secret into the Console.
-The API Explorer lists Foundation operations; Capability administration uses its
-separate documented HTTP contract, not invented Console controls.
+Mở [Junctura Console](http://127.0.0.1:3000/#/getting-started). Origin của API là
+`http://127.0.0.1:8080`. Console mở ở chế độ PREVIEW với dữ liệu mô phỏng. Chế
+độ LIVE cần token hợp lệ. Console báo rõ nếu thiếu thông tin xác thực hoặc nếu
+thông tin đó bị từ chối. Trình duyệt chỉ giữ token trong bộ nhớ. Đừng dán client
+secret của OAuth client loại confidential vào Console. API Explorer liệt kê các
+thao tác của Foundation. Khi cần quản trị Capability, hãy dùng hợp đồng HTTP
+riêng trong tài liệu. Đừng suy đoán Console có chức năng quản trị Capability.
 
 ```sh
 npm run local:status
 npm run local:down
 ```
 
-Stopping preserves named database/object volumes. Do not use `down -v`, volume
-pruning or migration adoption flags to fix startup errors. For process-only native
-development (`npm start` without providers), use `node scripts/check-health.mjs`;
-the full-stack `npm run healthcheck` deliberately also requires `/ready`.
+Khi dừng, hệ thống giữ lại các volume có tên của cơ sở dữ liệu và kho đối tượng.
+Đừng dùng `down -v`, dọn volume hoặc dùng cờ chấp nhận migration đã có để sửa
+lỗi khởi động. Nếu phát triển trực tiếp trên máy và chỉ chạy tiến trình
+(`npm start` không có nhà cung cấp), dùng `node scripts/check-health.mjs`.
+Lệnh `npm run healthcheck` kiểm tra toàn hệ thống nên còn yêu cầu `/ready`.
 
-## Operator tasks: issue and enroll application credentials
+## Tác vụ vận hành để cấp và đăng ký thông tin xác thực cho ứng dụng
 
-### Quick local enrollment (development/demo stacks)
+### Đăng ký nhanh trên hệ thống phát triển hoặc demo cục bộ
 
-For Layer-2/3 prototyping on a local stack, one command performs the flow below:
+Khi làm nguyên mẫu Tầng 2/3 trên máy, bạn có thể dùng một lệnh để chạy toàn bộ
+quy trình đăng ký bên dưới.
 
 ```sh
 docker compose -f compose.yaml -f infra/openbao/compose.bootstrap.yaml up -d --wait
@@ -113,80 +125,93 @@ npm run app:enroll -- lichhop --display-name "Lịch họp"
 node --env-file=.env.app.lichhop.local examples/sdk-foundation.mjs --enrolled
 ```
 
-It creates the confidential Keycloak client `app-lichhop` and its tenant service
-account, demo owner and independent approver identities
-(`junctura-demo-owner-<tenant>`, `junctura-demo-approver-<tenant>`) with separated
-permissions, the SQL enrollment bound to the verified service-account subject, then
-registers, approves and activates the application. The command issues an AppRole
-and writes its bootstrap settings to the Git-ignored `.env.app.lichhop.local`.
-The Compose override publishes OpenBao on loopback port 18200 for local development.
-Options include `--tenant`, `--origin https://exact.origin` and `--display-name`.
-Run it only on development/demo stacks; production enrollment follows the reviewed
-manual flow below.
+Lệnh tạo Keycloak client loại confidential `app-lichhop` và tài khoản dịch vụ
+của client trong tenant. Lệnh cũng tạo danh tính demo cho chủ sở hữu và người
+phê duyệt độc lập (`junctura-demo-owner-<tenant>`, `junctura-demo-approver-<tenant>`),
+mỗi bên có quyền riêng. Sau khi tạo bản ghi đăng ký SQL gắn với subject đã xác
+minh của tài khoản dịch vụ, lệnh đăng ký, phê duyệt và kích hoạt ứng dụng. Cuối
+cùng, lệnh cấp AppRole và ghi cấu hình khởi tạo vào `.env.app.lichhop.local`.
+Git bỏ qua tệp này.
 
-### Reviewed manual flow
+Cấu hình ghi đè của Compose mở OpenBao trên cổng loopback 18200 để phát triển
+cục bộ. Các tùy chọn gồm `--tenant`, `--origin https://exact.origin` và
+`--display-name`. Chỉ chạy lệnh này trên hệ thống phát triển hoặc demo. Với
+production, dùng quy trình thủ công đã được rà soát bên dưới.
 
-The generated `tenant-a`, `tenant-b` and `reader` clients are synthetic identity
-fixtures. They prove Foundation authentication; they are **not** active enrolled
-applications and cannot access app-private v2 resources. `core-writer` does not
-confer application administration, enrollment or approval authority.
+### Quy trình thủ công đã được rà soát
 
-A trusted local operator must perform the existing reviewed flow:
+Các client `tenant-a`, `tenant-b` và `reader` là dữ liệu định danh mô phỏng
+dùng để kiểm tra xác thực Foundation. Chúng không có trạng thái ứng dụng đã
+đăng ký và đang hoạt động, nên không truy cập được tài nguyên v2 riêng của ứng
+dụng. Quyền `core-writer` không cho phép quản trị, đăng ký hay phê duyệt ứng dụng.
 
-1. Create a confidential Keycloak backend client and service account. Verify the
-   enabled client, exact issuer, tenant attribute and administrator-owned tenant
-   group membership by reading them back through authenticated administration.
-2. Verify separate human owner and approver identities and their management
-   clients. Enroll the owner and independent approver with only the permissions
-   needed, using the SQL in [Application Registration](CAPABILITIES.md#application-registration).
-3. Enroll the exact OAuth client, owner and canonical HTTPS provider origin. Bind
-   `resource_subject` to the verified service-account user ID using
-   [resource enrollment](SECURITY.md#resource-authorization). Never infer it from a username
-   or accept a tenant/owner override from an application.
-4. The human owner POSTs `/v1/applications`. The separate approver creates a digest-
-   and revision-bound application approval at `/v1/approvals`, then POSTs
-   `/v1/applications/{appId}/approve` with that approval and exact `If-Match`.
-   Follow the [complete API flow](CAPABILITIES.md#application-registration).
-5. Once Core activates the app and writes its connection bundle, issue the app's
-   scoped AppRole as documented below. Deliver the OpenBao origin, RoleID and
-   SecretID through the deployment's private configuration channel. Record the
-   operator change.
+Quy trình sau đã được rà soát và phải do người vận hành cục bộ đáng tin cậy thực
+hiện.
 
-Use human authorization-code + PKCE for management and independent approval.
-Backend client-credentials tokens authenticate only their enrolled service account.
-Core verifies issuer, live token activity, tenant/group/roles and exact client/subject
-binding server-side. Ownership and grants are rechecked by private SQL authority.
+1. Tạo một Keycloak client loại confidential cho backend và tạo tài khoản dịch
+   vụ cho client đó. Dùng chức năng quản trị đã xác thực để đọc lại cấu hình.
+   Kiểm tra client đã bật, issuer khớp chính xác, thuộc tính tenant đúng và tài
+   khoản thuộc nhóm tenant do quản trị viên quản lý.
+2. Xác minh danh tính của chủ sở hữu và người phê duyệt. Hai vai trò này phải do
+   hai người riêng biệt đảm nhiệm. Xác minh cả client quản lý của họ. Đăng ký
+   chủ sở hữu và người phê duyệt độc lập với đúng các quyền cần thiết, dùng SQL
+   trong mục [Đăng ký ứng dụng](CAPABILITIES.md#application-registration).
+3. Đăng ký đúng OAuth client, chủ sở hữu và origin HTTPS chuẩn của nhà cung cấp.
+   Gắn `resource_subject` với ID người dùng đã xác minh của tài khoản dịch vụ
+   theo mục [đăng ký tài nguyên](SECURITY.md#resource-authorization). Đừng suy
+   ra giá trị này từ tên người dùng hoặc cho phép ứng dụng ghi đè tenant hay chủ
+   sở hữu.
+4. Chủ sở hữu gửi POST đến `/v1/applications`. Người phê duyệt độc lập tạo phê
+   duyệt ứng dụng tại `/v1/approvals`, gắn với digest và revision. Sau đó người
+   này gửi POST đến `/v1/applications/{appId}/approve` kèm phê duyệt và giá trị
+   `If-Match` chính xác. Làm theo [quy trình API đầy đủ](CAPABILITIES.md#application-registration).
+5. Sau khi Core kích hoạt ứng dụng và ghi gói kết nối, cấp AppRole giới hạn trong
+   phạm vi ứng dụng theo hướng dẫn bên dưới. Chuyển origin của OpenBao, RoleID và
+   SecretID qua kênh cấu hình riêng của môi trường triển khai. Ghi lại thay đổi
+   do người vận hành thực hiện.
 
-The existing `npm run test:applications` is an operator-only executable rehearsal:
-it creates its own synthetic users/clients, performs real PKCE approval, runs the
-record/object/workflow/share example and removes its own identity fixtures. Run it
-only on a disposable development stack. It does not return reusable privileged
-credentials or grant self-service enrollment to normal applications.
+Người thực hiện tác vụ quản lý và người phê duyệt độc lập dùng luồng
+authorization code với PKCE. Token client credentials của backend chỉ xác thực
+tài khoản dịch vụ đã đăng ký tương ứng. Phía máy chủ, Core xác minh issuer,
+kiểm tra token còn hiệu lực, xác minh tenant, nhóm và vai trò, rồi đối chiếu
+chính xác cặp client và subject. Core dùng cơ chế phân quyền SQL riêng để kiểm
+tra lại quyền sở hữu và các quyền đã cấp.
 
-## Bootstrap a server-side application
+Lệnh `npm run test:applications` dành riêng cho người vận hành chạy thử quy
+trình. Lệnh tự tạo người dùng và client mô phỏng, thực hiện phê duyệt thật qua
+PKCE rồi chạy ví dụ về bản ghi, đối tượng, quy trình và chia sẻ. Sau đó, lệnh
+xóa dữ liệu định danh kiểm thử mà nó đã tạo. Chỉ chạy trên hệ thống phát triển
+có thể bỏ đi sau khi thử. Lệnh không trả về thông tin xác thực đặc quyền có thể
+dùng lại và không cấp quyền tự đăng ký cho ứng dụng thông thường.
 
-Core needs the Keycloak application synchronization account and OpenBao configured.
-Use the OpenBao operator identity to enable AppRole at `auth/approle` and install
-the Core policy for the deployment's KV v2 mount. In local Compose, `secrets-init`
-does both. For an active app, the operator can issue a RoleID and SecretID using
-`sh scripts/provision-app-bootstrap.sh issue "$TENANT" "$APP_ID"`. Run it in a trusted
-operator shell and direct its output to protected deployment configuration.
-Set `SECRETS_MOUNT` on Core and the operator command when using a custom mount and
-adapt the paths in [the Core policy](../infra/openbao/junctura-core.hcl).
+## Khởi tạo ứng dụng phía máy chủ
 
-The AppRole only reads `<mount>/data/tenants/<tenant>/connections/<appId>`. The
-operator-provided `junctura_bundle` metadata in the AppRole login response tells the
-SDK which path to read. See the [OpenBao AppRole API](https://openbao.org/docs/api/auth/approle/#generate-new-secret-id).
-The bundle contains the app and tenant IDs, Gateway origin,
-OIDC issuer and realm, token and discovery endpoints, and current client credentials.
-The bootstrap command issues two-minute OpenBao tokens and SecretIDs valid for 24 hours.
-Reissue a SecretID through the operator before expiry. For a retired deployment use
-`sh scripts/provision-app-bootstrap.sh revoke "$TENANT" "$APP_ID"` after confirming its
-identity. For an app activated before bundle provisioning was deployed, rotate its
-OIDC secret once through [Core](CORE_API.md#application-deployment-and-access).
+Bạn cần cấu hình cho Core tài khoản đồng bộ ứng dụng Keycloak và OpenBao. Dùng
+danh tính người vận hành OpenBao để bật AppRole tại `auth/approle` và cài chính
+sách Core cho điểm gắn KV v2 của môi trường triển khai. Trong Compose cục bộ,
+`secrets-init` làm cả hai việc. Khi ứng dụng đang hoạt động, người vận hành có
+thể cấp RoleID và SecretID bằng
+`sh scripts/provision-app-bootstrap.sh issue "$TENANT" "$APP_ID"`.
+Chạy lệnh trong shell tin cậy của người vận hành rồi chuyển đầu ra vào cấu hình
+triển khai được bảo vệ. Nếu dùng điểm gắn tùy chỉnh, đặt `SECRETS_MOUNT` cho cả
+Core và lệnh của người vận hành, rồi chỉnh đường dẫn trong
+[chính sách Core](../infra/openbao/junctura-core.hcl).
 
-Provide the following private settings to the backend process. Use HTTPS for a remote
-OpenBao service. Keep the SecretID and bundle in server-side configuration and memory.
+AppRole chỉ đọc được `<mount>/data/tenants/<tenant>/connections/<appId>`. SDK
+dựa vào metadata `junctura_bundle` mà người vận hành cung cấp trong phản hồi
+đăng nhập AppRole để biết đường dẫn cần đọc. Xem [API AppRole của OpenBao](https://openbao.org/docs/api/auth/approle/#generate-new-secret-id).
+Gói kết nối chứa ID ứng dụng và tenant, origin của Gateway, issuer và realm
+OIDC, các endpoint token và discovery, cùng thông tin xác thực client hiện hành.
+
+Lệnh khởi tạo cấp token OpenBao có hiệu lực 2 phút và SecretID có hiệu lực
+24 giờ. Nhờ người vận hành cấp lại SecretID trước khi hết hạn. Nếu đã ngừng
+dùng một bản triển khai, xác minh danh tính của bản đó rồi chạy
+`sh scripts/provision-app-bootstrap.sh revoke "$TENANT" "$APP_ID"`. Nếu ứng
+dụng đã được kích hoạt trước khi có cơ chế cấp gói kết nối, hãy đổi bí mật
+OIDC của ứng dụng một lần qua [Core](CORE_API.md#application-deployment-and-access).
+
+Cung cấp các thiết lập riêng sau cho tiến trình backend. Dùng HTTPS nếu OpenBao
+chạy từ xa. Giữ SecretID và gói kết nối trong cấu hình và bộ nhớ phía máy chủ.
 
 ```text
 JUNCTURA_OPENBAO_URL=https://openbao.example.org
@@ -198,13 +223,13 @@ JUNCTURA_OPENBAO_SECRET_ID=<app secret ID>
 node --env-file=.env.app.lichhop.local examples/sdk-foundation.mjs --enrolled
 ```
 
-The example prints the verified identity and a confirmation that it created, read and deleted
-its application-private record.
-The larger [HTTP example](../examples/foundation-http.mjs) covers objects, workflow
-and expiring read sharing; its required grantee settings are documented in
+Ví dụ in danh tính đã xác minh và xác nhận ứng dụng đã tạo, đọc và xóa bản ghi
+riêng của mình. [Ví dụ HTTP](../examples/foundation-http.mjs) có thêm phần về
+đối tượng, quy trình và cách chia sẻ quyền đọc có thời hạn. Xem các thiết lập
+bắt buộc cho bên nhận quyền trong
 [DEVELOPING](DEVELOPING.md#developer-journey-and-cleanup).
 
-An independent application's server can use the client directly:
+Máy chủ của một ứng dụng độc lập có thể dùng client trực tiếp.
 
 ```js
 import { createAppBootstrap, createJuncturaClient } from './sdk/node/index.mjs';
@@ -222,45 +247,52 @@ const read = await junctura.getRecord('documents', record.id);
 junctura = createJuncturaClient(await loadBundle({ refresh: true }));
 ```
 
-The loader caches the bundle in memory for 30 seconds by default and coalesces concurrent
-reads. Set `cacheMs: 0` to fetch on each load. Use `refresh: true` to fetch immediately
-after rotation. If refresh fails, the load rejects. Recreate the Gateway client with
-the latest bundle to use updated credentials.
-See [SDK error codes](../sdk/node/README.md#bootstrap-errors).
+Mặc định, bộ nạp cache gói kết nối trong 30 giây và gộp các yêu cầu đọc đồng
+thời. Đặt `cacheMs: 0` để tải gói mỗi lần gọi bộ nạp. Dùng `refresh: true` để
+tải ngay sau khi đổi thông tin xác thực. Nếu tải lại thất bại, lời gọi bộ nạp
+trả về lỗi. Để dùng thông tin xác thực mới, tạo lại Gateway client từ gói mới
+nhất. Xem [mã lỗi SDK](../sdk/node/README.md#bootstrap-errors).
 
-Convenience methods cover identity, v2 records/objects, workflow definitions/start,
-authorized capability discovery, invocation/composition submission and bounded status
-polling. `request(path, options)` returns a standard `Response` for other documented
-Foundation/Registry/Trust APIs, including ETags and approval responses. There is no
-automatic enrollment, grant creation or approval. The OpenAPI contracts remain
-authoritative; the small declarations do not claim complete generated model coverage.
+Bạn có thể dùng SDK để truy vấn danh tính, thao tác với bản ghi và đối tượng v2,
+truy cập định nghĩa quy trình và khởi động quy trình. SDK cũng hỗ trợ khám phá
+Capability được cấp quyền, yêu cầu thực thi Capability hoặc kế hoạch phối hợp
+và thăm dò trạng thái trong giới hạn cho phép. Với các API
+Foundation/Registry/Trust khác có trong tài liệu, `request(path, options)` trả
+về `Response` chuẩn, bao gồm ETag và phản hồi phê duyệt. Bạn vẫn phải đăng ký,
+cấp quyền và phê duyệt riêng. Hợp đồng OpenAPI là nguồn chuẩn. Bộ khai báo nhỏ
+này không cam kết bao quát toàn bộ mô hình sinh tự động.
 
-OAuth client-credentials tokens stay in process memory and refresh for subsequent
-explicit requests. There are no mutation retries. Persist your original idempotency
-key and request before submission; a timeout can mean the server accepted work.
-`JuncturaError` carries sanitized `status`, `code` and optional `requestId`, without
-echoing the raw upstream body. Never log the client configuration or request bodies.
+Tiến trình giữ token OAuth client credentials trong bộ nhớ. SDK làm mới token
+cho các yêu cầu tiếp theo mà ứng dụng chủ động gửi. SDK không tự thử lại thao
+tác thay đổi dữ liệu. Trước khi gửi, lưu khóa chống xử lý trùng và nội dung yêu
+cầu gốc. Nếu hết thời gian chờ, máy chủ vẫn có thể đã nhận công việc.
+`JuncturaError` cung cấp `status`, `code` và `requestId` nếu có, sau khi lọc
+thông tin nhạy cảm. Lỗi không đưa lại nội dung phản hồi thô từ dịch vụ nguồn.
+Đừng ghi cấu hình client hoặc nội dung yêu cầu vào log.
 
-## Publish, grant, discover and execute
+## Phát hành, cấp quyền, khám phá và thực thi
 
-1. The operator enrolls the provider and consumer as described above. The provider
-   owner needs explicit Registry and Trust permissions; a separate human approver
-   needs the corresponding independent approval permissions.
-2. The owner POSTs a closed manifest at `/v1/capabilities/{encodedCapabilityId}/versions`.
-   Use an exact version, restricted schemas, an enrolled provider, declared permissions
-   and `sideEffects=none`. POST its `/validate` route using the returned ETag.
-3. A separate approver POSTs `/v1/approvals` with `resourceType=capability-version`,
-   exact resource ID/version, digest, revision and bounded expiry. An authorized
-   publisher POSTs the version's `/publish` route with that approval and ETag.
-4. The provider owner POSTs `/v1/trust/grants` binding the exact provider, different
-   consumer, capability version/digest, declared permissions, expiry and direct subject.
-   Request `discover` and `invoke` separately. The separate administrator records
-   a grant approval then activates it with `/v1/trust/grants/{grantId}/activate`.
-5. The consumer calls `junctura.discover()`. Only currently granted metadata is visible;
-   an invoke-only grant does not authorize discovery. No consumer-supplied provider URL
-   or tenant header can add authority.
-6. For a reviewed operator configuration with C4A enabled and exact approved HTTPS
-   origins, submit one capability reference:
+1. Người vận hành đăng ký bên cung cấp và bên sử dụng theo hướng dẫn ở trên.
+   Chủ sở hữu bên cung cấp cần được cấp quyền Registry và Trust rõ ràng. Người
+   phê duyệt độc lập cần có các quyền phê duyệt tương ứng.
+2. Chủ sở hữu gửi POST đến `/v1/capabilities/{encodedCapabilityId}/versions` với
+   một manifest dạng đóng. Dùng phiên bản chính xác, schema giới hạn, bên cung cấp
+   đã đăng ký, quyền được khai báo và `sideEffects=none`. Gửi POST đến route
+   `/validate` của phiên bản đó với ETag vừa nhận.
+3. Người phê duyệt độc lập gửi POST đến `/v1/approvals` với
+   `resourceType=capability-version`, ID và phiên bản chính xác của tài nguyên,
+   digest, revision và thời hạn có giới hạn. Người có quyền phát hành gửi POST
+   đến route `/publish` của phiên bản đó, kèm phê duyệt và ETag.
+4. Chủ sở hữu bên cung cấp gửi POST đến `/v1/trust/grants`. Gắn quyền với đúng
+   bên cung cấp, một bên sử dụng khác, phiên bản và digest của Capability, các
+   quyền đã khai báo, thời hạn và subject trực tiếp. Yêu cầu riêng `discover`
+   và `invoke`. Một quản trị viên khác ghi nhận phê duyệt cấp quyền rồi kích
+   hoạt quyền qua `/v1/trust/grants/{grantId}/activate`.
+5. Bên sử dụng gọi `junctura.discover()` để xem metadata mà mình đang có quyền
+   truy cập. Quyền chỉ cho phép invoke không bao gồm quyền khám phá. URL bên
+   cung cấp hay header tenant do bên sử dụng gửi không thể mở rộng quyền.
+6. Gửi tham chiếu Capability khi cấu hình vận hành đã qua rà soát, C4A đã bật
+   và các origin HTTPS khớp chính xác với danh sách đã phê duyệt.
 
 ```js
 // `reference` comes from currently authorized, published discovery metadata.
@@ -272,18 +304,22 @@ const accepted = await junctura.execute(
 const result = await junctura.waitForExecution(accepted.executionId);
 ```
 
-The provider must authenticate independently and redeem its single-use input-bound
-ticket through `/v1/capability-authorizations/introspect` before executing. Input and
-output must match the published schemas. The SDK is a consumer client, not a provider
-server implementation. It never supplies Core credentials to a provider.
+Bên cung cấp phải tự xác thực rồi đổi vé dùng một lần gắn với dữ liệu đầu vào
+qua `/v1/capability-authorizations/introspect` trước khi thực thi. Cả đầu vào
+và đầu ra đều phải khớp với schema đã phát hành. SDK cung cấp client cho bên
+sử dụng và không triển khai máy chủ cho bên cung cấp. SDK không chuyển thông
+tin xác thực Core cho bên cung cấp.
 
-7. For C4B, the enrolled consumer with explicit `compositions.write` creates a plan at
-   `/v1/compositions`. Use 1–16 ordered steps with exact capability pins, full-value
-   previous-output bindings and supported C3 compatibility. Validate the exact version
-   with ETag. A different human with `compositions.approve` must approve its digest and
-   revision; an authorized publisher then publishes it. Every step needs its own current
-   exact invoke grant. POST/PUT/approval bodies and plan fixtures are linked from
-   [bounded composition](CAPABILITIES.md#composition).
+7. Với C4B, bên sử dụng phải đăng ký và được cấp rõ quyền `compositions.write`
+   trước khi tạo kế hoạch tại `/v1/compositions`. Dùng 1–16 bước theo thứ tự.
+   Ghim chính xác Capability cho từng bước. Khi liên kết dữ liệu, dùng toàn bộ
+   giá trị đầu ra của bước trước và tuân theo các quy tắc tương thích mà C3 hỗ
+   trợ. Xác thực đúng phiên bản bằng ETag. Một người khác có quyền
+   `compositions.approve` phải phê duyệt digest và revision của kế hoạch. Sau
+   đó, người có quyền phát hành công bố kế hoạch. Mỗi bước cần một quyền
+   invoke riêng, khớp chính xác và còn hiệu lực. Xem các liên kết đến nội dung
+   POST, PUT, phê duyệt và dữ liệu mẫu về kế hoạch trong mục
+   [phối hợp có giới hạn](CAPABILITIES.md#composition).
 
 ```js
 const accepted = await junctura.execute({
@@ -292,15 +328,20 @@ const accepted = await junctura.execute({
 const result = await junctura.waitForExecution(accepted.executionId);
 ```
 
-Polling stops on `auth_required` as well as terminal outcomes. It does not reauthorize,
-restart or redispatch work. Treat `outcome_unknown` as uncertain external receipt.
-C4B has no supported resume, arbitrary DAG/loops, retries, HA credentials or exactly-once
-external effect guarantee. Revoking the exact grant prevents later dispatch/redemption;
-an approved replacement grant cannot revive an existing pinned reservation.
+SDK dừng thăm dò khi gặp `auth_required` hoặc bất kỳ trạng thái kết thúc nào.
+Trong quá trình thăm dò, SDK không cấp quyền lại, khởi động lại hay điều phối
+lại công việc. Nếu gặp `outcome_unknown`, bạn chưa biết hệ thống bên ngoài đã
+nhận công việc hay chưa. C4B không hỗ trợ tiếp tục công việc, đồ thị có hướng
+không chu trình (DAG), vòng lặp tùy ý, thử lại hay thông tin xác thực HA. C4B
+cũng không bảo đảm tác động bên ngoài chỉ xảy ra đúng một lần. Khi bạn thu hồi
+đúng quyền đã cấp, hệ thống chặn các lần điều phối hoặc đổi vé sau đó. Quyền
+thay thế dù đã được phê duyệt cũng không khôi phục được lượt giữ chỗ đã ghim
+vào quyền cũ.
 
-## Optional Capability demonstration
+## Chạy thử Capability (tùy chọn)
 
-Install development-only validators and ensure host OpenSSL is available:
+Cài các công cụ xác thực dành riêng cho môi trường phát triển và bảo đảm máy
+chủ có OpenSSL.
 
 ```sh
 python -m pip install -r requirements-contracts.txt
@@ -308,57 +349,66 @@ npm run test:capabilities
 npm run test:compositions
 ```
 
-These are operator-run demonstrations/regression suites, not normal app setup.
-Run them sequentially on a disposable local stack. They create synthetic authority,
-independent humans, two private technical providers and a consumer. Real HTTP/OIDC,
-PostgreSQL and Flowable prove registration, manifest publication, independent
-approval, exact grants, discovery, invocation, ordered composition and revocation.
-Private fixture Core instances opt in; the ordinary Gateway retains C4A/C4B disabled.
-The suites retain synthetic SQL/audit evidence and clean their own identity/container
-fixtures. They need operator fixture credentials; never run them on real user data.
+Các bộ minh họa và kiểm thử hồi quy này dành cho người vận hành. Bạn không cần
+chạy chúng khi thiết lập ứng dụng thông thường. Chạy lần lượt các bộ kiểm thử
+trên hệ thống cục bộ có thể bỏ đi sau khi thử. Các bộ kiểm thử tạo quyền mô
+phỏng, các danh tính người dùng độc lập, hai bên cung cấp kỹ thuật riêng tư
+và một bên sử dụng. Chúng dùng HTTP/OIDC, PostgreSQL và Flowable chạy thật để
+kiểm tra quy trình từ đăng ký, phát hành manifest, phê duyệt độc lập và cấp
+đúng quyền đến khám phá, gọi thực thi, phối hợp theo thứ tự và thu hồi quyền.
 
-For your own provider integration, read the ordered HTTP recipe in
-[Capability Registry](CAPABILITIES.md#capability-registry), [Direct Trust](CAPABILITIES.md#direct-trust-grants),
-[guarded invocation](CAPABILITIES.md#capability-execution) and [bounded composition](CAPABILITIES.md#composition).
-The [Capability OpenAPI](contracts/capability-api-v1.openapi.json) is authoritative
-for exact request bodies, independent permissions, ETags and supported states.
+Các bản Core chạy riêng cho kiểm thử chủ động bật C4A/C4B. Gateway thông
+thường vẫn tắt cả hai. Các bộ kiểm thử giữ lại bằng chứng mô phỏng trong SQL
+và nhật ký kiểm toán, rồi dọn danh tính và container do chúng tạo. Dùng thông
+tin xác thực kiểm thử của người vận hành. Đừng chạy trên dữ liệu người dùng
+thật.
 
-## Command reference
+Khi tích hợp bên cung cấp của bạn, làm theo thứ tự gọi HTTP trong
+[Capability Registry](CAPABILITIES.md#capability-registry),
+[Direct Trust](CAPABILITIES.md#direct-trust-grants),
+[gọi thực thi có kiểm soát](CAPABILITIES.md#capability-execution) và
+[phối hợp có giới hạn](CAPABILITIES.md#composition).
+Dùng [Capability OpenAPI](contracts/capability-api-v1.openapi.json) làm nguồn
+chuẩn khi tra nội dung chính xác của yêu cầu, các quyền độc lập, ETag và trạng
+thái được hỗ trợ.
 
-| Command | Effect |
+## Tra cứu lệnh
+
+| Lệnh | Tác dụng |
 | --- | --- |
-| `npm run setup` | Create `.env` with random passwords (run once) |
-| `npm run local:bootstrap` | Local demo: `setup` (if needed), `local:up`, `env:provision`, `local:seed`, `local:console` |
-| `npm run local:up` / `local:down` / `local:status` | Start, stop (data is kept) and inspect the stack |
-| `npm run healthcheck` · `npm run doctor` | Readiness check · configuration diagnosis |
-| `npm run app:enroll -- <name>` | Register and approve a new application |
-| `npm run trust:graph` · `-- token` | Seed the trust-graph demo (4 applications, 3 capabilities, 5 grants) · print the approver token for the Console |
-| `npm run audit:chain` · `-- tamper` · `-- restore` | Audit-chain integrity demo: verify, tamper with one event, restore |
-| `npm run provider:pki -- <name>…` | Create a CA and TLS certificates for internal Layer-2/3 capability providers |
-| `npm run backup` · `npm run restore -- <directory> --yes` | Back up · restore all data |
-| `npm run console` | Run the Console in development mode |
-| `npm run env:provision` | Create or update the `demo`/`production` accounts, Console permissions and login hints (`demo` only) |
-| `npm run local:seed` | Load simulated data through the real API; refuses `production`, `tenant-a` and `tenant-b` |
-| `npm run local:console` | Rebuild the Console with login hints ([guide](OPERATIONS.md#public-demo-server)) |
-| `npm test` · `npm run test:integration` | Unit tests · integration tests |
+| `npm run setup` | Tạo `.env` với mật khẩu ngẫu nhiên (chạy một lần) |
+| `npm run local:bootstrap` | Khởi tạo demo cục bộ bằng `setup` (nếu cần), `local:up`, `env:provision`, `local:seed`, `local:console` |
+| `npm run local:up` / `local:down` / `local:status` | Khởi động, dừng (giữ lại dữ liệu) và kiểm tra trạng thái hệ thống |
+| `npm run healthcheck` · `npm run doctor` | Kiểm tra trạng thái sẵn sàng · kiểm tra cấu hình |
+| `npm run app:enroll -- <name>` | Đăng ký và phê duyệt ứng dụng mới |
+| `npm run trust:graph` · `-- token` | Tạo dữ liệu demo cho đồ thị tin cậy (4 ứng dụng, 3 Capability, 5 lượt cấp quyền) · in token của người phê duyệt để dùng trong Console |
+| `npm run audit:chain` · `-- tamper` · `-- restore` | Minh họa tính toàn vẹn của chuỗi kiểm toán qua các bước xác minh, can thiệp vào một sự kiện và khôi phục |
+| `npm run provider:pki -- <name>…` | Tạo CA và chứng chỉ TLS cho các bên cung cấp Capability nội bộ ở Tầng 2/3 |
+| `npm run backup` · `npm run restore -- <directory> --yes` | Sao lưu · khôi phục toàn bộ dữ liệu |
+| `npm run console` | Chạy Console ở chế độ phát triển |
+| `npm run env:provision` | Tạo hoặc cập nhật tài khoản `demo`/`production`, quyền trên Console và gợi ý đăng nhập (chỉ cho `demo`) |
+| `npm run local:seed` | Nạp dữ liệu mô phỏng qua API thật. Lệnh từ chối chạy với `production`, `tenant-a` và `tenant-b` |
+| `npm run local:console` | Build lại Console kèm gợi ý đăng nhập ([hướng dẫn](OPERATIONS.md#public-demo-server)) |
+| `npm test` · `npm run test:integration` | Kiểm thử đơn vị · kiểm thử tích hợp |
 
-## Troubleshooting
+## Xử lý sự cố
 
-| Symptom | Next action |
+| Triệu chứng | Cách xử lý |
 | --- | --- |
-| Docker Linux engine unavailable | Start the Docker engine (on Windows/macOS: Docker Desktop with Linux containers), rerun doctor. |
-| `.env already exists` | Keep it; compare key names with `.env.example`. Do not rerun setup over it. |
-| Port occupied / wrong service | Run `local:status`; stop the conflicting project or choose distinct ports before a fresh install. |
-| 401 | Check issuer, expiry, enabled OAuth client and credentials; never retry a write blindly. |
-| 403 / `verified_client_required` | Ask the operator to verify enrollment, service-account subject and explicit permission. |
-| 404 on app-private data or capability | Confirm current ownership/grants; concealed foreign resources also return 404. |
-| 412 / 428 | Read the current resource and send its exact ETag as `If-Match`. |
-| 409 idempotency conflict | Reuse the original request with its original key, or deliberately create new work with a new key. |
-| 503 / not ready | Run doctor and `local:status`; inspect only the failing service's logs privately. |
-| Migration checksum/drift refusal | Preserve data; follow [migration diagnostics](DEVELOPING.md#database-migrations). Never edit applied SQL. |
-| C4 endpoint 404 | Execution is opt-in and disabled by default; use private test fixtures or a reviewed operator configuration. |
-| `auth_required` / `outcome_unknown` | Stop polling as active work; inspect the documented recovery limits. Do not resubmit external effects. |
+| Docker Engine chạy container Linux chưa sẵn sàng | Khởi động Docker Engine (trên Windows/macOS, dùng Docker Desktop ở chế độ container Linux), rồi chạy lại doctor. |
+| `.env already exists` | Giữ lại tệp và đối chiếu tên các khóa với `.env.example`. Đừng chạy lại bước thiết lập để ghi đè tệp. |
+| Cổng đã bị chiếm hoặc đang chạy sai dịch vụ | Chạy `local:status`. Dừng dự án gây xung đột hoặc chọn cổng khác trước khi cài mới. |
+| 401 | Kiểm tra issuer, thời hạn, trạng thái bật của OAuth client và thông tin xác thực. Đừng thử lại thao tác ghi khi chưa rõ nguyên nhân. |
+| 403 / `verified_client_required` | Nhờ người vận hành xác minh đăng ký, subject của tài khoản dịch vụ và quyền được cấp rõ ràng. |
+| 404 với dữ liệu riêng của ứng dụng hoặc Capability | Xác nhận quyền sở hữu và quyền được cấp hiện tại. Tài nguyên thuộc bên khác bị ẩn cũng trả về 404. |
+| 412 / 428 | Đọc tài nguyên hiện tại và gửi chính xác ETag của tài nguyên trong `If-Match`. |
+| 409 do xung đột khóa chống xử lý trùng | Dùng lại yêu cầu gốc với khóa gốc. Nếu chủ đích là tạo công việc mới, dùng khóa mới. |
+| 503 / chưa sẵn sàng | Chạy doctor và `local:status`. Chỉ xem log của dịch vụ đang lỗi và giữ kín nội dung. |
+| Migration bị từ chối do sai tổng kiểm tra hoặc do cơ sở dữ liệu bị lệch | Giữ lại dữ liệu và làm theo [hướng dẫn gỡ lỗi migration](DEVELOPING.md#database-migrations). Tuyệt đối tránh sửa SQL đã áp dụng. |
+| Endpoint C4 trả về 404 | Tính năng thực thi mặc định tắt và cần bật chủ động. Dùng dữ liệu kiểm thử riêng hoặc cấu hình vận hành đã được rà soát. |
+| `auth_required` / `outcome_unknown` | Dừng thăm dò vì không thể tiếp tục xem công việc là đang chạy. Kiểm tra giới hạn khôi phục trong tài liệu. Đừng gửi lại yêu cầu tạo tác động bên ngoài. |
 
-Resolved Compose configuration and provider logs can contain secrets. Review them
-locally before sharing. See [operations](OPERATIONS.md), [upgrade/release guide](RELEASE.md)
-and [security review](SECURITY.md) for the remaining operational limits.
+Cấu hình Compose sau khi phân giải và log của bên cung cấp có thể chứa thông tin
+bí mật. Kiểm tra trên máy trước khi chia sẻ. Xem các giới hạn vận hành còn lại
+trong [Vận hành](OPERATIONS.md), [hướng dẫn nâng cấp và phát hành](RELEASE.md) và
+[tài liệu rà soát bảo mật](SECURITY.md).
