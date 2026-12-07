@@ -184,7 +184,6 @@ Tham chiếu chi tiết: [Cấu hình](docs/CONFIGURATION.md) · [Kiểm thử](
 | [Core API](docs/CORE_API.md) · [Chia sẻ năng lực](docs/CAPABILITIES.md) | Route, quyền, payload; registry, cấp quyền, gọi và ghép năng lực |
 | [Bảo mật](docs/SECURITY.md) · [Vận hành](docs/OPERATIONS.md) · [Phát hành](docs/RELEASE.md) | Phân quyền, kiểm toán; sao lưu, server demo; đóng gói |
 | [Phát triển](docs/DEVELOPING.md) · [Đóng góp](CONTRIBUTING.md) | Quy trình, module, migration, giấy phép |
-| [Đối chiếu đề thi OLP'26](docs/OLP_REQUIREMENTS.md) | Yêu cầu của đề và cách Junctura đáp ứng |
 
 ## Cấu trúc thư mục
 

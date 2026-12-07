@@ -1,44 +1,44 @@
 <!-- SPDX-FileCopyrightText: 2026 Junctura Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Architecture
+# Kiến trúc
 
-Junctura Core is a domain-neutral, headless platform exposing reusable infrastructure through authenticated APIs.
-Use [CORE_API.md](CORE_API.md) for API contracts and [CAPABILITIES.md](CAPABILITIES.md) for optional capability reuse.
-See [SECURITY.md](SECURITY.md) for authorization boundaries and [OPERATIONS.md](OPERATIONS.md) to operate and recover the stack.
-Start a local stack with [GETTING_STARTED.md](GETTING_STARTED.md).
-The three-tier model, repository map, call rules and storage consequences are in [TIER_MODEL.md](TIER_MODEL.md).
+Junctura Core là nền tảng headless, không phụ thuộc vào lĩnh vực nghiệp vụ. Nền tảng cung cấp hạ tầng tái sử dụng qua các API yêu cầu xác thực.
+Xem [CORE_API.md](CORE_API.md) để biết các hợp đồng API và [CAPABILITIES.md](CAPABILITIES.md) để biết cách tái sử dụng năng lực khi cần.
+Xem [SECURITY.md](SECURITY.md) để biết ranh giới phân quyền và [OPERATIONS.md](OPERATIONS.md) để vận hành và khôi phục hệ thống.
+Để khởi chạy hệ thống cục bộ, làm theo [GETTING_STARTED.md](GETTING_STARTED.md).
+[TIER_MODEL.md](TIER_MODEL.md) mô tả mô hình ba tầng, sơ đồ các kho mã nguồn, quy tắc gọi giữa các tầng và ảnh hưởng của mô hình đến cách lưu trữ dữ liệu.
 
-## Layer 1 — Headless PaaS
+## Tầng 1 — PaaS headless
 
-Required Core capabilities: Identity/SSO; API Gateway; structured data; unstructured/object data; workflow engine. All must be reusable independently of a single demo application's business rules.
+Core phải có năm năng lực: định danh/SSO, cổng API, dữ liệu có cấu trúc, dữ liệu phi cấu trúc lưu dưới dạng đối tượng và bộ máy quy trình. Từng năng lực phải dùng lại được mà không phụ thuộc vào quy tắc nghiệp vụ của bất kỳ ứng dụng demo nào.
 
-Layer 1 is domain-neutral: Core code, the Console and Core examples carry no business vocabulary, workflow, unit, collection or field of any sector. Applications supply that knowledge as data at run time (BPMN definitions with `junctura:owner`/`junctura:group` metadata, collection names, capability manifests), so an upper layer can change its business without a Core change. `npm run check:neutral` enforces this in CI.
+Tầng 1 không phụ thuộc vào lĩnh vực nghiệp vụ. Mã nguồn Core, Console và các ví dụ của Core không chứa thuật ngữ, quy trình, đơn vị, tập hợp hay trường dữ liệu đặc thù của ngành nào. Khi chạy, ứng dụng cung cấp thông tin nghiệp vụ dưới dạng dữ liệu: định nghĩa BPMN có siêu dữ liệu `junctura:owner`/`junctura:group`, tên tập hợp và bản kê khai năng lực. Nhờ vậy, tầng trên có thể thay đổi nghiệp vụ mà không cần sửa Core. Lệnh `npm run check:neutral` kiểm tra yêu cầu này trong CI.
 
-Two kinds of approval are kept apart:
+Hệ thống tách riêng hai loại phê duyệt:
 
-| Approval | Examples | Layer |
+| Loại phê duyệt | Ví dụ | Tầng |
 | --- | --- | --- |
-| Platform access | Register an application, publish a capability, share or revoke access, review break-glass access | Layer 1 (identity, security and zero-trust duties) |
-| Business decision | Approve a request, verify a document, complete a workflow step | Layer 2 shared administrative processes and Layer 3 sector business rules; Core only provides the execution and authorization mechanisms |
+| Quyền truy cập nền tảng | Đăng ký ứng dụng, công bố năng lực, chia sẻ hoặc thu hồi quyền truy cập, rà soát quyền truy cập khẩn cấp (break-glass) | Tầng 1 (định danh, bảo mật và các nhiệm vụ theo mô hình zero trust) |
+| Quyết định nghiệp vụ | Duyệt yêu cầu, xác minh tài liệu, hoàn tất một bước trong quy trình | Tầng 2 xử lý các quy trình hành chính dùng chung và Tầng 3 xử lý quy tắc nghiệp vụ của từng ngành. Core chỉ cung cấp cơ chế thực thi và phân quyền. |
 
-The Junctura Console is the operator application of Layer 2, comparable to Supabase Studio or the Directus Data Studio. It lives in this repository so it ships with Core, but it is only a client of the Gateway like any other application. It views platform state and decides platform access only; it never starts, completes, cancels or approves business work. Core runs fully without it (Compose profile `console`).
+Junctura Console là ứng dụng dành cho người vận hành ở Tầng 2, tương tự Supabase Studio hoặc Directus Data Studio. Console nằm trong kho mã nguồn này để phát hành cùng Core và chỉ kết nối với Gateway như các ứng dụng khác. Console chỉ xem trạng thái nền tảng và quyết định quyền truy cập nền tảng. Console không khởi tạo, hoàn tất, hủy hay phê duyệt công việc nghiệp vụ. Core vẫn hoạt động đầy đủ khi không chạy Console (profile Compose `console`).
 
-## Layer 2 — Shared digital workspace
+## Tầng 2 — Không gian làm việc số dùng chung
 
-At least one user-facing GUI application must exercise Core APIs in a real end-to-end scenario. Technical vendor administration consoles do not substitute for this application.
+Ít nhất một ứng dụng có giao diện đồ họa cho người dùng phải sử dụng API của Core trong một kịch bản thực tế từ đầu đến cuối. Các giao diện quản trị kỹ thuật đi kèm dịch vụ không thay thế được ứng dụng này.
 
-Layer 2 is [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace), the domain-neutral shared workspace with an end-user GUI: records, tasks, bulletins, directory and the H–P–D–I progression (digital work, process and records standardisation, data-driven operation, AI). It uses Layer 1 through `@junctura/server-client`, publishes APIs for Layer 3 applications and reads the industry pack installed for the deployment. The shared UI kit is `@junctura/ui`; the sample pack is Health. `junctura-workspace` is released (v0.6.x) and runs end to end against the Core. The Layer 2 demo level is reached when at least one H–P–D–I application uses the Core in an end-to-end flow; demo levels 2 and 3 are planned.
+Tầng 2 là [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace), không gian làm việc dùng chung, không phụ thuộc vào ngành. Giao diện người dùng hỗ trợ hồ sơ, công việc, bảng tin, danh bạ và lộ trình H–P–D–I (làm việc số, chuẩn hóa quy trình và hồ sơ, vận hành dựa trên dữ liệu, AI). Ứng dụng sử dụng Tầng 1 qua `@junctura/server-client`, cung cấp API cho các ứng dụng Tầng 3 và đọc cấu hình ngành đã cài đặt cho bản triển khai. Bộ thành phần giao diện dùng chung là `@junctura/ui`. Health là cấu hình ngành mẫu. `junctura-workspace` đã phát hành (v0.6.x) và chạy xuyên suốt với Core. Mức demo của Tầng 2 đạt được khi ít nhất một ứng dụng H–P–D–I dùng Core trong một luồng từ đầu đến cuối. Các mức demo 2 và 3 đã được đưa vào kế hoạch.
 
-## Layer 3 — Sector packs and business applications
+## Tầng 3 — Cấu hình ngành và ứng dụng nghiệp vụ
 
-Layer 3 carries sector rules. Sector packs and applications live in separate repositories.
+Tầng 3 chứa các quy tắc riêng của từng ngành. Cấu hình ngành và ứng dụng nằm trong các kho mã nguồn riêng.
 
-Applications own their business rules, data and screens. They use Layer 2 APIs, call Layer 1 within the limits in [TIER_MODEL.md](TIER_MODEL.md), and exchange with other Layer 3 applications only through one-time Layer 1 capability tickets under capability contracts, consent and audit. Removing Layer 3 leaves Layers 1 and 2 running. Applications are migrating their data to Layer 1. When complete, Layer 2 and Layer 3 applications must store business state through the Core API; removing an application container then keeps its data, and the Console can see the structure of the migrated data.
+Ứng dụng sở hữu quy tắc nghiệp vụ, dữ liệu và màn hình của mình. Ứng dụng dùng API Tầng 2 và gọi Tầng 1 trong giới hạn nêu ở [TIER_MODEL.md](TIER_MODEL.md). Các ứng dụng Tầng 3 chỉ trao đổi với nhau qua vé năng lực dùng một lần do Tầng 1 cấp, theo hợp đồng năng lực, cơ chế chấp thuận và kiểm toán. Khi bỏ Tầng 3, Tầng 1 và Tầng 2 vẫn chạy. Các ứng dụng đang chuyển dữ liệu sang Tầng 1. Sau khi chuyển xong, ứng dụng ở Tầng 2 và Tầng 3 phải lưu trạng thái nghiệp vụ qua API Core. Khi đó, nếu gỡ container của một ứng dụng, dữ liệu của ứng dụng vẫn còn. Console có thể xem cấu trúc dữ liệu đã chuyển.
 
-## Runtime topology
+## Sơ đồ triển khai khi chạy
 
-[compose.yaml](../compose.yaml) runs one Node.js Core process with private provider services and initialization jobs:
+[compose.yaml](../compose.yaml) chạy một tiến trình Core trên Node.js cùng các dịch vụ cung cấp hạ tầng trong mạng riêng và các tác vụ khởi tạo:
 
 ```mermaid
 flowchart TB
@@ -87,11 +87,11 @@ flowchart TB
   Workflow --> Database
 ```
 
-Subgraphs group providers; services can join several networks. Exact membership:
+Các nhóm trong sơ đồ gom các dịch vụ cung cấp hạ tầng theo mạng. Một dịch vụ có thể tham gia nhiều mạng. Bảng dưới đây liệt kê chính xác các dịch vụ trên từng mạng.
 
-| Network | Services |
+| Mạng | Dịch vụ |
 | --- | --- |
-| `edge` | `core`, `gateway`, optional `console` |
+| `edge` | `core`, `gateway`, có thể chạy thêm `console` |
 | `identity` | `database`, `identity`, `core`, `gateway` |
 | `data` | `database`, `data-migrate`, `data`, `core` |
 | `objects` | `objects`, `core` |
@@ -99,105 +99,103 @@ Subgraphs group providers; services can join several networks. Exact membership:
 | `secrets` | `secrets`, `secrets-init`, `core` |
 | `workflow` | `database`, `workflow`, `workflow-init`, `core` |
 
-All networks except `edge` have `internal: true`. Provider ports are unpublished.
-Gateway publishes `127.0.0.1:${PORT:-8080}:8080`; the optional Console publishes `127.0.0.1:${CONSOLE_PORT:-3000}:3000`.
-Core runs without a Docker socket, with a read-only root filesystem and dropped Linux capabilities.
+Mọi mạng trừ `edge` đều có `internal: true`. Cổng của các dịch vụ cung cấp hạ tầng không được mở ra ngoài.
+Gateway mở cổng `127.0.0.1:${PORT:-8080}:8080`. Nếu chạy Console, dịch vụ này mở cổng `127.0.0.1:${CONSOLE_PORT:-3000}:3000`.
+Core chạy mà không có Docker socket. Hệ thống tệp gốc ở chế độ chỉ đọc và các quyền Linux capabilities được loại bỏ.
 
-Named volumes are `postgres-data` (all three databases), `object-data` (chunks and filer metadata),
-`clamav-signatures`, `openbao-data` (OpenBao Raft state), `openbao-operator` (operator recovery material)
-and `openbao-init` (Core token, mounted read-only into Core). PostgreSQL is a shared failure domain.
+Các volume có tên gồm `postgres-data` (cả ba cơ sở dữ liệu), `object-data` (các khối dữ liệu và siêu dữ liệu của filer),
+`clamav-signatures`, `openbao-data` (trạng thái Raft của OpenBao), `openbao-operator` (dữ liệu khôi phục dành cho người vận hành)
+và `openbao-init` (token của Core, được gắn vào Core ở chế độ chỉ đọc). Sự cố ở PostgreSQL có thể ảnh hưởng đến cả ba cơ sở dữ liệu.
 
-| Capability | Provider | Core module |
+| Năng lực | Dịch vụ cung cấp | Mô-đun Core |
 | --- | --- | --- |
-| Identity / SSO | Keycloak OIDC with live token introspection | [auth](../src/platform/auth/auth.mjs) |
-| API Gateway | Nginx `auth_request` to Core `/internal/auth`; API rate 100 requests/s per client IP, burst 50; body limit 10 MiB | [router](../src/api.mjs); [gateway config](../infra/nginx/default.conf) |
-| Structured data | PostgreSQL + PostgREST with row-level security (RLS) | [data](../src/modules/data/data.mjs), [resources](../src/modules/resources/resources.mjs) |
-| Objects | SeaweedFS; ClamAV scan before publication | [objects](../src/modules/objects/objects.mjs), [scanner](../src/modules/objects/malware-scan.mjs) |
-| Workflow | Flowable REST; PostgreSQL idempotency ledger | [workflow](../src/modules/workflow/workflow.mjs) |
-| Application authority | Private PostgreSQL enrollment/state; registration and approval RPCs through PostgREST | [applications](../src/modules/applications/applications.mjs) |
-| Capability registry / trust | Private PostgreSQL manifests, approvals, grants and trust graph | [registry](../src/modules/capability/registry/capabilities.mjs), [trust](../src/modules/capability/trust/trust.mjs) |
-| Audit | Protected PostgreSQL events, tenant queries and hash-chain verification | [audit](../src/modules/audit/audit.mjs) |
-| Runtime secrets | OpenBao KV v2; tenant/application paths; public metadata only | [secrets](../src/modules/secrets/secrets.mjs) |
-| Consent | PostgreSQL subject consents and emergency-access reviews | [consent](../src/modules/consent/consent.mjs) |
+| Định danh / SSO | Keycloak OIDC, kiểm tra trạng thái token trực tiếp với Keycloak | [auth](../src/platform/auth/auth.mjs) |
+| Cổng API | Nginx dùng `auth_request` để gọi `/internal/auth` của Core. Giới hạn API là 100 yêu cầu/giây trên mỗi IP máy khách, với mức đột biến 50 yêu cầu. Phần thân yêu cầu tối đa 10 MiB. | [router](../src/api.mjs), [cấu hình Gateway](../infra/nginx/default.conf) |
+| Dữ liệu có cấu trúc | PostgreSQL + PostgREST với bảo mật cấp hàng (RLS) | [data](../src/modules/data/data.mjs), [resources](../src/modules/resources/resources.mjs) |
+| Đối tượng | SeaweedFS, quét bằng ClamAV trước khi công bố | [objects](../src/modules/objects/objects.mjs), [scanner](../src/modules/objects/malware-scan.mjs) |
+| Quy trình | Flowable REST và sổ theo dõi khóa idempotency trong PostgreSQL | [workflow](../src/modules/workflow/workflow.mjs) |
+| Thẩm quyền ứng dụng | Dữ liệu ghi danh và trạng thái lưu riêng trong PostgreSQL. RPC đăng ký và phê duyệt đi qua PostgREST. | [applications](../src/modules/applications/applications.mjs) |
+| Danh mục năng lực / quan hệ tin cậy | Bản kê khai, quyết định phê duyệt, quyền đã cấp và đồ thị quan hệ tin cậy lưu riêng trong PostgreSQL | [registry](../src/modules/capability/registry/capabilities.mjs), [trust](../src/modules/capability/trust/trust.mjs) |
+| Kiểm toán | Sự kiện được bảo vệ trong PostgreSQL, truy vấn theo tenant và xác minh chuỗi băm | [audit](../src/modules/audit/audit.mjs) |
+| Bí mật khi chạy | OpenBao KV v2, đường dẫn theo tenant và ứng dụng. Chỉ công khai siêu dữ liệu. | [secrets](../src/modules/secrets/secrets.mjs) |
+| Chấp thuận | PostgreSQL lưu sự chấp thuận của chủ thể và thông tin rà soát quyền truy cập khẩn cấp | [consent](../src/modules/consent/consent.mjs) |
 
-Capability execution and composition are opt-in (`C4A_ENABLED` / `C4B_ENABLED`, both false by default).
-They reuse Application Authority, live Trust checks and the same Flowable engine; technical providers run outside Core.
-The compatibility resolver is a local module, with no HTTP resolver endpoint. See [CAPABILITIES.md](CAPABILITIES.md).
+Tính năng thực thi và kết hợp năng lực chỉ hoạt động khi được bật (`C4A_ENABLED` / `C4B_ENABLED`, cả hai mặc định là false).
+Hai tính năng này dùng lại Application Authority, kiểm tra trạng thái tin cậy hiện tại qua Trust và dùng chung bộ máy Flowable. Các dịch vụ cung cấp hạ tầng chạy bên ngoài Core.
+Mô-đun xác định khả năng tương thích chạy cục bộ và không có điểm cuối HTTP riêng. Xem [CAPABILITIES.md](CAPABILITIES.md).
 
-## Request path and trust boundaries
+## Luồng yêu cầu và ranh giới tin cậy
 
-1. Nginx routes `/identity/` to Keycloak. For `/v1/` and `/v2/`, it asks Core `/internal/auth` to authenticate the bearer token, then forwards the API request.
-2. Core independently introspects the token again at its own boundary. It checks issuer, audience, expiry, tenant membership and required roles; authority modules also check live enrollment and permissions.
-3. The tenant comes from verified Keycloak claims, never a caller-supplied tenant or ownership header. V2 application identity resolves from tenant, issuer, OAuth client and the enrolled backend subject.
-4. Core mints a 30-second signed internal assertion for PostgREST, selecting a fixed API role for the operation. SQL RLS and owner-controlled RPCs enforce tenant/application authority; callers receive neither the assertion nor database credentials.
-5. Object paths derive from the verified tenant and validated/generated UUIDs. V2 adds the immutable owner application and a fresh version UUID; private metadata authorizes the committed version. Quarantine bytes are scanned before publication, and downloads are attachments.
-6. Core checks workflow definition/execution tenant ownership. The RLS-protected `core.workflow_requests` ledger reserves an idempotency key before an engine start; retries reconcile ambiguous starts against history rather than blindly starting again.
+1. Nginx chuyển `/identity/` đến Keycloak. Với `/v1/` và `/v2/`, Nginx gọi `/internal/auth` của Core để xác thực bearer token, sau đó chuyển tiếp yêu cầu API.
+2. Khi tiếp nhận yêu cầu, Core tự kiểm tra lại token. Core kiểm tra bên phát hành, đối tượng nhận, hạn dùng, tư cách thành viên của tenant và các vai trò bắt buộc. Các mô-đun quản lý thẩm quyền cũng kiểm tra trạng thái ghi danh và quyền hiện tại.
+3. Core xác định tenant từ các claim Keycloak đã xác minh. Core không dùng tenant hoặc header xác định quyền sở hữu do bên gọi cung cấp. Ở V2, Core xác định danh tính ứng dụng dựa trên tenant, bên phát hành, OAuth client và chủ thể backend đã ghi danh.
+4. Core tạo xác nhận nội bộ có chữ ký cho PostgREST. Xác nhận có hiệu lực trong 30 giây và dùng vai trò API cố định tương ứng với thao tác. RLS trong SQL và các RPC do chủ sở hữu kiểm soát thực thi quyền theo tenant và ứng dụng. Bên gọi không nhận được xác nhận nội bộ hay thông tin xác thực cơ sở dữ liệu.
+5. Core tạo đường dẫn đối tượng từ tenant đã xác minh và các UUID đã được kiểm tra hoặc tạo mới. V2 thêm ứng dụng sở hữu cố định và UUID mới cho phiên bản. Siêu dữ liệu riêng quyết định quyền truy cập vào phiên bản đã ghi nhận. Hệ thống quét dữ liệu đang cách ly trước khi công bố và trả nội dung tải xuống dưới dạng tệp đính kèm.
+6. Core kiểm tra tenant sở hữu định nghĩa và lượt thực thi quy trình. Sổ theo dõi `core.workflow_requests` được RLS bảo vệ và giữ chỗ cho khóa idempotency trước khi khởi chạy quy trình. Nếu chưa rõ lần khởi chạy trước đã thành công hay chưa, Core đối chiếu lịch sử khi thử lại để tránh khởi chạy trùng.
 
-Private networks restrict provider reachability; SQL roles and RPCs retain separate authority within the shared database process.
-Operator access to Docker, host storage, database or engine credentials is a trusted administrative boundary.
-Authentication, dependency or authority failures deny the affected operation; the Console supplies no independent authorization.
+Mạng riêng giới hạn khả năng kết nối đến các dịch vụ cung cấp hạ tầng. Vai trò SQL và RPC duy trì thẩm quyền riêng trong cùng một tiến trình cơ sở dữ liệu.
+Hệ thống coi quyền của người vận hành đối với Docker, bộ lưu trữ của máy chủ, cơ sở dữ liệu hoặc thông tin xác thực của bộ máy quy trình là quyền quản trị đáng tin cậy.
+Khi xác thực, thành phần phụ thuộc hoặc kiểm tra thẩm quyền gặp lỗi, hệ thống từ chối thao tác liên quan. Console không có cơ chế cấp quyền độc lập.
 
-## Resource ownership
+## Quyền sở hữu tài nguyên
 
-| Resource | Authoritative identity and rules |
+| Tài nguyên | Định danh có thẩm quyền và quy tắc |
 | --- | --- |
-| Tenant | Verified Keycloak `tenant_id` plus `tenant_memberships`; no caller-selected tenant. |
-| Principal | `(issuer, subject)`; management enrollment additionally binds tenant and management client, enabled state and explicit permissions. |
-| Registered application | Server-created `(tenant_id, app_id)`; unique `(tenant_id, issuer, oauth_client_id)`; exact enrolled owner, origin and backend subject. |
-| V2 record / object | Tenant + resource UUID with immutable owner application; `core.app_records` and `app_private.resource_objects` hold authority. Only the owner can mutate. |
-| Resource share | Same-tenant, exact record/object, read only, expiry at most 24 hours; both owner and grantee must remain active/enabled. An object share follows later committed versions of that live object. |
-| Capability manifest | `app_private.capability_versions`: tenant, capability ID, exact version/digest and provider application; published content is immutable. |
-| Capability grant | `trust_private.grants`: exact same-tenant provider/consumer, capability version/digest, operations, permissions, backend subject and expiry; independent approval activates it. Discovery does not grant invocation. |
-| Audit event | `app_private.audit`: tenant/event UUID; server-derived actor and target metadata, appended in the authority mutation transaction. Required append failure rolls back that mutation. |
+| Tenant | Dựa vào `tenant_id` và `tenant_memberships` do Keycloak cung cấp và đã được xác minh. Bên gọi không được chọn tenant. |
+| Chủ thể | Dùng `(issuer, subject)`. Khi ghi danh để quản trị, hệ thống còn ràng buộc tenant, client quản trị, trạng thái kích hoạt và các quyền được cấp rõ ràng. |
+| Ứng dụng đã đăng ký | Máy chủ tạo `(tenant_id, app_id)`. Bộ `(tenant_id, issuer, oauth_client_id)` phải duy nhất. Chủ sở hữu, origin và chủ thể backend phải khớp chính xác với thông tin ghi danh. |
+| Bản ghi / đối tượng V2 | Định danh gồm tenant và UUID tài nguyên, với ứng dụng sở hữu cố định. `core.app_records` và `app_private.resource_objects` là nguồn quyết định thẩm quyền. Chỉ chủ sở hữu mới được sửa đổi. |
+| Quyền chia sẻ tài nguyên | Chỉ cấp quyền đọc cho một bản ghi hoặc đối tượng cụ thể trong cùng tenant, với thời hạn tối đa 24 giờ. Chủ sở hữu và bên nhận quyền đều phải duy trì trạng thái hoạt động hoặc được bật, tùy trường hợp. Quyền chia sẻ đối tượng áp dụng cả với các phiên bản được ghi nhận sau đó của đối tượng khi nó còn tồn tại. |
+| Bản kê khai năng lực | `app_private.capability_versions` lưu tenant, ID năng lực, phiên bản và mã băm chính xác, cùng ứng dụng cung cấp. Nội dung đã công bố không thể sửa đổi. |
+| Quyền sử dụng năng lực | `trust_private.grants` xác định chính xác bên cung cấp và bên sử dụng trong cùng tenant, phiên bản và mã băm của năng lực, thao tác, quyền, chủ thể backend và thời hạn. Quyền chỉ có hiệu lực sau khi được phê duyệt độc lập. Việc tìm thấy năng lực không tạo quyền gọi năng lực đó. |
+| Sự kiện kiểm toán | `app_private.audit` lưu tenant, UUID sự kiện và siêu dữ liệu về chủ thể thực hiện và đối tượng tác động do máy chủ xác định. Sự kiện được ghi thêm trong cùng giao dịch thay đổi thẩm quyền. Nếu không ghi được sự kiện bắt buộc, hệ thống hoàn tác thay đổi đó. |
 
-Applications transition `pending → active → suspended → active`; activation/reactivation consumes a fresh independent approval.
-Any nonterminal state can become `revoked`; revocation is terminal and retains resources.
-Application state changes require revision/ETag checks. Registration does not provision or disable Keycloak clients.
+Ứng dụng chuyển trạng thái theo luồng `pending → active → suspended → active`. Mỗi lần kích hoạt hoặc kích hoạt lại cần một phê duyệt độc lập mới, chỉ có hiệu lực cho lần đó.
+Ứng dụng có thể chuyển sang `revoked` từ bất kỳ trạng thái nào chưa kết thúc. Thu hồi là trạng thái cuối và tài nguyên vẫn được giữ lại.
+Khi đổi trạng thái ứng dụng, hệ thống phải kiểm tra revision/ETag. Việc đăng ký không tạo hay vô hiệu hóa client trong Keycloak.
 
-Application content and platform configuration have separate owners: `core.app_records.data` is app content,
-never an authorization store, secret vault or control queue. Keycloak owns identity/client state; Flowable owns engine state.
-Modules call typed owner interfaces and authorized RPCs, never write another subsystem's private tables.
-Capability manifests, grants, execution history and audit use private schemas and dedicated API roles, separate from generic CRUD.
-See [CAPABILITIES.md](CAPABILITIES.md) and the [resource migration](../infra/postgres/004-resource-authorization.sql).
+Nội dung ứng dụng và cấu hình nền tảng thuộc các chủ sở hữu khác nhau. `core.app_records.data` lưu nội dung ứng dụng và không được dùng để lưu thông tin phân quyền, cất giữ bí mật hay làm hàng đợi điều khiển.
+Keycloak quản lý định danh và trạng thái client. Flowable quản lý trạng thái của bộ máy quy trình.
+Các mô-đun gọi giao diện có kiểu dữ liệu của thành phần sở hữu và các RPC được cấp quyền. Chúng không ghi vào bảng riêng của phân hệ khác.
+Bản kê khai năng lực, quyền đã cấp, lịch sử thực thi và dữ liệu kiểm toán dùng schema riêng và vai trò API chuyên biệt, tách khỏi CRUD thông dụng.
+Xem [CAPABILITIES.md](CAPABILITIES.md) và [bản di trú tài nguyên](../infra/postgres/004-resource-authorization.sql).
 
-Suspending an owner blocks its grantees; reactivation can restore unexpired shares. Subsequent v2/capability checks reject inactive applications,
-but already authorized requests may finish. There is no cancellation barrier or automatic Keycloak client disablement.
-Legacy v1 records/objects stay tenant-scoped in a separate namespace and require the `LEGACY_RESOURCE_CLIENTS` allowlist;
-no owner is inferred or assigned to legacy data. Foundation workflows remain tenant-scoped and do not inherit application suspension; the opt-in delegated execution path binds only its own reservations to a verified application and persisted participants.
+Khi ứng dụng sở hữu bị tạm ngưng, bên nhận quyền cũng bị chặn truy cập. Kích hoạt lại ứng dụng có thể khôi phục những quyền chia sẻ còn hạn. Các lần kiểm tra v2 hoặc kiểm tra năng lực sau đó sẽ từ chối ứng dụng không hoạt động, còn những yêu cầu đã được cấp quyền có thể chạy đến khi hoàn tất. Hệ thống không có cơ chế chặn để bảo đảm hủy các yêu cầu đang chạy và không tự động vô hiệu hóa client trong Keycloak.
+Bản ghi và đối tượng v1 cũ vẫn có phạm vi theo tenant, nằm trong không gian tên riêng và yêu cầu danh sách cho phép `LEGACY_RESOURCE_CLIENTS`. Hệ thống không suy ra hay gán chủ sở hữu cho dữ liệu cũ. Quy trình Foundation vẫn có phạm vi theo tenant và không chịu ảnh hưởng khi ứng dụng bị tạm ngưng. Luồng thực thi được ủy quyền chỉ hoạt động khi được bật và chỉ ràng buộc các lượt giữ chỗ của chính luồng đó với một ứng dụng đã xác minh và các bên tham gia đã được lưu.
 
-## Platform contracts
+## Hợp đồng nền tảng
 
-- Apps access Core through documented APIs/SDKs, not direct access to another app's private database.
-- Apply authentication/authorization **at the service boundary**, not only the UI.
-- Isolate tenants/organizations and scope data access explicitly.
-- Treat schemas, API versions, events and workflow definitions as versioned contracts. Assess affected clients before breaking changes.
-- A new cross-app capability should declare identifier/version, inputs, outputs, permissions and side effects. Run-time validation is still required even if pre-flight checks pass.
-- Favor proven open-source services and thin adapters over rewriting IAM, gateways, data stores or workflow engines.
+- Ứng dụng truy cập Core qua API hoặc SDK đã được mô tả trong tài liệu. Ứng dụng không truy cập trực tiếp cơ sở dữ liệu riêng của ứng dụng khác.
+- Xác thực và kiểm tra quyền **tại ranh giới của dịch vụ**. Kiểm tra ở giao diện người dùng là chưa đủ.
+- Cô lập các tenant hoặc tổ chức và xác định rõ phạm vi truy cập dữ liệu.
+- Xem schema, phiên bản API, sự kiện và định nghĩa quy trình là các hợp đồng có phiên bản. Đánh giá các client bị ảnh hưởng trước khi thay đổi theo cách phá vỡ tương thích.
+- Năng lực mới dùng chung giữa các ứng dụng nên khai báo mã định danh, phiên bản, đầu vào, đầu ra, quyền và tác động phụ. Hệ thống vẫn phải kiểm tra khi chạy dù các bước kiểm tra trước đã đạt.
+- Ưu tiên các dịch vụ mã nguồn mở đã được kiểm chứng và các lớp tích hợp mỏng thay vì tự viết lại IAM, cổng API, hệ thống lưu trữ dữ liệu hay bộ máy quy trình.
 
-## Scope discipline
+## Nguyên tắc kiểm soát phạm vi
 
-Do not add AI runtimes, sandbox infrastructure, MCP/A2A, vector databases, or other services merely because they are fashionable. Each addition requires a user-facing use case, architecture rationale, license review, minimal test and owner approval.
+Không thêm môi trường chạy AI, hạ tầng sandbox, MCP/A2A, cơ sở dữ liệu vector hay dịch vụ khác chỉ vì chúng đang thịnh hành. Mỗi đề xuất bổ sung phải nêu trường hợp sử dụng phục vụ người dùng và lý do về mặt kiến trúc, đồng thời phải có rà soát giấy phép, kiểm thử tối thiểu và phê duyệt của chủ sở hữu.
 
-## Key decisions
+## Quyết định chính
 
-- Reuse open-source providers for the five required capabilities through thin Core adapters.
-- Keep authority, resource and capability modules in one Core process; catalog entries do not require separate microservices.
-- Core never gets a Docker socket; the optional Console is an API client only.
-- V2 keeps immutable owners and exact read shares, without write grants, ownership transfer or delegation.
-- Capability reuse is optional and reuses Application Authority and the single Flowable engine.
-- Use OSI-licensed OpenBao (MPL-2.0) instead of HashiCorp Vault for runtime secrets; public APIs never return plaintext secrets.
-- Require a clean ClamAV verdict before publishing object bytes; scanner failures block publication.
-- Protect transactional audit in PostgreSQL; database and host administrators remain trusted, including for hash-chain integrity.
-- Keep Foundation workflow definitions and direct executions tenant-scoped; delegated executions add persisted application/participant ownership without changing direct routes.
-- Keep legacy v1 separate, with an explicit allowlist and no inferred application owner.
-- Apply additive numbered migrations; released/applied migrations are immutable, and the runner checks checksums and schema drift. See [DEVELOPING.md](DEVELOPING.md).
+- Đáp ứng năm năng lực bắt buộc bằng các dịch vụ mã nguồn mở, tích hợp qua các lớp chuyển tiếp mỏng trong Core.
+- Giữ các mô-đun thẩm quyền, tài nguyên và năng lực trong cùng một tiến trình Core. Các mục trong danh mục không cần microservice riêng.
+- Core không được cấp Docker socket. Console là thành phần tùy chọn và chỉ đóng vai trò client API.
+- V2 giữ nguyên chủ sở hữu và chỉ chia sẻ quyền đọc theo đúng tài nguyên. V2 không hỗ trợ cấp quyền ghi, chuyển quyền sở hữu hay ủy quyền.
+- Có thể bật tính năng tái sử dụng năng lực khi cần. Tính năng này dùng lại Application Authority và bộ máy Flowable duy nhất.
+- Dùng OpenBao với giấy phép được OSI công nhận (MPL-2.0) thay cho HashiCorp Vault để quản lý bí mật khi chạy. API công khai không bao giờ trả bí mật ở dạng văn bản rõ.
+- Chỉ công bố dữ liệu đối tượng sau khi ClamAV xác nhận dữ liệu sạch. Nếu bộ quét gặp lỗi, hệ thống chặn công bố.
+- Bảo vệ dữ liệu kiểm toán được ghi theo giao dịch trong PostgreSQL. Hệ thống vẫn tin cậy quản trị viên cơ sở dữ liệu và máy chủ, kể cả đối với tính toàn vẹn của chuỗi băm.
+- Giữ định nghĩa quy trình Foundation và các lượt thực thi trực tiếp trong phạm vi tenant. Thực thi được ủy quyền lưu thêm quyền sở hữu theo ứng dụng và các bên tham gia, đồng thời giữ nguyên các tuyến truy cập trực tiếp.
+- Giữ v1 cũ tách riêng, dùng danh sách cho phép rõ ràng và không suy ra ứng dụng sở hữu.
+- Áp dụng các bản di trú có đánh số theo hướng bổ sung. Bản di trú đã phát hành hoặc đã áp dụng không được sửa. Trình chạy kiểm tra checksum và phát hiện sai lệch schema. Xem [DEVELOPING.md](DEVELOPING.md).
 
-## Limitations
+## Hạn chế
 
-- The supplied deployment is single-host Compose; published endpoints use loopback HTTP with no TLS configured.
-- There are no application-hosting, project, environment or deployment-management APIs/controllers.
-- Foundation workflows are tenant-scoped, not application-private; application suspension does not remove direct workflow rights. Delegated execution access is separate, operator-configured and rechecked against current assignment and Directory membership.
-- Human delegation and cross-tenant capability grants are unavailable; backend applications enforce their end users' business authorization.
-- Audit hash chains seal events on verification, but provide no independent tamper evidence against a privileged DBA able to rewrite events and chain heads.
-- Automated restore verification covers PostgreSQL data/authority and RLS, not coordinated disaster recovery of identity, workflow history, object bytes/metadata and OpenBao recovery material. See [OPERATIONS.md](OPERATIONS.md).
-- The broad `/identity/` Keycloak passthrough needs review before Internet exposure.
+- Cấu hình triển khai đi kèm dùng Compose trên một máy chủ. Các điểm cuối được mở qua HTTP trên địa chỉ loopback và chưa cấu hình TLS.
+- Chưa có API hay controller để chạy ứng dụng trên nền tảng hoặc quản lý dự án, môi trường và bản triển khai.
+- Quy trình Foundation có phạm vi theo tenant và không dành riêng cho từng ứng dụng. Tạm ngưng ứng dụng không làm mất quyền thực thi quy trình trực tiếp. Quyền thực thi được ủy quyền do người vận hành cấu hình riêng. Hệ thống kiểm tra lại quyền này theo phân công hiện tại và tư cách thành viên trong Directory.
+- Hệ thống chưa hỗ trợ ủy quyền giữa người dùng hoặc cấp quyền sử dụng năng lực giữa các tenant. Ứng dụng backend chịu trách nhiệm thực thi quyền nghiệp vụ của người dùng cuối.
+- Chuỗi băm kiểm toán niêm phong các sự kiện khi xác minh. Nếu quản trị viên cơ sở dữ liệu có đủ đặc quyền để sửa cả sự kiện lẫn giá trị băm mới nhất của chuỗi, chuỗi băm không cung cấp bằng chứng độc lập về việc can thiệp dữ liệu.
+- Kiểm tra khôi phục tự động bao phủ dữ liệu, thẩm quyền và RLS của PostgreSQL. Phạm vi này chưa gồm khôi phục thảm họa có phối hợp cho dữ liệu định danh, lịch sử quy trình, nội dung và siêu dữ liệu đối tượng, cùng dữ liệu khôi phục OpenBao. Xem [OPERATIONS.md](OPERATIONS.md).
+- Cần rà soát phạm vi chuyển tiếp rộng của `/identity/` tới Keycloak trước khi mở truy cập qua Internet.

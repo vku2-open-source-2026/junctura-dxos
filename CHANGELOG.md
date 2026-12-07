@@ -471,8 +471,7 @@ expiring, revocable and audited permission.
   (new Compose project and volumes; old `rosetta` volumes are left untouched).
   Migration checksums, contract digests and fixtures were regenerated for the new names.
 - Vietnamese product README with architecture, security model, quick start and API
-  overview; 
-  `docs/OLP_REQUIREMENTS.md` maps the contest requirements.
+  overview.
 - Internal engineering notes renamed to `ENGINEERING_HISTORY.md` and
   `IMPLEMENTATION_BACKLOG.md`.
 

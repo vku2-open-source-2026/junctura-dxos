@@ -18,7 +18,6 @@ Tài liệu của Junctura chia theo mục đích đọc. Mỗi chủ đề có 
 | Dùng trang quản trị | [CONSOLE](CONSOLE.md) | Tra cứu |
 | Đóng góp mã | [DEVELOPING](DEVELOPING.md) | Quy trình |
 | Biết giấy phép từng thành phần | [THIRD-PARTY](../THIRD-PARTY.md) · [LICENSE](../LICENSE) · [NOTICE](../NOTICE) | Pháp lý |
-| Đối chiếu với đề thi OLP'26 | [OLP_REQUIREMENTS](OLP_REQUIREMENTS.md) | Đối chiếu |
 
 ## Quy ước
 
