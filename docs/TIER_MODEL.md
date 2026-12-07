@@ -128,7 +128,7 @@ flowchart TB
 ## Trạng thái hiện tại
 
 - **Tầng 1:** đã chạy và được kiểm thử trong repo này.
-- **Tầng 2:** đang dựng; giao diện dùng chung đang hoàn thiện.
+- **Tầng 2:** `junctura-workspace` đã phát hành (v0.6.x), chạy end-to-end trên Core.
 - **Tầng 3:** các gói ngành và ứng dụng ở repo riêng đang chuyển dữ liệu về Tầng 1; mức demo thứ ba là dự kiến.
 
 Các mục chưa xong được ghi rõ là "đang" hoặc "dự kiến"; không coi tài liệu thiết kế là tính năng đã chạy.
