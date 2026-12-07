@@ -1,504 +1,248 @@
 <!-- SPDX-FileCopyrightText: 2026 Junctura Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Changelog
+# Nhật ký thay đổi
 
-All notable changes to Junctura are recorded here. Versions follow
-[Semantic Versioning](https://semver.org/).
+Tài liệu này ghi lại mọi thay đổi đáng chú ý của Junctura. Các phiên bản tuân theo
+[quy tắc đánh phiên bản ngữ nghĩa](https://semver.org/).
 
 ## Unreleased
 
-- Fall back to the `main` branch when the installer cannot find the latest release.
+- Dùng nhánh `main` nếu trình cài đặt không tìm thấy bản phát hành mới nhất.
 
 ## [0.6.0]
 
-- Use the shared Junctura Suite version for the component release.
+- Dùng phiên bản chung của Junctura Suite khi phát hành thành phần.
 
 ## [0.5.1]
 
-- Include the documentation linked from the source archive and check it after extraction.
+- Đưa tài liệu được liên kết từ gói mã nguồn vào gói và kiểm tra tài liệu sau khi giải nén.
 
-- Identity: make account switching available on Keycloak access denial and conflicting browser session screens.
-- Console: show exceptional access details, support reviewer decisions, and restore deep links after sign-in.
-- Console: fix pending application rejection while keeping a record of the decision.
-- Console: show where an audit chain breaks, with the event reference and chain head checksum.
-- Console: show the signed-in account's consents and count expired and withdrawn entries separately.
-- Node SDK: support delegated tokens for records, objects, search and directory, and complete the TypeScript declarations.
-- Core: return the audit checksum on a chain break and show subjects the reason for their own exceptional accesses.
+- Identity: Cho phép đổi tài khoản trên màn hình Keycloak khi bị từ chối truy cập hoặc khi các phiên trình duyệt xung đột.
+- Console: Hiển thị chi tiết truy cập ngoại lệ, hỗ trợ người xét duyệt ra quyết định và khôi phục liên kết trực tiếp sau khi đăng nhập.
+- Console: Sửa lỗi từ chối ứng dụng đang chờ duyệt, đồng thời lưu lại quyết định.
+- Console: Hiển thị vị trí đứt chuỗi kiểm toán, kèm tham chiếu sự kiện và mã kiểm tra của đầu chuỗi.
+- Console: Hiển thị các chấp thuận của tài khoản đang đăng nhập và đếm riêng các mục đã hết hạn và đã rút lại.
+- Node SDK: Hỗ trợ token ủy quyền cho bản ghi, đối tượng, tìm kiếm và danh bạ, đồng thời hoàn thiện khai báo kiểu TypeScript.
+- Core: Trả về mã kiểm tra của chuỗi kiểm toán khi chuỗi bị đứt và cho chủ thể biết lý do của từng lượt truy cập ngoại lệ vào dữ liệu của mình.
 
 ## [0.5.0] - 2026-12-04
 
-- Console: draw Units as a top-down organisation chart, with parent links when supplied by the directory and wrapped rows of unit cards. Cards show member and application totals and readable type names when available. The chart supports panning, zoom, full-screen presentation and four read-only examples.
+- Console: Hiển thị trang Đơn vị dưới dạng sơ đồ tổ chức từ trên xuống. Sơ đồ nối các đơn vị với đơn vị cấp trên nếu danh bạ cung cấp quan hệ này và tự xuống hàng cho các thẻ đơn vị. Mỗi thẻ hiển thị tổng số thành viên và ứng dụng, kèm tên loại đơn vị dễ đọc nếu có. Sơ đồ hỗ trợ kéo để di chuyển, thu phóng, trình chiếu toàn màn hình và có bốn ví dụ chỉ đọc.
 
-- Console: resolve directory member and group names, preserve known unit types, and list accounts by linked application with name, sign-in ID, and status. Show member names and groups in Units and display exact platform permission codes per management client in account details.
+- Console: Tra cứu tên thành viên và nhóm từ danh bạ, giữ các loại đơn vị đã biết và liệt kê tài khoản theo ứng dụng liên kết, kèm tên, ID đăng nhập và trạng thái. Hiển thị tên thành viên và nhóm ở trang Đơn vị. Chi tiết tài khoản hiển thị chính xác mã quyền trên nền tảng cho từng client quản trị.
 
-- Core: provide a tenant account directory API with search, unit and type query filters, and per-client management permissions.
-- Test the account directory with unit and group assignments that persist through reconciliation.
-- Core: allow directory readers to list unit types and add the sổ đăng ký tài khoản–ứng dụng (application account registry). Tenant accounts list active registered applications and the application linked by an enabled service account enrollment.
+- Core: Cung cấp API danh bạ tài khoản theo tenant, hỗ trợ tìm kiếm, lọc theo đơn vị và loại, và trả về quyền quản trị theo từng client.
+- Kiểm thử danh bạ tài khoản để bảo đảm các liên kết đơn vị và nhóm được giữ lại qua quá trình đối soát.
+- Core: Cho phép người có quyền đọc danh bạ liệt kê các loại đơn vị và bổ sung sổ đăng ký tài khoản–ứng dụng (application account registry). Danh sách tài khoản của tenant hiển thị các ứng dụng đã đăng ký đang hoạt động và ứng dụng liên kết qua đăng ký tài khoản dịch vụ đã được bật.
 
-- Console: show record lineage results in a right-side drawer when selecting a record, submitting a lookup, or opening a direct link.
-- Console: accounts that would show the same name (for example two independent approvers) now show the client they sign in through and the start of their subject, so the Users screen no longer lists indistinguishable rows.
-- Core and Console: new read-only `GET /v1/lineage/records/{collection}?ownerAppId=` (migration 085, same `junctura_lineage_api` role and `audit.read` gate as the existing lineage read) lists the record references of one collection, newest first, with `limit`, `createdFrom`, `createdTo` and a keyset `cursor`: identifier, creation time, version, archive time, unit and whether a consent subject exists, never record content or the consent subject. The Console lineage screen uses it to show the records of the chosen collection in a table, so a record is picked instead of its UUID typed.
-- Console: the lineage form ("Dữ liệu này từ đâu") lets people pick the collection of the chosen application from a list with record counts, enables the lookup only when application, collection and a valid record ID are all given, and keeps recent lookups (identifiers only, in this browser) as shortcuts. UI only: no Core, API or SQL change.
-- Console: the Users screen gives every account a role read from its permissions (application account, portal staff, access approver, directory manager, audit viewer) instead of "unknown type", groups portal staff under the application they sign in for, and keeps two sign-ins of one account as separate rows. UI only: no Core, API or SQL change.
-- Console: revoked applications are left out of the overview totals, the connection map and the data and files lists (an "include revoked" switch on the overview shows them); the connection map groups linked applications into non-overlapping bands, puts unconnected ones in their own, and lets a circle be dragged or moved with the keyboard; accounts without a display name are named from their origin, the sidebar shows the account's name and a role in words instead of `core-reader`; the "Đơn vị" entry comes before "Người dùng"; the environment banner is removed; the lineage form offers each application's real collection names. UI only: no Core, API or SQL change.
+- Console: Hiển thị kết quả truy nguyên bản ghi trong ngăn bên phải khi chọn bản ghi, gửi truy vấn hoặc mở liên kết trực tiếp.
+- Console: Với các tài khoản trùng tên hiển thị (ví dụ hai người xét duyệt độc lập), trang Người dùng hiển thị client dùng để đăng nhập và phần đầu mã định danh chủ thể để phân biệt các dòng.
+- Core và Console: Thêm API chỉ đọc `GET /v1/lineage/records/{collection}?ownerAppId=` (migration 085, dùng cùng vai trò `junctura_lineage_api` và yêu cầu quyền `audit.read` như API đọc lịch sử nguồn gốc hiện có). API liệt kê tham chiếu bản ghi của một bộ sưu tập, mới nhất trước, hỗ trợ `limit`, `createdFrom`, `createdTo` và con trỏ theo khóa `cursor`. Kết quả gồm mã định danh, thời điểm tạo, phiên bản, thời điểm lưu trữ, đơn vị và thông tin có hay không có chủ thể chấp thuận. API không trả về nội dung bản ghi hay danh tính chủ thể chấp thuận. Console dùng API này để hiển thị bảng bản ghi của bộ sưu tập đã chọn, giúp chọn bản ghi mà không cần nhập UUID.
+- Console: Biểu mẫu truy nguyên "Dữ liệu này từ đâu" cho phép chọn bộ sưu tập của ứng dụng từ danh sách có số lượng bản ghi. Chỉ bật tra cứu khi đã nhập ứng dụng, bộ sưu tập và ID bản ghi hợp lệ. Biểu mẫu lưu các lượt tra cứu gần đây làm lối tắt. Trình duyệt chỉ lưu mã định danh. Chỉ thay đổi giao diện, không thay đổi Core, API hay SQL.
+- Console: Trang Người dùng hiển thị vai trò của mỗi tài khoản dựa trên quyền (tài khoản ứng dụng, nhân viên cổng thông tin, người xét duyệt truy cập, quản trị danh bạ, người xem nhật ký kiểm toán) thay cho "loại không xác định". Trang nhóm nhân viên cổng thông tin theo ứng dụng họ đăng nhập vào và giữ hai lượt đăng nhập của cùng một tài khoản ở hai dòng riêng. Chỉ thay đổi giao diện, không thay đổi Core, API hay SQL.
+- Console: Bỏ ứng dụng đã bị thu hồi khỏi số liệu tổng quan, sơ đồ kết nối và danh sách dữ liệu, tệp. Bật "bao gồm ứng dụng đã thu hồi" ở trang tổng quan để xem các ứng dụng này. Sơ đồ xếp các ứng dụng có kết nối thành từng dải không chồng lên nhau và dành một dải riêng cho ứng dụng chưa kết nối. Có thể kéo nút hình tròn hoặc di chuyển bằng bàn phím. Tài khoản không có tên hiển thị được đặt tên theo nguồn gốc. Thanh bên hiển thị tên tài khoản và tên vai trò dễ đọc thay cho `core-reader`. Mục "Đơn vị" đứng trước "Người dùng". Bỏ biểu ngữ môi trường. Biểu mẫu truy nguyên lấy tên bộ sưu tập thực tế của từng ứng dụng. Chỉ thay đổi giao diện, không thay đổi Core, API hay SQL.
 
-- Console: make the home page a system view (status, requests, errors, latency and the traffic chart first; approvals become a one-line notice; the console's own polling calls are hidden from the request table; the guide is folded). Connection map: one arrow per application pair with a grant count, the filter opens on active grants, unconnected applications get their own row, and screens say that application names are chosen by the applications. Catalogue: remove the "request" button and the "your access" column (a console account is not a requesting application) and show the provider name and the applications using each function. Files: say that files are stored by identifier instead of showing an empty folder, and list applications with files first. Traffic and recent requests are no longer repeated in the sidebar (they stay as tabs of the home page). The connection card gains a "who borrows what" view in plain words by application name and a Layers view drawn from live data (the applications really plugged into the Core, the sharing in force between them, the API gateway and the Core); Users are grouped by account type and application accounts by the application they own; Units show directory group and member names (new reads of `/v1/directory/unit-types` and `/v1/directory/units/{unit}/groups`); the Workflows screen explains what a workflow is. Tighter page spacing. UI only: no Core, API or SQL change.
-- Keep bots and AI tools out of the history: add `npm run check:hygiene`, run by CI on every pull request, which refuses a bot or AI author/committer (name or e-mail), co-author trailers naming one, and tool-attribution text in commit messages and the pull request title/body.
+- Console: Dùng trang chủ để theo dõi hệ thống. Đưa trạng thái, yêu cầu, lỗi, độ trễ và biểu đồ lưu lượng lên đầu trang. Việc cần duyệt được gói trong một dòng thông báo. Ẩn các yêu cầu thăm dò định kỳ của Console khỏi bảng yêu cầu và thu gọn hướng dẫn. Sơ đồ kết nối dùng một mũi tên cho mỗi cặp ứng dụng, kèm số quyền đã cấp. Bộ lọc mặc định hiển thị quyền còn hiệu lực. Ứng dụng chưa kết nối có hàng riêng. Các màn hình ghi rõ tên ứng dụng do chính ứng dụng chọn. Danh mục bỏ nút "yêu cầu" và cột "quyền truy cập của bạn" vì tài khoản Console không phải ứng dụng gửi yêu cầu. Danh mục hiển thị tên nhà cung cấp và các ứng dụng đang dùng từng chức năng. Trang tệp ghi rõ tệp được lưu theo mã định danh thay vì hiển thị thư mục trống, đồng thời đưa các ứng dụng có tệp lên đầu. Lưu lượng và các yêu cầu gần đây chỉ còn ở các tab trên trang chủ, không lặp lại ở thanh bên. Thẻ kết nối có thêm chế độ xem "ứng dụng nào mượn chức năng nào", dùng tên ứng dụng và từ ngữ dễ hiểu. Chế độ xem Các lớp lấy dữ liệu thực tế về ứng dụng đang kết nối với Core, các quyền chia sẻ còn hiệu lực, cổng API và Core. Trang Người dùng nhóm tài khoản theo loại và nhóm tài khoản ứng dụng theo ứng dụng mà chúng sở hữu. Trang Đơn vị hiển thị tên nhóm và thành viên từ danh bạ (đọc thêm từ `/v1/directory/unit-types` và `/v1/directory/units/{unit}/groups`). Trang Quy trình giải thích quy trình là gì. Giảm khoảng cách giữa các phần trên trang. Chỉ thay đổi giao diện, không thay đổi Core, API hay SQL.
+- Giữ bot và công cụ AI khỏi lịch sử thay đổi. Thêm `npm run check:hygiene` để CI chạy trên mỗi pull request. Lệnh từ chối tác giả hoặc người tạo commit là bot hay AI dựa trên tên hoặc email, từ chối dòng ghi đồng tác giả có tên bot hay AI, và từ chối nội dung ghi công cho công cụ trong thông điệp commit hoặc tiêu đề, nội dung pull request.
 ## [0.4.1] - 2026-12-03
 
-- Make the OpenBao initialisation wait until the freshly unsealed Raft node is active before enabling mounts, which removes an intermittent `secrets-init` exit 2 (HTTP 500) on clean starts.
-- Move the Core base to `node:24.23.0-bookworm-slim` (Trivy HIGH/CRITICAL findings 40 → 25) and the Console build stage to `node:26.13.1-bookworm-slim` (build only; the Console runtime image is nginx); `nginx:stable-bookworm` has no newer digest upstream, so its findings stay listed in `docs/SECURITY.md`.
-- Rename the local helper scripts so no `package.json` script carries a `demo` name: `local:demo` → `local:bootstrap`, `demo:seed` → `local:seed`, `demo:console` → `local:console`, `audit:demo` → `audit:chain`, `trust:demo` → `trust:graph`; the duplicate `demo:provision` is removed (use `env:provision`). Script files and the `demo` tenant keep their names. `install.sh`, the README and the docs use the new names, so the one-line installer works from this release on; v0.4.0 still ships the old names.
-- Update Console dependencies (`lucide-react` 1.84, `@types/react` 19.3.3, `@tailwindcss/vite` 4.3.5) and GitHub Actions (`checkout` 7, `setup-node` 7), and OpenBao to 2.7.3.
+- Khi khởi tạo OpenBao, đợi nút Raft vừa được mở khóa chuyển sang trạng thái hoạt động rồi mới bật các điểm gắn. Thay đổi này loại bỏ lỗi `secrets-init` đôi lúc thoát với mã 2 (HTTP 500) khi khởi động mới.
+- Đổi image nền của Core sang `node:24.23.0-bookworm-slim` (số vấn đề mức HIGH/CRITICAL mà Trivy phát hiện giảm từ 40 xuống 25) và image dùng ở bước build Console sang `node:26.13.1-bookworm-slim`. Image chạy Console vẫn là nginx. Nguồn phát hành `nginx:stable-bookworm` chưa có digest mới hơn, nên các phát hiện với image này vẫn được liệt kê trong `docs/SECURITY.md`.
+- Đổi tên các lệnh hỗ trợ chạy cục bộ để không còn lệnh nào trong `package.json` mang tên `demo`: `local:demo` → `local:bootstrap`, `demo:seed` → `local:seed`, `demo:console` → `local:console`, `audit:demo` → `audit:chain`, `trust:demo` → `trust:graph`. Bỏ `demo:provision` vì trùng chức năng (dùng `env:provision`). Tên tệp script và tenant `demo` giữ nguyên. `install.sh`, README và tài liệu dùng tên mới, nên lệnh cài đặt một dòng hoạt động từ bản phát hành này. v0.4.0 vẫn dùng tên cũ.
+- Cập nhật các gói phụ thuộc của Console (`lucide-react` 1.84, `@types/react` 19.3.3, `@tailwindcss/vite` 4.3.5), các action trên GitHub (`checkout` 7, `setup-node` 7) và OpenBao lên 2.7.3.
 
 ## [0.4.0] - 2026-12-03
 
-### Security
+### Bảo mật
 
-- Send `Strict-Transport-Security: max-age=31536000` and drop the `Server` header on the public edge (Caddy example in `docs/OPERATIONS.md`).
-- Run the Gateway with all capabilities dropped except `CHOWN`, `SETUID` and `SETGID`, and `no-new-privileges` on the Gateway and search containers; cap search memory at 1 GiB (measured to need more than 512 MiB when rebuilding).
-- Update `ws` to 8.23.1 in the Console (high-severity advisory GHSA-37g9-w4hg-h9qr).
-- Add a pinned, checksum-verified gitleaks scan, CodeQL analysis and an SPDX SBOM to CI.
-- Add `CODE_OF_CONDUCT.md`, a pull-request template and private vulnerability reporting instructions.
+- Gửi `Strict-Transport-Security: max-age=31536000` và bỏ header `Server` ở điểm truy cập công khai (xem ví dụ Caddy trong `docs/OPERATIONS.md`).
+- Bỏ mọi quyền Linux của Gateway trừ `CHOWN`, `SETUID` và `SETGID`. Bật `no-new-privileges` cho container Gateway và container tìm kiếm. Giới hạn bộ nhớ tìm kiếm ở 1 GiB vì quá trình dựng lại chỉ mục cần hơn 512 MiB theo kết quả đo.
+- Cập nhật `ws` trong Console lên 8.23.1 (cảnh báo bảo mật mức cao GHSA-37g9-w4hg-h9qr).
+- Thêm vào CI bước quét bằng gitleaks với phiên bản cố định và mã kiểm tra được xác minh, phân tích bằng CodeQL và danh mục thành phần phần mềm (SBOM) theo SPDX.
+- Thêm `CODE_OF_CONDUCT.md`, mẫu pull request và hướng dẫn báo cáo lỗ hổng qua kênh riêng.
 
-### Changed
+### Thay đổi
 
-- `npm run doctor` accepts a bare HTTPS `PUBLIC_URL` (public deployment behind a reverse proxy) and counts `*_INTERNAL_PROVIDER_ORIGINS` as approved origins, so a healthy public installation no longer reports two false failures.
-- Refuse Keycloak administration (`/identity/admin`, master realm) at the Gateway for any request that arrives through a public proxy (`X-Forwarded-For` present); loopback operator tooling is unchanged.
-- Serve the Console entry page at `/` for any `Accept` header instead of a bare 404 for clients that do not ask for `text/html`.
-- Replace Meilisearch (MIT plus BUSL-1.1 enterprise code) with Typesense 30.2 (GPL-3.0) for the derived search index; `MEILI_URL`/`MEILI_MASTER_KEY` become `SEARCH_URL`/`SEARCH_API_KEY` and the `meili-data` volume becomes `search-data`. Existing installs append `SEARCH_API_KEY` to `.env` and flag a rebuild (see `docs/RELEASE.md`). Search stays diacritic-insensitive.
-- Inventory Prometheus and Grafana in `THIRD-PARTY.md`.
-- Inventory Typesense in `THIRD-PARTY.md`.
-- Shorten the README to an entry page: move the command table to `docs/GETTING_STARTED.md` and the rehearsal record to `docs/RELEASE.md`, replace duplicated API, security, technology and document tables with short summaries, and drop the README roadmap and testing sections.
-- Replace the README Mermaid diagrams with a drawn image (`docs/images/architecture.svg`) and place the Console in Layer 2 in the README, `ARCHITECTURE.md` and `TIER_MODEL.md`.
-- Redraw the README architecture as a layered diagram with a service table, add a documentation map (`docs/README.md`) grouped by purpose.
-- Let a partitioned provider app's backend redeem capability tickets without selecting a unit (migration 083).
-- Let a partitioned app's backend discover, invoke and read its granted capabilities without selecting a unit.
-- Keep service-initiated executions alive after reservation: the liveness check no longer rebuilds claims with a null `human_app_id` (migration 084).
-- Accept delegated logins from an application's browser client when its audience names the backend client.
-- Retry Flowable completion conflicts without losing authorized capability results, and log redacted token exchange denials.
-- Offer the `profile` scope to the Console client so its SSO sign-in no longer fails with `invalid_scope`.
+- `npm run doctor` chấp nhận `PUBLIC_URL` dạng HTTPS không kèm đường dẫn (khi triển khai công khai sau reverse proxy) và coi `*_INTERNAL_PROVIDER_ORIGINS` là các origin được phép. Bản cài đặt công khai hoạt động bình thường sẽ không còn báo hai lỗi sai.
+- Gateway từ chối các yêu cầu quản trị Keycloak (`/identity/admin`, realm master) đi qua proxy công khai (có `X-Forwarded-For`). Công cụ quản trị qua loopback vẫn hoạt động như trước.
+- Phục vụ trang đầu của Console tại `/` với mọi giá trị header `Accept`. Client không yêu cầu `text/html` cũng nhận được trang thay vì chỉ nhận mã 404.
+- Thay Meilisearch (MIT cùng mã doanh nghiệp theo BUSL-1.1) bằng Typesense 30.2 (GPL-3.0) cho chỉ mục tìm kiếm tạo từ dữ liệu gốc. Đổi `MEILI_URL`/`MEILI_MASTER_KEY` thành `SEARCH_URL`/`SEARCH_API_KEY` và đổi volume `meili-data` thành `search-data`. Với bản cài đặt hiện có, thêm `SEARCH_API_KEY` vào cuối `.env` và đánh dấu cần dựng lại chỉ mục (xem `docs/RELEASE.md`). Tìm kiếm vẫn không phân biệt dấu.
+- Đưa Prometheus và Grafana vào danh mục trong `THIRD-PARTY.md`.
+- Đưa Typesense vào danh mục trong `THIRD-PARTY.md`.
+- Rút gọn README thành trang giới thiệu. Chuyển bảng lệnh sang `docs/GETTING_STARTED.md` và biên bản chạy thử sang `docs/RELEASE.md`. Thay các bảng trùng lặp về API, bảo mật, công nghệ và tài liệu bằng các đoạn tóm tắt ngắn. Bỏ các mục lộ trình và kiểm thử khỏi README.
+- Thay sơ đồ Mermaid trong README bằng hình vẽ (`docs/images/architecture.svg`) và đặt Console ở Tầng 2 trong README, `ARCHITECTURE.md` và `TIER_MODEL.md`.
+- Vẽ lại kiến trúc trong README theo từng lớp, kèm bảng dịch vụ. Thêm bản đồ tài liệu (`docs/README.md`) nhóm theo mục đích sử dụng.
+- Cho phép backend của ứng dụng cung cấp được phân vùng sử dụng vé năng lực mà không cần chọn đơn vị (migration 083).
+- Cho phép backend của ứng dụng được phân vùng tìm, gọi và đọc các năng lực đã được cấp mà không cần chọn đơn vị.
+- Giữ các lượt thực thi do dịch vụ khởi tạo tiếp tục chạy sau khi đã giữ chỗ. Kiểm tra hoạt động không còn tạo lại các claim với `human_app_id` có giá trị null (migration 084).
+- Chấp nhận đăng nhập ủy quyền từ client trình duyệt của ứng dụng khi đối tượng nhận của token là client backend.
+- Thử lại khi có xung đột lúc hoàn tất trong Flowable mà vẫn giữ kết quả của lời gọi năng lực đã được cấp quyền. Ghi nhật ký các lượt từ chối trao đổi token sau khi che thông tin nhạy cảm.
+- Cấp scope `profile` cho client Console để đăng nhập SSO không còn gặp lỗi `invalid_scope`.
 
-### Added
+### Thêm mới
 
-- The Keycloak refusal page "not assigned to this application" offers "Sign in with another account": it ends the browser session of the refused account and returns to the application, so switching demo roles no longer needs a new tab.
-- Add a one-command installer (`install.sh`) that needs only Docker, fetches Node.js 24 when missing, prefers published images and seeds the demo, plus a clean-runner install workflow.
-- Add read-only record lineage metadata for management callers with `audit.read` (migration 082).
-- Add a Console data-lineage screen to view one record's origin, shares, consents and access history.
-- Group Console navigation into five plain-language areas (Home, Apps, Data & files, People & access, Monitoring & safety) and replace architecture jargon in Vietnamese labels.
-- Add a Console "Today" home: greeting with platform status, a four-step getting-started card and the approvals waiting for the signed-in user.
-- Rewrite the Console landing and sign-in copy for non-technical administrators; the layers diagram now appears once.
+- Trang Keycloak báo "chưa được cấp quyền vào ứng dụng này" có thêm lựa chọn "Đăng nhập bằng tài khoản khác". Lựa chọn này kết thúc phiên trình duyệt của tài khoản bị từ chối và quay lại ứng dụng. Có thể đổi vai trò demo ngay trong cùng tab.
+- Thêm trình cài đặt một lệnh (`install.sh`), chỉ cần Docker. Trình cài đặt tải Node.js 24 nếu chưa có, ưu tiên image đã phát hành và tạo dữ liệu demo. Thêm quy trình kiểm thử cài đặt trên runner sạch.
+- Thêm siêu dữ liệu chỉ đọc để truy nguyên bản ghi cho bên gọi quản trị có quyền `audit.read` (migration 082).
+- Thêm màn hình truy nguyên dữ liệu trong Console để xem nguồn gốc, các lượt chia sẻ, chấp thuận và lịch sử truy cập của một bản ghi.
+- Chia điều hướng Console thành năm nhóm có tên dễ hiểu (Trang chủ, Ứng dụng, Dữ liệu và tệp, Người dùng và quyền truy cập, Giám sát và an toàn). Thay thuật ngữ kiến trúc trong các nhãn tiếng Việt bằng từ dễ hiểu.
+- Thêm trang chủ "Hôm nay" cho Console, gồm lời chào kèm trạng thái nền tảng, thẻ hướng dẫn bắt đầu với bốn bước và các việc đang chờ người dùng hiện tại duyệt.
+- Viết lại nội dung trang giới thiệu và đăng nhập Console cho quản trị viên không chuyên kỹ thuật. Sơ đồ các lớp chỉ xuất hiện một lần.
 
 ## [0.3.0] - 2026-12-01
 
-### Added
+### Thêm mới
 
-- Participant-scoped `GET /v1/workflows/executions:aggregate` counts by status, definition,
-  sender/receiver unit and start day with a reproducible `source` (migration 078).
-- Delegated workflow cases: cross-unit execution with participant-checked detail and history
-  (#114), participant-scoped listing, case lookup and durable relative deadlines (#116), and
-  tenant-scoped BPMN publishing by a verified administrator (#112).
-- Application backup state coverage: unsupported app-owned state is refused before backup or
-  restore, including running workflows, and app audit payloads are archived as evidence.
-- Capability catalog and access requests with audited withdrawal, decline and acceptance (#49);
-  filtered application management, unit/group/person assignments and OIDC client secret rotation
-  through OpenBao (#72).
-- Object metadata, record links, per-app file quotas and tenant search over declared fields and
-  clean files (#67); application audit events, the live event stream and subject data-access
-  reports.
-- Indexed record queries, export snapshots with NDJSON import, record archives and app-group
-  shares (migrations 031, 034, 035).
-- Verified identity, directory management and subject consents (migrations 036–038), a
-  tenant-wide read-only trust graph for auditors and read-only viewer access to every Console
-  page.
-- Audit request correlation in sealed audit entries (#97) and expanded Foundation and Capability
-  API contracts.
+- `GET /v1/workflows/executions:aggregate` tổng hợp số lượt thực thi trong phạm vi của bên tham gia theo trạng thái, định nghĩa, đơn vị gửi/nhận và ngày bắt đầu. Giá trị `source` cho phép tái lập kết quả (migration 078).
+- Hồ sơ quy trình ủy quyền hỗ trợ thực thi liên đơn vị và kiểm tra tư cách tham gia khi xem chi tiết hoặc lịch sử (#114). Bổ sung danh sách theo phạm vi tham gia, tra cứu hồ sơ và thời hạn tương đối được lưu bền vững (#116). Quản trị viên đã xác minh có thể phát hành BPMN trong phạm vi tenant (#112).
+- Mở rộng kiểm tra trạng thái của ứng dụng khi sao lưu. Hệ thống từ chối trạng thái do ứng dụng sở hữu mà chưa được hỗ trợ, gồm cả quy trình đang chạy, trước khi sao lưu hoặc khôi phục. Nội dung sự kiện kiểm toán của ứng dụng được lưu làm bằng chứng.
+- Danh mục năng lực và yêu cầu truy cập ghi nhật ký kiểm toán khi rút lại, từ chối hoặc chấp thuận (#49). Thêm bộ lọc quản lý ứng dụng, gán đơn vị, nhóm và cá nhân, và xoay vòng bí mật client OIDC qua OpenBao (#72).
+- Thêm siêu dữ liệu đối tượng, liên kết bản ghi, hạn mức tệp theo ứng dụng và tìm kiếm trong phạm vi tenant trên các trường đã khai báo và các tệp sạch (#67). Bổ sung sự kiện kiểm toán ứng dụng, luồng sự kiện trực tiếp và báo cáo truy cập dữ liệu của chủ thể.
+- Truy vấn bản ghi qua chỉ mục, xuất ảnh chụp dữ liệu có hỗ trợ nhập NDJSON, lưu trữ bản ghi và chia sẻ theo nhóm ứng dụng (migration 031, 034, 035).
+- Xác minh danh tính, quản lý danh bạ và chấp thuận của chủ thể (migration 036–038). Kiểm toán viên có thể xem sơ đồ tin cậy chỉ đọc trên toàn tenant. Người xem có quyền chỉ đọc trên mọi trang Console.
+- Liên kết yêu cầu với các mục kiểm toán đã niêm phong (#97) và mở rộng hợp đồng API Foundation và Capability.
 
-### Changed
+### Thay đổi
 
-- Let an enrolled backend of a partitioned application keep the app-global scope without a
-  unit — schemas, masking and NULL-unit records/objects — while unit rows stay isolated
-  (migration 079).
-- Require production administrators to enroll TOTP before Console access, add a per-client
-  Core rate limit with `Retry-After`, and support pulling tagged GHCR Core/Console images.
-- Document the 0.2.0 → 0.3.0 application upgrade path and add a repeatable sample-data seed for the read-only tenant transfer rehearsal.
-- CI runs static checks and three integration shards in parallel behind one required `verify`
-  check, and documentation-only pull requests skip the integration shards.
-- Tenant administrators publish business BPMN for their tenant; Core no longer ships or deploys
-  business workflows by default (issue #35), and migrations 039–041 add workflow policies,
-  execution state and cancellation recovery.
-- Workflow tasks bind to directory units and candidate groups, with execution and per-step
-  deadlines, parallel tasks, expiring claims, a completion outbox and a bounded structured
-  `output`.
-- Environments `demo` and `production` with generated, time-limited judge access and simulation
-  seeded through the real API (#48); the Console dependency audit blocks only on advisories in
-  the shipped bundle.
-- Documentation consolidated into current documents (#40), the three-tier model documented
-  (#61), `PUBLIC_URL` migration guidance added (#55) and Layer 1 wording checked as
-  domain-neutral (#38).
-- The Keycloak sign-in page gains a one-click VI/EN language switch (#33), and release tooling
-  gains a read-only tenant preflight, a source rehearsal and a Python 3 fallback (#50).
+- Cho phép backend đã đăng ký của ứng dụng được phân vùng giữ phạm vi toàn ứng dụng mà không cần đơn vị. Phạm vi này gồm schema, cấu hình che dữ liệu và các bản ghi, đối tượng có đơn vị NULL. Các dòng thuộc từng đơn vị vẫn được cô lập (migration 079).
+- Yêu cầu quản trị viên môi trường production đăng ký TOTP trước khi vào Console. Core giới hạn tốc độ theo từng client và gửi `Retry-After`. Hỗ trợ tải image Core/Console có tag từ GHCR.
+- Ghi lại cách nâng cấp ứng dụng từ 0.2.0 lên 0.3.0 và thêm bước tạo dữ liệu mẫu có thể chạy lặp lại để diễn tập chuyển tenant ở chế độ chỉ đọc.
+- CI chạy song song các bước kiểm tra tĩnh và ba nhóm kiểm thử tích hợp dưới một bước kiểm tra bắt buộc `verify`. Pull request chỉ sửa tài liệu bỏ qua các nhóm kiểm thử tích hợp.
+- Quản trị viên tenant phát hành BPMN nghiệp vụ cho tenant của mình. Core không còn đóng gói hay triển khai quy trình nghiệp vụ theo mặc định (issue #35). Migration 039–041 thêm chính sách quy trình, trạng thái thực thi và khả năng phục hồi khi hủy.
+- Tác vụ quy trình gắn với đơn vị và nhóm có thể nhận việc trong danh bạ. Hỗ trợ thời hạn cho lượt thực thi và từng bước, tác vụ song song, lượt nhận việc có thời hạn, hàng đợi gửi thông báo hoàn tất và `output` có cấu trúc với giới hạn.
+- Môi trường `demo` và `production` hỗ trợ tạo quyền truy cập có thời hạn cho ban giám khảo và tạo dữ liệu mô phỏng qua API thực (#48). Kiểm tra phụ thuộc của Console chỉ chặn khi cảnh báo áp dụng cho gói phát hành.
+- Hợp nhất tài liệu vào các tài liệu hiện hành (#40), mô tả mô hình ba tầng (#61), thêm hướng dẫn chuyển đổi `PUBLIC_URL` (#55) và rà soát cách diễn đạt ở Tầng 1 để không phụ thuộc lĩnh vực (#38).
+- Trang đăng nhập Keycloak có nút đổi ngôn ngữ VI/EN chỉ với một lần bấm (#33). Công cụ phát hành bổ sung bước kiểm tra trước cho tenant ở chế độ chỉ đọc, diễn tập cài đặt từ mã nguồn và phương án dự phòng bằng Python 3 (#50).
 
-### Fixed
+### Sửa lỗi
 
-- Human app users holding `audit.read` for the app can query, export and verify audit events with their direct user token.
-- A new collection schema revision requeues the unit records for search reindexing too,
-  so they stay searchable for their unit (migration 081).
-- Re-registering a collection schema no longer drops the indexed-field values of
-  other units' records, so `where[...]` queries keep matching them (migration 080).
-- Human app users can use the workflow task inbox, claim and release tasks, and
-  complete executions with their direct user token.
-- App-scoped `/v2/objects` uploads accept plain octet-stream clients without `Idempotency-Key`
-  again, while a supplied key keeps its replay receipt.
-- Identity review hardening: migration ledger roles, tenant-root membership paths, random
-  directory sync secrets, PostgreSQL directory coordination, Keycloak listing and read-back, and
-  verified-subject consent handling (migrations 036–038).
-- Workflow display metadata comes from deployed BPMN metadata, and an unreadable definition
-  leaves only its own metadata empty.
+- Người dùng của ứng dụng có quyền `audit.read` đối với ứng dụng đó có thể truy vấn, xuất và xác minh sự kiện kiểm toán bằng token người dùng trực tiếp.
+- Phiên bản schema mới của bộ sưu tập cũng đưa các bản ghi của đơn vị vào hàng đợi lập lại chỉ mục tìm kiếm. Đơn vị vẫn tìm được các bản ghi này (migration 081).
+- Đăng ký lại schema của bộ sưu tập không còn làm mất giá trị trường đã lập chỉ mục của bản ghi thuộc đơn vị khác. Truy vấn `where[...]` vẫn khớp các bản ghi đó (migration 080).
+- Người dùng của ứng dụng có thể dùng hộp thư tác vụ quy trình, nhận và trả tác vụ, và hoàn tất lượt thực thi bằng token người dùng trực tiếp.
+- API tải lên `/v2/objects` trong phạm vi ứng dụng lại chấp nhận client gửi octet-stream thuần mà không cần `Idempotency-Key`. Nếu có khóa, hệ thống vẫn giữ biên nhận để trả lại khi gửi lại yêu cầu.
+- Siết kiểm tra danh tính với các vai trò của sổ theo dõi migration, đường dẫn thành viên ở cấp gốc của tenant, bí mật đồng bộ danh bạ ngẫu nhiên, điều phối danh bạ qua PostgreSQL, liệt kê và đọc lại từ Keycloak, và xử lý chấp thuận của chủ thể đã xác minh (migration 036–038).
+- Siêu dữ liệu dùng để hiển thị quy trình được lấy từ BPMN đã triển khai. Nếu không đọc được một định nghĩa, chỉ siêu dữ liệu của định nghĩa đó bị để trống.
 
 ## 0.3.0-rc.1
 
-- Prepare a repeatable source installation rehearsal with checksum verification and recorded setup timings.
+- Chuẩn bị quy trình diễn tập cài đặt từ mã nguồn có thể chạy lặp lại, có xác minh mã kiểm tra và ghi lại thời gian thiết lập.
 
-## 0.2.0 — Console on live APIs (2026-11-11)
+## 0.2.0 - Console dùng API thực (2026-11-11)
 
-- **Junctura sign-in page for applications (issue #30):** applications that sign in
-  through Keycloak now show a Junctura-branded page instead of the
-  default one: the Junctura mark, a centred card on the pattern background, light and dark
-  colours, Vietnamese by default with English available. The theme
-  (`infra/keycloak/themes/junctura/login/`) only adds styles and messages on top of Keycloak's
-  `keycloak.v2` templates. New stacks get it from `realm.json`; a running stack applies it with
-  `npm run login-theme:apply` (see [docs/OPERATIONS.md](docs/OPERATIONS.md)). Console code and
-  the Console's own sign-in form are unchanged.
+- **Trang đăng nhập Junctura cho ứng dụng (issue #30):** Ứng dụng đăng nhập qua Keycloak hiển thị trang mang nhận diện Junctura thay cho trang mặc định. Trang có biểu trưng Junctura, thẻ đặt giữa nền họa tiết, màu sáng và tối, mặc định tiếng Việt và có lựa chọn tiếng Anh. Giao diện (`infra/keycloak/themes/junctura/login/`) chỉ bổ sung định dạng và thông báo trên mẫu `keycloak.v2` của Keycloak. Stack mới nhận giao diện từ `realm.json`. Với stack đang chạy, áp dụng bằng `npm run login-theme:apply` (xem [docs/OPERATIONS.md](docs/OPERATIONS.md)). Mã Console và biểu mẫu đăng nhập riêng của Console giữ nguyên.
 
-- **Plainer Console text (issue #29):** the Vietnamese and English Console text drops
-  unexplained jargon ("tenant", "token", "idempotency key", "digest", ...) in
-  favour of one shared set of terms, documented in
-  the Console glossary. Developer areas (API
-  reference, security details) keep technical names. No behavior or i18n key
-  changes.
+- **Nội dung Console dễ hiểu hơn (issue #29):** Nội dung tiếng Việt và tiếng Anh thay các thuật ngữ không có giải thích ("tenant", "token", "idempotency key", "digest", ...) bằng một bộ thuật ngữ chung, được ghi trong bảng thuật ngữ Console. Các mục dành cho nhà phát triển (tham chiếu API, chi tiết bảo mật) giữ nguyên tên kỹ thuật. Hành vi và khóa i18n giữ nguyên.
 
-- **Domain-neutral workflow samples (issue #28):** the three example BPMN
-  workflows in `src/modules/workflow/definitions/` are replaced by "Phê duyệt
-  yêu cầu", "Xác minh hồ sơ" and "Đối soát dữ liệu" (each has three named steps
-  assigned to a unit). `workflow.mjs`, `summary.mjs`, the Console diagrams and
-  i18n (vi/en), the API docs and the tests use the new process keys
-  (`junctura_phe_duyet_yeu_cau`, `junctura_xac_minh_ho_so`,
-  `junctura_doi_soat_chung_tu`). Workflow behavior is unchanged; Layer 1 no longer
-  carries sector-specific examples.
+- **Mẫu quy trình dùng được cho nhiều lĩnh vực (issue #28):** Thay ba quy trình BPMN mẫu trong `src/modules/workflow/definitions/` bằng "Phê duyệt yêu cầu", "Xác minh hồ sơ" và "Đối soát dữ liệu". Mỗi quy trình có ba bước có tên và được giao cho một đơn vị. `workflow.mjs`, `summary.mjs`, sơ đồ và bản dịch (vi/en) của Console, tài liệu API và các bài kiểm thử dùng khóa quy trình mới (`junctura_phe_duyet_yeu_cau`, `junctura_xac_minh_ho_so`, `junctura_doi_soat_chung_tu`). Cách quy trình vận hành giữ nguyên. Tầng 1 không còn ví dụ riêng cho một lĩnh vực.
 
-- **Layer 1 no longer seeds health data (removed):** `npm run seed:health`, its
-  `scripts/lib/seed-health-*` helpers and tests, and the old `npm run demo:seed` are
-  gone (superseded by #48). Layer 1 stays domain-neutral; the health scenario
-  (applications, capabilities, grants, records) is created from the Layer-2
-  repository with `npm run demo:setup` in `junctura-health`.
-  `npm run demo:provision` is unchanged and still creates the demo administrators
-  and the read-only `viewer` (superseded by #48). Earlier Unreleased notes that
-  mention `seed:health` describe behavior that no longer exists. The Console shows
-  no applications or capabilities until a Layer-2 scenario registers them.
+- **Tầng 1 ngừng tạo dữ liệu sức khỏe (đã bỏ):** Bỏ `npm run seed:health`, các script hỗ trợ `scripts/lib/seed-health-*`, các bài kiểm thử tương ứng và lệnh `npm run demo:seed` cũ (#48 thay thế). Tầng 1 vẫn dùng chung cho nhiều lĩnh vực. Kịch bản về sức khỏe (ứng dụng, năng lực, quyền đã cấp, bản ghi) được tạo từ kho mã Tầng 2 bằng `npm run demo:setup` trong `junctura-health`. `npm run demo:provision` giữ nguyên và vẫn tạo quản trị viên demo cùng tài khoản chỉ đọc `viewer` (#48 thay thế). Các ghi chú Unreleased trước đây nhắc đến `seed:health` mô tả hành vi đã bị bỏ. Console chưa hiển thị ứng dụng hay năng lực cho đến khi kịch bản Tầng 2 đăng ký chúng.
 
-- **Stack survives a host reboot:** long-running Compose services now use
-  `restart: unless-stopped`, while init and migration jobs stay one-shot. After a
-  reboot, OpenBao may return sealed; `npm run local:up` re-runs the init jobs.
-- **Public demo login is read-only:** `npm run demo:provision` now also creates a
-  `viewer` account (reader role, `audit.read` only) and publishes only that account
-  in `/login-hints.json`. The `admin1`–`admin3` passwords move to the private
-  `.junctura/demo-accounts.json` (mode `0600`) and are replaced on the first run,
-  because the previous ones were served publicly. `--public-admins` restores the
-  old behavior for loopback-only development. (superseded by #48)
-- **Competition demo provisioning:** `npm run demo:provision` recreates the
-  local `admin1`–`admin3` Keycloak users, upserts their Console permissions and
-  writes the Git-ignored browser login hints, and `npm run demo:console` rebuilds
-  the packaged Console. The packaged Nginx now serves a readable `/login-hints.json` without
-  changing the `/api` allowlist. See the demo server guide in `docs/OPERATIONS.md`.
+- **Stack hoạt động lại sau khi máy chủ khởi động lại:** Các dịch vụ Compose chạy liên tục dùng `restart: unless-stopped`. Các tác vụ khởi tạo và migration vẫn chạy một lần. Sau khi máy chủ khởi động lại, OpenBao có thể trở về trạng thái niêm phong. `npm run local:up` chạy lại các tác vụ khởi tạo.
+- **Đăng nhập demo công khai chỉ có quyền đọc:** `npm run demo:provision` tạo thêm tài khoản `viewer` (vai trò người đọc, chỉ có `audit.read`) và chỉ công bố tài khoản này trong `/login-hints.json`. Mật khẩu `admin1`–`admin3` được chuyển vào tệp riêng `.junctura/demo-accounts.json` (chế độ `0600`) và được thay ở lần chạy đầu vì mật khẩu cũ từng được công khai. `--public-admins` khôi phục hành vi cũ khi phát triển qua loopback. (#48 thay thế)
+- **Thiết lập demo cho cuộc thi:** `npm run demo:provision` tạo lại người dùng Keycloak cục bộ `admin1`–`admin3`, thêm hoặc cập nhật quyền Console của họ, rồi ghi gợi ý đăng nhập trình duyệt vào tệp được Git bỏ qua. `npm run demo:console` dựng lại gói Console. Nginx trong gói phục vụ `/login-hints.json` có thể đọc được mà vẫn giữ nguyên danh sách cho phép của `/api`. Xem hướng dẫn máy chủ demo trong `docs/OPERATIONS.md`.
 
-- **Console layout cleanup:** Tổ chức now uses a full-width tree with an anchored detail note, Cài đặt uses the full width, Tài liệu opens the guide from the sidebar, and record collections are labelled datasets.
+- **Chỉnh bố cục Console:** Trang Tổ chức dùng cây chiếm toàn bộ chiều rộng và có ghi chú chi tiết cố định. Trang Cài đặt dùng toàn bộ chiều rộng. Mục Tài liệu mở hướng dẫn từ thanh bên. Các bộ sưu tập bản ghi được gắn nhãn là tập dữ liệu.
 
-- **Console data structure and folder file browser:** Dữ liệu now opens a
-  read-only collection structure panel from `GET /v1/storage/collections` with
-  field names, Vietnamese data types, fill-rate bars, record counts, last update
-  and owning application; record values and sample rows are never returned.
-  Kho tệp is now a folder browser built on `GET /v1/storage/files`: the left
-  column selects an application, the main panel navigates one directory level
-  with a breadcrumb, shows folders and masked file names exactly as the API
-  returns them, table/grid views and name/size/date sorting, with no download,
-  preview, delete or upload action. The Tổ chức page was re-laid out into
-  separate tree, relation and detail regions so nothing overlaps at mobile,
-  tablet or wide desktop widths, and now distinguishes expired sessions with a
-  retry action.
+- **Cấu trúc dữ liệu và trình duyệt thư mục trong Console:** Trang Dữ liệu mở bảng cấu trúc bộ sưu tập chỉ đọc từ `GET /v1/storage/collections`. Bảng hiển thị tên trường, kiểu dữ liệu bằng tiếng Việt, thanh tỷ lệ có dữ liệu, số bản ghi, lần cập nhật gần nhất và ứng dụng sở hữu. API không trả giá trị bản ghi hay dòng mẫu. Kho tệp dùng `GET /v1/storage/files` để duyệt thư mục. Cột trái dùng để chọn ứng dụng. Vùng chính hiển thị từng cấp thư mục cùng đường dẫn điều hướng, tên thư mục và tên tệp đã che đúng như API trả về. Có chế độ bảng và lưới, sắp xếp theo tên, kích thước hoặc ngày. Không có thao tác tải xuống, xem trước, xóa hay tải lên. Trang Tổ chức tách cây, quan hệ và chi tiết thành các vùng riêng để không chồng lấn trên điện thoại, máy tính bảng và màn hình máy tính rộng. Khi phiên hết hạn, trang hiển thị trạng thái riêng và nút thử lại.
 
-- **Console application detail and state-based sharing review:** the Ứng dụng
-  list now opens a full detail page with owning unit, registrant and approver,
-  registration/approval times, provided and used capabilities, sharing
-  relations and storage totals; technical identifiers are collapsed. The
-  Console no longer creates application registrations — applications register
-  through the API, and administrators can only approve or reject a pending
-  registration or revoke an existing application. Quyền truy cập is now a
-  state-based sharing table (proposed, effective, rejected, revoked, expired)
-  built from `GET /v1/trust/graph` and `audit.read` events; approve, reject and
-  revoke are the only actions, and reject/revoke require a reason before calling
-  the real Trust routes. Consents and emergency access became read-only
-  oversight pages with aggregate figures and status lists, and the Bí mật screen
-  was removed from navigation until a read-only listing API exists
-  (`console/REMOVED-UNTIL-API.md`).
+- **Chi tiết ứng dụng và xét duyệt chia sẻ theo trạng thái trong Console:** Danh sách Ứng dụng mở trang chi tiết đầy đủ, gồm đơn vị sở hữu, người đăng ký và người duyệt, thời điểm đăng ký và phê duyệt, năng lực cung cấp và sử dụng, quan hệ chia sẻ và tổng dung lượng lưu trữ. Mã định danh kỹ thuật được thu gọn. Ứng dụng đăng ký qua API, không còn đăng ký qua Console. Quản trị viên chỉ có thể phê duyệt hoặc từ chối đăng ký đang chờ, hoặc thu hồi ứng dụng hiện có. Trang Quyền truy cập hiển thị bảng chia sẻ theo trạng thái (đã đề xuất, có hiệu lực, bị từ chối, đã thu hồi, hết hạn) từ `GET /v1/trust/graph` và các sự kiện `audit.read`. Chỉ có thao tác phê duyệt, từ chối và thu hồi. Khi từ chối hoặc thu hồi, phải nhập lý do trước khi gọi API thực của Trust. Các trang chấp thuận và truy cập ngoại lệ chuyển sang chế độ giám sát chỉ đọc, có số liệu tổng hợp và danh sách trạng thái. Mục Bí mật được gỡ khỏi thanh điều hướng cho đến khi có API liệt kê chỉ đọc (`console/REMOVED-UNTIL-API.md`).
 
-- **Console feature traffic and read-only workflow dashboard:** Lưu lượng now
-  renders a fixed 60-minute table from `GET /v1/metrics/features?minutes=60`
-  with one row per feature, request/error counts, average and peak latency, a
-  hand-written per-minute SVG sparkline and a comparison bar, sorted by request
-  count. The longer 6-hour and 24-hour selectors are gone; Tổng quan keeps the
-  60-minute chart and the six latest requests. Quy trình is now observe-only:
-  `GET /v1/workflows/summary` drives the workflow cards, owning-product table
-  and step drawer, while `GET /v1/workflows/executions` drives a paginated case
-  table that omits current step, assignee, content and per-case progress.
-  Start, complete, cancel and trial-run controls and their client methods were
-  removed; a note states that administrators only observe and each unit's
-  application processes its own cases.
+- **Lưu lượng theo chức năng và bảng theo dõi quy trình chỉ đọc trong Console:** Trang Lưu lượng hiển thị bảng cố định 60 phút từ `GET /v1/metrics/features?minutes=60`. Mỗi chức năng có một dòng với số yêu cầu, số lỗi, độ trễ trung bình và cao nhất, biểu đồ SVG nhỏ vẽ thủ công theo từng phút và thanh so sánh. Bảng sắp xếp theo số yêu cầu. Bỏ lựa chọn 6 giờ và 24 giờ. Trang Tổng quan vẫn có biểu đồ 60 phút và sáu yêu cầu mới nhất. Trang Quy trình chỉ dùng để theo dõi. `GET /v1/workflows/summary` cung cấp dữ liệu cho thẻ quy trình, bảng liệt kê sản phẩm sở hữu quy trình và ngăn chi tiết các bước. `GET /v1/workflows/executions` cung cấp dữ liệu cho bảng hồ sơ có phân trang. Bảng không hiển thị bước hiện tại, người được giao, nội dung hoặc tiến độ từng hồ sơ. Bỏ các thao tác bắt đầu, hoàn tất, hủy và chạy thử cùng các phương thức client tương ứng. Ghi chú giải thích quản trị viên chỉ theo dõi, còn ứng dụng của từng đơn vị xử lý hồ sơ của đơn vị đó.
 
-- **Storage file browser and collection structure APIs:**
-  `GET /v1/storage/files` returns one level of an application's private file
-  tree with folder totals and partially masked file names, sizes, scan status
-  and timestamps. `GET /v1/storage/collections` returns inferred field names,
-  JSON types and fill rates from at most the 200 newest records of each
-  collection. Both require `audit.read`; the new migration 026 adds the private
-  `junctura_storage_collections_api` role and `core.storage_collections(jsonb)`.
-  Neither route returns record values, object keys, internal filer paths or
-  bytes. `npm run seed:health` now also writes deterministic Vietnamese document
-  folders (`ho-so/chuyen-tuyen/2026/...`, `ho-so/don-thuoc/...`,
-  `giay-to/ket-qua-xet-nghiem/...`) through the real scanned object flow.
+- **API duyệt tệp và đọc cấu trúc bộ sưu tập:** `GET /v1/storage/files` trả về một cấp trong cây tệp riêng của ứng dụng, gồm số lượng theo thư mục, tên tệp đã che một phần, kích thước, trạng thái quét và mốc thời gian. `GET /v1/storage/collections` suy ra tên trường, kiểu JSON và tỷ lệ có dữ liệu từ tối đa 200 bản ghi mới nhất của mỗi bộ sưu tập. Cả hai API yêu cầu `audit.read`. Migration mới 026 thêm vai trò riêng `junctura_storage_collections_api` và `core.storage_collections(jsonb)`. Hai API không trả về giá trị bản ghi, khóa đối tượng, đường dẫn nội bộ của trình quản lý tệp hay nội dung tệp. `npm run seed:health` cũng tạo các thư mục tài liệu tiếng Việt có kết quả nhất quán qua các lần chạy (`ho-so/chuyen-tuyen/2026/...`, `ho-so/don-thuoc/...`, `giay-to/ket-qua-xet-nghiem/...`) theo luồng lưu đối tượng có quét thực tế.
 
-- **Per-feature traffic and workflow summary:** `GET /v1/metrics/features` groups
-  the in-memory request counters by product feature and `GET /v1/workflows/summary`
-  returns a read-only dashboard of business workflows (owning product, steps,
-  running/completed/cancelled counts). Both require `audit.read`; neither can start,
-  approve or stop anything and neither exposes subject data.
-- **Console data, file and workflow overviews:** the Dữ liệu screen now reads
-  `GET /v1/storage/summary` and shows per-application collection counts, total
-  records and update times without exposing record content or write forms. A new
-  Kho tệp screen shows aggregate file counts, storage and quarantine per
-  application without file names or bytes, and is reachable from the Tệp function
-  card and chips rather than the sidebar. Quy trình lists every tenant case from
-  `GET /v1/workflows/executions` with Đang chờ / Đã duyệt / Bị từ chối filters,
-  friendly Vietnamese workflow names, the current step, responsible unit and a
-  horizontal progress row for running cases. The overview links the running-case
-  count to the waiting filter.
+- **Lưu lượng theo chức năng và tổng quan quy trình:** `GET /v1/metrics/features` nhóm bộ đếm yêu cầu trong bộ nhớ theo chức năng của sản phẩm. `GET /v1/workflows/summary` trả về bảng theo dõi quy trình nghiệp vụ chỉ đọc, gồm sản phẩm sở hữu, các bước và số lượt đang chạy, đã hoàn tất hoặc đã hủy. Cả hai API yêu cầu `audit.read`, không thể bắt đầu, phê duyệt hay dừng tác vụ và không để lộ dữ liệu của chủ thể.
+- **Tổng quan dữ liệu, tệp và quy trình trong Console:** Trang Dữ liệu đọc `GET /v1/storage/summary` và hiển thị số bộ sưu tập, tổng số bản ghi và thời điểm cập nhật theo ứng dụng. Trang không để lộ nội dung bản ghi hay biểu mẫu ghi dữ liệu. Trang Kho tệp mới hiển thị tổng số tệp, dung lượng lưu trữ và số tệp cách ly theo ứng dụng, không hiển thị tên hay nội dung tệp. Mở trang từ thẻ chức năng Tệp và các nút liên kết trên thẻ thay vì từ thanh bên. Trang Quy trình liệt kê mọi hồ sơ của tenant từ `GET /v1/workflows/executions`, với bộ lọc Đang chờ / Đã duyệt / Bị từ chối, tên quy trình dễ hiểu bằng tiếng Việt, bước hiện tại, đơn vị phụ trách và thanh tiến độ ngang cho hồ sơ đang chạy. Số hồ sơ đang chạy trên trang tổng quan liên kết đến bộ lọc Đang chờ.
 
-- **Storage summary API:** `GET /v1/storage/summary` returns aggregate record
-  counts per collection and application plus total file count, bytes,
-  quarantine count and last update time. It requires `audit.read`, uses the
-  private `junctura_storage_api` role added by migration 025, and never returns
-  record content, object keys, file names or bytes. Record counts come from the
-  real structured tables; file metadata is reduced from the object filer.
+- **API tổng quan lưu trữ:** `GET /v1/storage/summary` trả về số bản ghi theo bộ sưu tập và ứng dụng, cùng tổng số tệp, số byte, số tệp cách ly và thời điểm cập nhật gần nhất. API yêu cầu `audit.read` và dùng vai trò riêng `junctura_storage_api` do migration 025 thêm. API không trả về nội dung bản ghi, khóa đối tượng, tên hay nội dung tệp. Số bản ghi lấy từ các bảng dữ liệu có cấu trúc thực tế. Siêu dữ liệu tệp được tổng hợp từ trình quản lý tệp đối tượng.
 
-- **Workflow history API:** `GET /v1/workflows/executions` lists every workflow
-  execution of the caller tenant, newest first, with `limit` (1–100) and
-  `status=running|completed|cancelled`. Each row carries the real definition,
-  status, timestamps, a safe business title, the active step and candidate
-  groups for running executions; subject names, identifiers and workflow
-  variables are excluded. The route requires `audit.read` through the private
-  `junctura_workflow_audit_api` role.
+- **API lịch sử quy trình:** `GET /v1/workflows/executions` liệt kê mọi lượt thực thi quy trình của tenant bên gọi, mới nhất trước, với `limit` (1–100) và `status=running|completed|cancelled`. Mỗi dòng chứa định nghĩa thực tế, trạng thái, các mốc thời gian và tiêu đề nghiệp vụ có thể hiển thị an toàn. Với lượt đang chạy, dòng còn có bước hiện tại và các nhóm có thể nhận việc. Kết quả không có tên hay mã định danh chủ thể hoặc biến quy trình. API yêu cầu `audit.read` thông qua vai trò riêng `junctura_workflow_audit_api`.
 
-- **Business workflow definitions:** the local workflow initializer now deploys
-  fictional Vietnamese processes "Chuyển yêu cầu", "Xác minh bản ghi"
-  and "Xác minh chi phí" with named steps and assigned units.
-  `npm run seed:health` refreshes those definitions, starts pending and completed
-  executions for them, and distributes records and files across the scenario
-  applications. Its ClamAV check submits the harmless EICAR test string; the
-  upload is rejected and never published.
+- **Định nghĩa quy trình nghiệp vụ:** Trình khởi tạo quy trình cục bộ triển khai ba quy trình tiếng Việt giả lập "Chuyển yêu cầu", "Xác minh bản ghi" và "Xác minh chi phí", với các bước có tên và đơn vị được giao. `npm run seed:health` làm mới các định nghĩa này, tạo các lượt thực thi ở trạng thái chờ và đã hoàn tất, rồi phân bổ bản ghi và tệp cho các ứng dụng trong kịch bản. Bước kiểm tra ClamAV gửi chuỗi thử EICAR vô hại. Tệp tải lên bị từ chối và không được công bố.
 
-- **Directory shows only active relations:** migration 024 replaces
-  `core.directory_organizations(jsonb)` so `GET /v1/directory/organizations`
-  lists a trust relation only when its grant is `active` and unexpired.
-  Pending proposals, revoked grants and expired grants no longer appear as
-  granted access in the organization tree. Migration 022/023 stay immutable;
-  024 preserves the private role, ownership, ACLs and row limits.
+- **Danh bạ chỉ hiển thị quan hệ đang hoạt động:** Migration 024 thay `core.directory_organizations(jsonb)` để `GET /v1/directory/organizations` chỉ liệt kê quan hệ tin cậy khi quyền được cấp ở trạng thái `active` và chưa hết hạn. Đề xuất đang chờ, quyền đã thu hồi và quyền hết hạn không còn xuất hiện dưới dạng quyền đã cấp trong cây tổ chức. Migration 022/023 giữ nguyên. Migration 024 giữ vai trò riêng, quyền sở hữu, ACL và giới hạn số dòng.
 
-- **Console directory clarity:** the Tổ chức screen now shows the Junctura
-  platform card above a responsive grid of unit cards with right-angle SVG
-  connectors, no horizontal scrolling and no arrow labels overlapping buttons.
-  Unit cards show provided/used capability counts and relation counts; a
-  separate “Quan hệ giữa các đơn vị” list renders each trust relation as
-  provider → consumer · capability. Selecting a unit highlights only its
-  relations and opens an incoming/outgoing detail card; selecting the platform
-  card shows aggregate unit, relation and capability totals. The Người dùng
-  screen is a clear table with display name + job title, organisation, kind
-  (administrator/application), status and a “Xem quyền” drawer that lists
-  permissions in Vietnamese, plus organisation/kind filters, name/organisation
-  search and a “Bạn” badge for the signed-in operator. List screens across the
-  Console now use empty states that explain what the list is for, why it is
-  empty and what makes data appear.
+- **Danh bạ dễ đọc hơn trong Console:** Trang Tổ chức hiển thị thẻ nền tảng Junctura phía trên lưới thẻ đơn vị tự điều chỉnh theo màn hình. Các thẻ nối với nhau bằng đường SVG vuông góc. Trang không cuộn ngang và nhãn mũi tên không đè lên nút. Thẻ đơn vị hiển thị số năng lực cung cấp, số năng lực sử dụng và số quan hệ. Danh sách riêng “Quan hệ giữa các đơn vị” hiển thị từng quan hệ tin cậy theo dạng bên cung cấp → bên sử dụng · năng lực. Khi chọn đơn vị, sơ đồ chỉ làm nổi bật các quan hệ của đơn vị đó và mở thẻ chi tiết về các quan hệ đến và đi. Khi chọn thẻ nền tảng, sơ đồ hiển thị tổng số đơn vị, quan hệ và năng lực. Bảng Người dùng hiển thị tên kèm chức danh, tổ chức, loại (quản trị viên/ứng dụng) và trạng thái. Ngăn “Xem quyền” liệt kê quyền bằng tiếng Việt. Bảng có bộ lọc theo tổ chức hoặc loại, tìm kiếm theo tên hoặc tổ chức và nhãn “Bạn” cho người vận hành đang đăng nhập. Trên các trang danh sách, thông báo khi danh sách trống giải thích mục đích của danh sách, lý do chưa có dữ liệu và điều kiện để dữ liệu xuất hiện.
 
-- **Console operator shell:** the sidebar is now a flat seven-item menu
-  (Tổng quan, Việc cần duyệt, Ứng dụng, Năng lực, Người dùng, Tổ chức, Nhật ký
-  kiểm toán) plus Tài liệu API and Cài đặt. The Chức năng overlay drops the
-  identity and gateway cards, keeps the six shared-function cards and their
-  page chips, and the header count now matches those six cards. The overview
-  uses three tabs — Tổng quan, Lưu lượng and Nhật ký
-  request — with a hand-written SVG traffic chart, 1h/6h/24h aggregation and
-  status/method filters, all read from the real metrics API. Người dùng and Tổ
-  chức render the real directory principals and tenant/application relationship
-  tree (including labelled trust relations, collapse and pan, with the Junctura
-  root scrolled to the centre on open) with no sample data and no invented
-  organisation links.
+- **Giao diện Console cho người vận hành:** Thanh bên dùng menu phẳng với bảy mục (Tổng quan, Việc cần duyệt, Ứng dụng, Năng lực, Người dùng, Tổ chức, Nhật ký kiểm toán), cùng Tài liệu API và Cài đặt. Bảng Chức năng bỏ thẻ danh tính và cổng, giữ sáu thẻ chức năng chung và các nút liên kết đến trang tương ứng. Số ở tiêu đề khớp với sáu thẻ. Trang tổng quan có ba tab Tổng quan, Lưu lượng và Nhật ký request, với biểu đồ lưu lượng SVG vẽ thủ công, tổng hợp theo khoảng 1h/6h/24h và bộ lọc theo trạng thái hoặc phương thức. Toàn bộ dữ liệu lấy từ API số liệu thực tế. Người dùng và Tổ chức hiển thị các chủ thể danh bạ thực tế và cây quan hệ tenant/ứng dụng. Cây có nhãn quan hệ tin cậy, hỗ trợ thu gọn và kéo để di chuyển. Nút gốc Junctura được cuộn vào giữa khi mở. Hai trang không dùng dữ liệu mẫu hay liên kết tổ chức giả lập.
 
-- **Tenant directory APIs:** `GET /v1/directory/principals` lists the caller
-  tenant's enrolled management principals (subject, issuer, management client,
-  permissions, enabled) and `GET /v1/directory/organizations` returns the real
-  tenant/application tree with current trust relations labelled by the published
-  capability title. Both require `audit.read`, are read-only and `no-store`, and
-  use the private `junctura_directory_api` database role added by migration 022;
-  neither calls the Keycloak admin API or returns secrets. `GET /v1/identity`
-  also exposes the caller's own safe `preferred_username` as
-  `preferredUsername` for display.
+- **API danh bạ tenant:** `GET /v1/directory/principals` liệt kê các chủ thể quản trị đã đăng ký của tenant bên gọi (chủ thể, bên phát hành, client quản trị, quyền, trạng thái bật). `GET /v1/directory/organizations` trả về cây tenant/ứng dụng thực tế với các quan hệ tin cậy hiện tại, gắn nhãn theo tiêu đề năng lực đã công bố. Cả hai API yêu cầu `audit.read`, chỉ đọc, dùng `no-store` và vai trò cơ sở dữ liệu riêng `junctura_directory_api` do migration 022 thêm. Hai API không gọi API quản trị Keycloak và không trả về bí mật. `GET /v1/identity` cũng trả về `preferred_username` có thể hiển thị an toàn của chính bên gọi dưới tên `preferredUsername`.
 
-- **Principal profiles:** migration 023 adds nullable `display_name`,
-  `organization`, `job_title` and `kind` (`admin` or `application`) columns to
-  `app_private.principals` and replaces `core.directory_principals(jsonb)` so
-  `GET /v1/directory/principals` returns `displayName`, `organization`,
-  `jobTitle` and `kind` (each `null` when unset). The local `npm run seed:health`
-  fills three administrator profiles and two application profiles idempotently.
-  It also seeds real workflow requests, a small approval queue and subject
-  consents through the HTTP API; capability execution remains opt-in.
+- **Hồ sơ chủ thể:** Migration 023 thêm các cột có thể nhận giá trị null gồm `display_name`, `organization`, `job_title` và `kind` (`admin` hoặc `application`) vào `app_private.principals`. Migration này thay `core.directory_principals(jsonb)` để `GET /v1/directory/principals` trả về `displayName`, `organization`, `jobTitle` và `kind` (mỗi trường có giá trị `null` nếu chưa đặt). Lệnh cục bộ `npm run seed:health` điền ba hồ sơ quản trị viên và hai hồ sơ ứng dụng, có thể chạy lại mà không tạo bản trùng. Lệnh cũng tạo yêu cầu quy trình thực, một hàng chờ duyệt nhỏ và các chấp thuận của chủ thể qua API HTTP. Việc thực thi năng lực vẫn cần chủ động bật.
 
-- **Traffic metrics for the operator overview:** `GET /v1/metrics/traffic` returns
-  chronological one-minute buckets for the last `minutes` (default 60, max 1440) with
-  requests, 4xx/5xx errors, average and maximum latency, plus totals; `GET
-  /v1/metrics/requests` returns the newest observed requests (default 20, max 100).
-  Counters are real, in-memory observations recorded as responses finish, per Core
-  process, with no database or migration, and reset on restart. The request ring keeps
-  only method, normalized path (no query, fragment, tokens or identifiers), status and
-  duration. Both routes require `audit.read`, are `no-store`, reject non-GET with `405`
-  and malformed parameters with `400`.
+- **Số liệu lưu lượng cho trang tổng quan của người vận hành:** `GET /v1/metrics/traffic` trả về các nhóm số liệu từng phút theo thứ tự thời gian trong `minutes` phút gần nhất (mặc định 60, tối đa 1440), gồm số yêu cầu, số lỗi 4xx/5xx, độ trễ trung bình và cao nhất, cùng số liệu tổng hợp. `GET
+  /v1/metrics/requests` trả về các yêu cầu được ghi nhận gần nhất (mặc định 20, tối đa 100). Mỗi tiến trình Core ghi số liệu thực tế vào bộ nhớ khi gửi xong phản hồi. Không cần cơ sở dữ liệu hay migration. Bộ đếm được đặt lại khi khởi động lại. Bộ đệm vòng chỉ giữ phương thức, đường dẫn đã chuẩn hóa (không có truy vấn, fragment, token hay mã định danh), trạng thái và thời lượng yêu cầu. Cả hai API yêu cầu `audit.read`, dùng `no-store`, trả `405` nếu phương thức khác GET và `400` nếu tham số sai định dạng.
 
-- **Console password sign-in:** the login page is now a single form with username and
-  password fields, prefilled from the Git-ignored `/login-hints.json` when present, plus
-  a compact account picker when the file lists several accounts. SSO remains a secondary
-  action. The `junctura-console` Keycloak client enables the password grant for internal
-  environments only; production realms should disable `directAccessGrantsEnabled`.
+- **Đăng nhập Console bằng mật khẩu:** Trang đăng nhập dùng một biểu mẫu với tên người dùng và mật khẩu. Nếu có tệp `/login-hints.json` được Git bỏ qua, biểu mẫu điền sẵn các trường từ tệp này. Có bộ chọn tài khoản gọn khi tệp liệt kê nhiều tài khoản. SSO vẫn là lựa chọn phụ. Client Keycloak `junctura-console` chỉ bật cơ chế cấp quyền bằng mật khẩu cho môi trường nội bộ. Các realm production nên tắt `directAccessGrantsEnabled`.
 
-- **Context fixtures:** the example seed enrolls applications, publishes
-  example capabilities, and creates five provider-to-consumer trust relationships
-  through the real propose/approve/activate Trust API with separate owner and
-  approver identities. It then writes deterministic, entirely fictional
-  `benh-nhan`, `chuyen-tuyen`, `don-thuoc` records and referral objects through
-  the real v2 API. Idempotent, no direct database data writes, no secrets in
-  output.
+- **Dữ liệu mẫu theo kịch bản:** Trình tạo dữ liệu mẫu đăng ký ứng dụng, công bố năng lực mẫu và tạo năm quan hệ tin cậy từ bên cung cấp đến bên sử dụng. Trình dùng các thao tác đề xuất, phê duyệt và kích hoạt của API Trust thực, với danh tính chủ sở hữu và người duyệt riêng. Sau đó, trình ghi các bản ghi `benh-nhan`, `chuyen-tuyen`, `don-thuoc` và các đối tượng chuyển tuyến qua API v2 thực. Toàn bộ dữ liệu là giả lập và nhất quán giữa các lần chạy. Có thể chạy lại mà không tạo bản trùng. Không ghi trực tiếp vào cơ sở dữ liệu và không xuất bí mật.
 
-- **Audit event listing:** `GET /v1/audit-events` returns the caller tenant's protected audit
-  events, newest first, filtered by `since`/`until` with `limit` (max 100) and an opaque
-  `cursor`. Management principals with `audit.read` only; read-only, `no-store`, backed by
-  the existing `core.audit_query` (no migration). Documented as `listAuditEvents`.
+- **Liệt kê sự kiện kiểm toán:** `GET /v1/audit-events` trả về các sự kiện kiểm toán được bảo vệ của tenant bên gọi, mới nhất trước. Hỗ trợ lọc theo `since`/`until`, giới hạn `limit` (tối đa 100) và con trỏ `cursor` không cần bên gọi diễn giải. Chỉ chủ thể quản trị có `audit.read` mới dùng được. API chỉ đọc, dùng `no-store` và gọi `core.audit_query` hiện có, không cần migration. Tài liệu ghi API này dưới tên `listAuditEvents`.
 
-- **SDK on npm:** `sdk/node` is published as `@junctura/server-client` (Apache-2.0,
-  with npm provenance) by the `Publish SDK` workflow on a `sdk-vX.Y.Z` tag, so Layer 2
-  applications install it instead of copying it. New `redeemTicket()` and
-  `inputDigest()` for capability providers; `ExecutionContext` types now include
-  `emergency` and `justification`.
-- **Internal capability providers:** C4A/C4B can call Layer 2 services that run next
-  to the platform. Exact `https://*.internal` origins only, private (RFC 1918 / ULA)
-  addresses only, TLS verified solely against the operator's provider CA; all other
-  invocation controls unchanged. Configured with `C4A_INTERNAL_PROVIDER_ORIGINS`,
-  `C4B_INTERNAL_PROVIDER_ORIGINS` and `PROVIDER_CA_FILE`, plus `compose.providers.yaml`.
-- `npm run provider:pki -- <name>...`: dependency-free local provider CA and server
-  certificates (ECDSA P-256) in the Git-ignored `.junctura/pki`.
-- TLS verification failures such as an unknown issuer are reported as `tls_error`.
-- **Purpose-bound calls and "who accessed my data"** (migration 020): C4A requests may
-  carry `context: { purpose, dataSubject }`, bound into the idempotent request, sealed
-  into the audit chain (`execution.subject_accessed`, subject only as SHA-256) and passed
-  to the provider on redemption. `GET /v1/me/data-access` lists, for the signed-in person
-  only, the calls that named them. The SDK `execute()` accepts the context.
-- **Data subject consent and emergency access** (migration 021): calls that name a
-  person need that person's active consent for the consumer, capability and purpose,
-  re-checked at ticket redemption; people grant, list and revoke consents at
-  `/v1/me/consents`. Emergency (break-glass) calls with a justification skip consent,
-  are sealed (`execution.emergency_access`), shown to the person and reviewed by
-  `trust.approve` administrators at `/v1/emergency-accesses` (at most five pending per
-  consumer).
+- **SDK trên npm:** Quy trình `Publish SDK` phát hành `sdk/node` dưới tên `@junctura/server-client` (Apache-2.0, kèm thông tin xác minh nguồn gốc trên npm) khi có tag `sdk-vX.Y.Z`. Ứng dụng Tầng 2 có thể cài gói thay vì sao chép mã. Thêm `redeemTicket()` và `inputDigest()` cho bên cung cấp năng lực. Kiểu `ExecutionContext` có thêm `emergency` và `justification`.
+- **Bên cung cấp năng lực nội bộ:** C4A/C4B có thể gọi các dịch vụ Tầng 2 chạy cùng nền tảng. Chỉ chấp nhận origin khớp chính xác dạng `https://*.internal` và địa chỉ riêng (RFC 1918 / ULA). Chỉ dùng CA dành cho bên cung cấp của người vận hành để xác minh TLS. Các biện pháp kiểm soát lời gọi khác giữ nguyên. Cấu hình qua `C4A_INTERNAL_PROVIDER_ORIGINS`, `C4B_INTERNAL_PROVIDER_ORIGINS`, `PROVIDER_CA_FILE` và `compose.providers.yaml`.
+- `npm run provider:pki -- <name>...` tạo CA cục bộ cho bên cung cấp và chứng chỉ máy chủ (ECDSA P-256) trong `.junctura/pki`, thư mục được Git bỏ qua. Lệnh không cần gói phụ thuộc.
+- Lỗi xác minh TLS, chẳng hạn không nhận ra bên phát hành, được báo bằng `tls_error`.
+- **Lời gọi gắn với mục đích và mục "ai đã truy cập dữ liệu của tôi"** (migration 020) cho phép yêu cầu C4A mang `context: { purpose, dataSubject }`. Hệ thống gắn ngữ cảnh vào yêu cầu có thể gửi lại mà không lặp tác động, niêm phong ngữ cảnh trong chuỗi kiểm toán (`execution.subject_accessed`, chỉ ghi chủ thể dưới dạng SHA-256) và chuyển ngữ cảnh cho bên cung cấp khi sử dụng vé. `GET /v1/me/data-access` chỉ cho người đang đăng nhập xem các lời gọi có nêu họ. Hàm `execute()` của SDK nhận ngữ cảnh này.
+- **Chấp thuận của chủ thể dữ liệu và truy cập ngoại lệ** (migration 021) yêu cầu lời gọi nêu tên một người phải có chấp thuận còn hiệu lực của người đó cho bên sử dụng, năng lực và mục đích. Hệ thống kiểm tra lại chấp thuận khi sử dụng vé. Người dùng cấp, liệt kê và thu hồi chấp thuận tại `/v1/me/consents`. Lời gọi khẩn cấp theo cơ chế truy cập ngoại lệ (break-glass) có lý do được miễn yêu cầu chấp thuận. Các lượt này được niêm phong (`execution.emergency_access`), hiển thị cho người liên quan và được quản trị viên có quyền `trust.approve` xét duyệt tại `/v1/emergency-accesses` (tối đa năm lượt đang chờ cho mỗi bên sử dụng).
 
-## 0.1.0 — Layer 1 release (2026-11-04)
+## 0.1.0 - Phát hành Tầng 1 (2026-11-04)
 
-First public release of the Junctura DX-OS Layer 1 platform for OLP'26: a headless
-core that lets independent applications share data and capabilities with explicit,
-expiring, revocable and audited permission.
+Bản phát hành công khai đầu tiên của nền tảng Junctura DX-OS Tầng 1 cho OLP'26.
+Lõi không có giao diện riêng, cho phép các ứng dụng độc lập chia sẻ dữ liệu và
+năng lực bằng quyền cấp rõ ràng, có thời hạn, có thể thu hồi và được kiểm toán.
 
-### Platform
-- Five headless Foundation services behind one Nginx gateway: Keycloak SSO,
-  PostgreSQL/PostgREST with row-level security, SeaweedFS with ClamAV ingress
-  scanning, Flowable workflows and OpenBao secrets.
-- Capability Services: application registration with independent approval, expiring
-  resource shares, C1 Registry, C2 cross-app trust, C3 compatibility resolver,
-  opt-in C4A invocation and C4B composition, and protected audit.
-- **Tamper-evident audit** (migration 018): per-tenant SHA-256 hash chain over the
-  protected audit log and `POST /v1/audit-events/verify` (requires `audit.read`).
-  Detects modified, deleted, reordered and truncated sealed events; never seals over
-  a broken chain.
-- **Trust graph** (migration 019): read-only `GET /v1/trust/graph` returns the tenant's
-  applications and direct grants with effective state and expiry (administrators see
-  the tenant, writers only providers they own).
-- Gateway JSON access log with request IDs (paths only, no query strings or headers).
+### Nền tảng
+
+- Năm dịch vụ Foundation không có giao diện riêng, nằm sau một cổng Nginx: Keycloak SSO, PostgreSQL/PostgREST với bảo mật cấp dòng, SeaweedFS với ClamAV quét dữ liệu đầu vào, quy trình Flowable và bí mật OpenBao.
+- Dịch vụ Capability hỗ trợ đăng ký ứng dụng với phê duyệt độc lập và chia sẻ tài nguyên có thời hạn. Các mô-đun gồm sổ đăng ký C1, quan hệ tin cậy giữa ứng dụng C2, xác định khả năng tương thích C3, gọi năng lực C4A và kết hợp năng lực C4B (cả hai cần chủ động bật), cùng chức năng kiểm toán được bảo vệ.
+- **Phát hiện chỉnh sửa nhật ký kiểm toán** (migration 018) dùng chuỗi băm SHA-256 theo tenant trên nhật ký kiểm toán được bảo vệ và `POST /v1/audit-events/verify` (yêu cầu `audit.read`). Hệ thống phát hiện sự kiện đã niêm phong bị sửa, xóa, đổi thứ tự hoặc cắt bớt. Không niêm phong thêm khi chuỗi đã đứt.
+- **Sơ đồ tin cậy** (migration 019) cung cấp API chỉ đọc `GET /v1/trust/graph`, trả về ứng dụng của tenant và quyền cấp trực tiếp, kèm trạng thái hiệu lực và thời điểm hết hạn. Quản trị viên xem được toàn tenant. Người có quyền ghi chỉ xem được các bên cung cấp do mình sở hữu.
+- Nhật ký truy cập Gateway ở dạng JSON, có ID yêu cầu. Chỉ ghi đường dẫn, không ghi chuỗi truy vấn hay header.
 
 ### Console
-- **Capability sharing** screen with an interactive trust graph: state filters,
-  expiring-soon hints and one-click revocation with a required reason.
-- **Verify integrity** card on the Security screen for the audit hash chain.
-- Capability screens now reflect the implemented C1–C4B modules instead of the old
-  "planned" roadmap; Console, SDK and platform share version 0.1.0.
 
-### Operations and developer experience
-- `npm run app:enroll -- <name>`: one-command local enrollment of a Layer-2 backend
-  application with separated demo owner/approver and an ignored per-app env file.
-- `npm run backup` / `npm run restore`: checksummed backups of the identity, data and
-  workflow databases and the object volume; restore verifies, takes a safety backup,
-  recreates databases with original ACLs/RLS and restarts the stack.
-- Local demos through the real Gateway: `npm run trust:demo` (four sample apps, three
-  published capabilities, active, expiring, pending and revoked grants; `-- token`
-  prints an approver token for the Console) and `npm run audit:demo` (verify, tamper,
-  restore). Shared demo identity helpers live in `scripts/lib/demo-stack.mjs`.
-- Packaging accepts final semantic versions and writes a reproducible `.tar.gz` with
-  its own SHA-256 sidecar; `release:verify` checks both. GitHub Release steps documented.
-- Issue templates for bugs and tasks.
-- Every tracked file that can hold a comment now carries an inline SPDX header
-  (Markdown, HTML, SVG, TypeScript config, ignore files); `npm run check` enforces it and
-  REUSE.toml covers only comment-hostile files. README explains the license and its terms.
+- Màn hình **Chia sẻ năng lực** có sơ đồ tin cậy tương tác, bộ lọc trạng thái, thông báo sắp hết hạn và thao tác thu hồi bằng một lần bấm với lý do bắt buộc.
+- Thẻ **Xác minh tính toàn vẹn** trên màn hình Bảo mật dùng để kiểm tra chuỗi băm kiểm toán.
+- Các màn hình năng lực hiển thị các mô-đun C1–C4B đã triển khai thay cho lộ trình "dự kiến" cũ. Console, SDK và nền tảng dùng chung phiên bản 0.1.0.
 
-### Project
-- **Renamed from Rosetta to Junctura DX-OS** (Latin for "joint") before the first
-  release, everywhere: code, SDK (`createJuncturaClient`), settings (`JUNCTURA_*`),
-  database names and roles (`junctura_*`), Keycloak realm `junctura`, capability URNs
-  (`urn:junctura:`), Compose project `junctura`, Console branding and J monogram logo.
-  Pre-release local installations are recreated on the next `npm run local:up`
-  (new Compose project and volumes; old `rosetta` volumes are left untouched).
-  Migration checksums, contract digests and fixtures were regenerated for the new names.
-- Vietnamese product README with architecture, security model, quick start and API
-  overview.
-- Internal engineering notes renamed to `ENGINEERING_HISTORY.md` and
-  `IMPLEMENTATION_BACKLOG.md`.
+### Vận hành và trải nghiệm nhà phát triển
 
-### Known issues
-- Upstream container images carry unresolved advisories recorded in
-  `docs/SECURITY.md`.
-- Loopback-only local installation; production deployment, TLS termination and HA are
-  out of scope for this release. Human delegation is not implemented.
+- `npm run app:enroll -- <name>` đăng ký ứng dụng backend Tầng 2 cục bộ bằng một lệnh. Vai trò chủ sở hữu và người duyệt demo được tách riêng. Tệp biến môi trường theo ứng dụng nằm trong danh sách bỏ qua.
+- `npm run backup` / `npm run restore` sao lưu các cơ sở dữ liệu danh tính, dữ liệu và quy trình, cùng volume lưu đối tượng, kèm mã kiểm tra. Khi khôi phục, lệnh xác minh bản sao, tạo bản sao dự phòng, tạo lại cơ sở dữ liệu với ACLs/RLS ban đầu và khởi động lại stack.
+- Chạy demo cục bộ qua Gateway thực. `npm run trust:demo` tạo bốn ứng dụng mẫu, ba năng lực đã công bố và quyền đang hoạt động, sắp hết hạn, đang chờ hoặc đã thu hồi. `-- token` in token của người duyệt để dùng trong Console. `npm run audit:demo` xác minh, chỉnh sửa thử và khôi phục. Các hàm dùng chung cho danh tính demo nằm trong `scripts/lib/demo-stack.mjs`.
+- Công cụ đóng gói chấp nhận phiên bản chính thức theo quy tắc đánh phiên bản ngữ nghĩa và tạo tệp `.tar.gz` có thể tái lập, kèm tệp mã SHA-256 riêng. `release:verify` kiểm tra cả hai tệp. Tài liệu ghi các bước tạo bản phát hành trên GitHub.
+- Thêm mẫu issue cho lỗi và công việc.
+- Mọi tệp được theo dõi có hỗ trợ chú thích đều có dòng SPDX trong tệp (Markdown, HTML, SVG, cấu hình TypeScript, tệp khai báo bỏ qua). `npm run check` kiểm tra yêu cầu này. REUSE.toml chỉ áp dụng cho tệp không hỗ trợ chú thích. README giải thích giấy phép và các điều khoản.
 
-## 0.1.0-rc.1 — local candidate preparation (2026-11-02)
+### Dự án
 
-- Preserve the implemented five Foundation services and opt-in bounded C1–C4B.
-- Reject missing historical migration files and duplicate versions before applying SQL;
-  preserve migration bytes 001–017 and existing checksum/lock/drift controls.
-- Check side-effect module imports and close workers on listener startup errors.
-- Upgrade development-only Vitest to 4.1.12 after Node/Vite compatibility assessment.
-- Generate grouped local configuration, provide doctor and start/stop/status commands,
-  and require configured Foundation readiness in the host healthcheck.
-- Add a dependency-free server-side Node ESM client and executable synthetic example.
-- Improve operator/developer onboarding and Console links; preserve upstream UI notices.
-- Prepare allowlisted source archives, exact source manifests, checksums and release guides.
-- Record dependency/container scan findings honestly; production and final publication
-  remain deferred. See docs/SECURITY_REVIEW.md and implementation status for open gates.
+- **Đổi tên từ Rosetta thành Junctura DX-OS** (tên Junctura trong tiếng Latinh nghĩa là "mối nối") trước bản phát hành đầu tiên. Tên mới áp dụng cho mã, SDK (`createJuncturaClient`), cấu hình (`JUNCTURA_*`), tên và vai trò cơ sở dữ liệu (`junctura_*`), realm Keycloak `junctura`, URN năng lực (`urn:junctura:`), dự án Compose `junctura`, nhận diện Console và logo chữ J. Bản cài đặt cục bộ trước phát hành được tạo lại khi chạy `npm run local:up` lần tới, với dự án Compose và volume mới. Các volume `rosetta` cũ giữ nguyên. Mã kiểm tra migration, digest hợp đồng và dữ liệu kiểm thử được tạo lại theo tên mới.
+- README sản phẩm bằng tiếng Việt gồm kiến trúc, mô hình bảo mật, hướng dẫn bắt đầu nhanh và tổng quan API.
+- Đổi tên ghi chú kỹ thuật nội bộ thành `ENGINEERING_HISTORY.md` và `IMPLEMENTATION_BACKLOG.md`.
 
-Earlier implementation history and exact verification checkpoints remain in
-Git history.
+### Vấn đề đã biết
 
-### Fixed
+- Các image container từ nguồn phát hành còn cảnh báo chưa xử lý, được ghi trong `docs/SECURITY.md`.
+- Chỉ cài đặt cục bộ qua loopback. Triển khai production, kết thúc TLS và HA nằm ngoài phạm vi bản phát hành này. Chưa triển khai ủy quyền cho người dùng.
 
-- `npm run directory:provision` now allows the `PUBLIC_URL` origin on the `junctura-console` client, so the Console can sign in behind a real domain instead of failing with `invalid_origin`.
+## 0.1.0-rc.1 - Chuẩn bị bản phát hành thử nghiệm cục bộ (2026-11-02)
+
+- Giữ năm dịch vụ Foundation đã triển khai và các mô-đun C1–C4B có giới hạn, cần chủ động bật.
+- Từ chối khi thiếu tệp migration cũ hoặc trùng phiên bản trước khi áp dụng SQL. Giữ nguyên nội dung từng byte của migration 001–017 và các cơ chế xác minh mã kiểm tra, khóa và phát hiện sai lệch hiện có.
+- Kiểm tra các lệnh import mô-đun có tác dụng phụ và đóng worker khi bộ lắng nghe gặp lỗi khởi động.
+- Nâng Vitest chỉ dùng trong phát triển lên 4.1.12 sau khi đánh giá khả năng tương thích với Node/Vite.
+- Tạo cấu hình cục bộ theo nhóm, cung cấp các lệnh doctor và start/stop/status, đồng thời yêu cầu các dịch vụ Foundation đã cấu hình ở trạng thái sẵn sàng khi kiểm tra trên máy chủ.
+- Thêm client Node ESM phía máy chủ không cần gói phụ thuộc và ví dụ giả lập có thể chạy.
+- Cải thiện hướng dẫn bắt đầu cho người vận hành và nhà phát triển, cùng các liên kết trong Console. Giữ thông báo giao diện từ nguồn gốc.
+- Chuẩn bị gói mã nguồn theo danh sách cho phép, danh mục tệp nguồn chính xác, mã kiểm tra và hướng dẫn phát hành.
+- Ghi đúng các phát hiện khi quét gói phụ thuộc và container. Việc triển khai production và công bố bản chính thức vẫn hoãn. Xem docs/SECURITY_REVIEW.md và trạng thái triển khai để biết các điều kiện còn chờ đáp ứng.
+
+Lịch sử triển khai trước đó và các mốc xác minh chính xác vẫn được lưu trong
+lịch sử Git.
+
+### Sửa lỗi
+
+- `npm run directory:provision` cho phép origin `PUBLIC_URL` trên client `junctura-console`, giúp Console đăng nhập qua tên miền thực mà không gặp lỗi `invalid_origin`.
