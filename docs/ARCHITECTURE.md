@@ -45,53 +45,23 @@ Các ứng dụng đang chuyển dữ liệu sang Tầng 1. Khi chuyển xong, �
 [compose.yaml](../compose.yaml) chạy một tiến trình Core trên Node.js cùng các dịch vụ cung cấp hạ tầng trong mạng riêng và các tác vụ khởi tạo:
 
 ```mermaid
-flowchart TB
-  Client["Browser / API client"] --> Gateway
-  Client --> Console
-  subgraph Edge["edge"]
-    Gateway["gateway: Nginx"]
-    Console["console: optional profile console"]
-    Core["core: router, authorization and logical modules"]
-  end
-  subgraph IdentityNet["identity: internal"]
-    Identity["identity: Keycloak"]
-  end
-  subgraph DataNet["data: internal"]
-    Migrate["data-migrate: numbered SQL migrations"]
-    Data["data: PostgREST"]
-  end
-  subgraph ObjectsNet["objects: internal"]
-    Objects["objects: SeaweedFS"]
-  end
-  subgraph ScannerNet["scanner: internal"]
-    Scanner["clamav: ClamAV"]
-  end
-  subgraph SecretsNet["secrets: internal"]
-    SecretsInit["secrets-init: initialize / unseal"]
-    Secrets["secrets: OpenBao"]
-  end
-  subgraph WorkflowNet["workflow: internal"]
-    WorkflowInit["workflow-init: provision definitions"]
-    Workflow["workflow: Flowable REST"]
-  end
-  Database["database: PostgreSQL<br/>identity, data and workflow databases / separate roles"]
-  Gateway -->|"auth_request /internal/auth and /v1, /v2 APIs"| Core
-  Gateway -->|"/identity/ passthrough"| Identity
-  Core -->|"live introspection"| Identity
-  Core -->|"signed assertions / RPCs / RLS"| Data
-  Core -->|"generated object paths"| Objects
-  Core -->|"scan before publish"| Scanner
-  Core --> Secrets
-  Core -->|"tenant-checked REST"| Workflow
-  SecretsInit --> Secrets
-  WorkflowInit --> Workflow
-  Migrate --> Database
-  Identity --> Database
-  Data --> Database
-  Workflow --> Database
+flowchart LR
+  User["Người dùng và ứng dụng"] --> Gateway["Cổng API<br/>(Nginx)"]
+  Admin["Người vận hành"] --> Console["Console<br/>(tùy chọn)"] --> Gateway
+  Gateway --> Core["Core<br/>kiểm tra quyền, điều phối"]
+  Gateway --> Identity["Đăng nhập<br/>(Keycloak)"]
+  Core --> Identity
+  Core --> Data["Dữ liệu có cấu trúc<br/>(PostgREST)"]
+  Core --> Workflow["Quy trình<br/>(Flowable)"]
+  Core --> Files["Lưu tệp<br/>(SeaweedFS)"]
+  Core --> Scanner["Quét mã độc<br/>(ClamAV)"]
+  Core --> Secrets["Khóa bí mật<br/>(OpenBao)"]
+  Identity --> DB[("PostgreSQL")]
+  Data --> DB
+  Workflow --> DB
 ```
 
-Sơ đồ nhóm các dịch vụ hạ tầng theo mạng. Một dịch vụ có thể tham gia nhiều mạng. Bảng dưới đây liệt kê đầy đủ các dịch vụ trên từng mạng.
+Sơ đồ chỉ vẽ đường gọi chính: mọi yêu cầu đi qua cổng API, Core kiểm tra quyền rồi mới gọi các dịch vụ phía sau. Tệp luôn được quét mã độc trước khi lưu. Các dịch vụ phía sau chạy trong mạng nội bộ riêng; danh sách mạng ở bảng dưới.
 
 | Mạng | Dịch vụ |
 | --- | --- |
