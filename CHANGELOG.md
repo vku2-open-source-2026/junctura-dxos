@@ -176,7 +176,7 @@ All notable changes to Junctura are recorded here. Versions follow
 - **Plainer Console text (issue #29):** the Vietnamese and English Console text drops
   unexplained jargon ("tenant", "token", "idempotency key", "digest", ...) in
   favour of one shared set of terms, documented in
-  [docs/CONSOLE_GLOSSARY.md](docs/archive/CONSOLE_GLOSSARY.md). Developer areas (API
+  the Console glossary. Developer areas (API
   reference, security details) keep technical names. No behavior or i18n key
   changes.
 
@@ -212,7 +212,7 @@ All notable changes to Junctura are recorded here. Versions follow
   local `admin1`–`admin3` Keycloak users, upserts their Console permissions and
   writes the Git-ignored browser login hints, and `npm run demo:console` rebuilds
   the packaged Console. The packaged Nginx now serves a readable `/login-hints.json` without
-  changing the `/api` allowlist. See [the demo server guide](docs/archive/COMPETITION_DEMO.md).
+  changing the `/api` allowlist. See the demo server guide in `docs/OPERATIONS.md`.
 
 - **Console layout cleanup:** Tổ chức now uses a full-width tree with an anchored detail note, Cài đặt uses the full width, Tài liệu opens the guide from the sidebar, and record collections are labelled datasets.
 
@@ -472,14 +472,14 @@ expiring, revocable and audited permission.
   (new Compose project and volumes; old `rosetta` volumes are left untouched).
   Migration checksums, contract digests and fixtures were regenerated for the new names.
 - Vietnamese product README with architecture, security model, quick start and API
-  overview; the full English reference is `docs/README_EN.md`, and
+  overview; 
   `docs/OLP_REQUIREMENTS.md` maps the contest requirements.
 - Internal engineering notes renamed to `ENGINEERING_HISTORY.md` and
   `IMPLEMENTATION_BACKLOG.md`.
 
 ### Known issues
 - Upstream container images carry unresolved advisories recorded in
-  [docs/SECURITY_REVIEW.md](docs/archive/SECURITY_REVIEW.md).
+  `docs/SECURITY.md`.
 - Loopback-only local installation; production deployment, TLS termination and HA are
   out of scope for this release. Human delegation is not implemented.
 
@@ -499,7 +499,7 @@ expiring, revocable and audited permission.
   remain deferred. See docs/SECURITY_REVIEW.md and implementation status for open gates.
 
 Earlier implementation history and exact verification checkpoints remain in
-[the engineering history](docs/archive/architecture/ENGINEERING_HISTORY.md) and Git.
+Git history.
 
 ### Fixed
 
