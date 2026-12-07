@@ -1,11 +1,11 @@
 <!-- SPDX-FileCopyrightText: 2026 Junctura Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Temporary business workflow samples
+# Mẫu quy trình nghiệp vụ tạm thời
 
-These BPMN files are temporary samples, preserved unchanged for reference. They
-are not deployed by default and are not included in the Core image. They will
-move to a Layer-2 application repository.
+Các tệp BPMN này là mẫu tạm thời và được giữ nguyên để tham khảo. Theo mặc
+định, các tệp này không được triển khai và không có trong ảnh Core. Các tệp
+sẽ được chuyển sang kho mã của một ứng dụng Layer-2.
 
-Applications supply their own workflow directory through
-`WORKFLOW_DEFINITIONS_DIR`. See the [deployment policy](../../docs/CORE_API.md#business-workflow-definitions).
+Mỗi ứng dụng chỉ định thư mục quy trình riêng qua
+`WORKFLOW_DEFINITIONS_DIR`. Xem [chính sách triển khai](../../docs/CORE_API.md#business-workflow-definitions).
