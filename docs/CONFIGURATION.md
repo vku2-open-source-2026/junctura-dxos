@@ -5,7 +5,7 @@
 
 ## Trình cài
 
-Trình cài cần Bash, `curl` hoặc `wget`, `tar` và Docker với Linux container và Compose từ 2.20. Trên Windows, chạy trình cài trong WSL2. Trình cài cảnh báo máy dưới khoảng 8 GB RAM có thể khởi động stack chậm. Xem [lệnh cài tự động](GETTING_STARTED.md#install-start-inspect-and-stop) và [ví dụ đổi cổng](LOCAL_SETUP.md#dùng-trình-cài-tự-động).
+Trình cài cần Bash, `curl` hoặc `wget`, `tar` và Docker với Linux container và Compose từ 2.20. Trên Windows, chạy trình cài trong WSL2. Trình cài cảnh báo máy dưới khoảng 8 GB RAM có thể khởi động stack chậm. Xem [lệnh cài tự động](GETTING_STARTED.md#cài-đặt-khởi-động-kiểm-tra-trạng-thái-và-dừng) và [ví dụ đổi cổng](LOCAL_SETUP.md#dùng-trình-cài-tự-động).
 
 | Biến | Mặc định | Tác dụng |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Trình cài cần Bash, `curl` hoặc `wget`, `tar` và Docker với Linux conta
 
 ## Docker Compose
 
-Khi đổi cổng API, cập nhật `PUBLIC_URL` theo địa chỉ truy cập để Keycloak phát token với đúng định danh bên phát hành. Với stack đã chạy, làm theo [quy trình đổi PUBLIC_URL](OPERATIONS.md#changing-public_url-on-a-running-deployment).
+Khi đổi cổng API, cập nhật `PUBLIC_URL` theo địa chỉ truy cập để Keycloak phát token với đúng định danh bên phát hành. Với stack đã chạy, làm theo [quy trình đổi PUBLIC_URL](OPERATIONS.md#đổi-public_url-trên-hệ-thống-đang-chạy).
 
 | Biến | Bắt buộc | Mặc định | Tác dụng |
 | --- | --- | --- | --- |
@@ -28,4 +28,4 @@ Khi đổi cổng API, cập nhật `PUBLIC_URL` theo địa chỉ truy cập đ
 | `C4A_ENABLED`, `C4B_ENABLED` | Không | `false` | Bật gọi năng lực trực tiếp hoặc ghép nhiều năng lực. |
 | `C4A_PROVIDER_ORIGINS`, `C4B_PROVIDER_ORIGINS` | Khi dùng provider qua HTTPS công khai | `[]` | Mảng JSON chứa các origin HTTPS được phép cho từng chế độ. |
 
-`npm run setup` cũng tạo thông tin xác thực cho PostgreSQL, Keycloak, Flowable và các client dịch vụ. Xem [mẫu cấu hình](../.env.example), [hướng dẫn cấu hình nhà cung cấp năng lực](CAPABILITIES.md#capability-execution) và [ghi chú nâng cấp](RELEASE.md).
+`npm run setup` cũng tạo thông tin xác thực cho PostgreSQL, Keycloak, Flowable và các client dịch vụ. Xem [mẫu cấu hình](../.env.example), [hướng dẫn cấu hình nhà cung cấp năng lực](CAPABILITIES.md#thực-thi-năng-lực) và [ghi chú nâng cấp](RELEASE.md).

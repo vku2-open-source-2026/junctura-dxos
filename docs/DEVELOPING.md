@@ -356,4 +356,4 @@ Hệ thống đặt lại các chỉ số khi khởi động lại. Không có m
 
 ## Diễn tập cài đặt từ mã nguồn
 
-Sau khi đóng gói bản ứng viên phát hành, chạy một lượt cài đặt sạch. Ghi lại thời gian cài đặt trong PR phát hành tương ứng. Xem [Cài đặt mới trong môi trường cách ly](RELEASE.md#fresh-isolated-installation).
+Sau khi đóng gói bản ứng viên phát hành, chạy một lượt cài đặt sạch. Ghi lại thời gian cài đặt trong PR phát hành tương ứng. Xem [Cài đặt mới trong môi trường cách ly](RELEASE.md#cài-đặt-mới-trong-môi-trường-cô-lập).

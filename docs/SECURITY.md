@@ -57,7 +57,7 @@ không hợp lệ, 403 nếu bên gọi không đáp ứng điều kiện về t
 Bên gọi còn cần vai trò `core-writer` để thay đổi bản ghi, đối tượng hoặc quyền chia sẻ.
 
 Mỗi mục đang bật trong `app_private.principals` được định danh bằng khóa
-`(tenant_id, issuer, subject, management_client)` và cấp các [quyền](CAPABILITIES.md#permissions)
+`(tenant_id, issuer, subject, management_client)` và cấp các [quyền](CAPABILITIES.md#quyền-hạn)
 sau.
 
 | Quyền | Phạm vi quyền, tùy theo kiểm tra của từng thao tác |

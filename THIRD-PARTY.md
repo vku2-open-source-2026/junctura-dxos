@@ -6,7 +6,7 @@
 Original Junctura code is Apache-2.0; upstream components retain their own terms.
 No third-party application source is copied. Entries describe separately fetched
 runtime/development components and their obligations. See
-[docs/DEVELOPING.md](docs/DEVELOPING.md#licensing-and-third-party-policy) for the approved project policy.
+[docs/DEVELOPING.md](docs/DEVELOPING.md#giấy-phép-và-chính-sách-bên-thứ-ba) for the approved project policy.
 
 | Component | Version | Upstream and license | Use and obligations |
 | --- | --- | --- | --- |

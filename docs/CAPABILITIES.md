@@ -46,7 +46,7 @@ Không có quyền nào dưới đây được cấp mặc định.
 | `compositions.write` | Backend của bên sử dụng được ghi danh rõ ràng. Được tạo kế hoạch. Chủ sở hữu và bên có quyền ghi được phép quản lý bản nháp và vòng đời. |
 | `compositions.publish` | Quản trị viên kế hoạch phối hợp của tenant. Được đọc dữ liệu quản trị và công bố kế hoạch. |
 | `compositions.approve` | Người phê duyệt độc lập đã ghi danh. Được quyết định việc công bố kế hoạch phối hợp. |
-| `audit.read` | Chủ thể quản trị đã ghi danh. Được đọc và xác minh dữ liệu kiểm toán của tenant. Xem [SECURITY.md](SECURITY.md#audit). |
+| `audit.read` | Chủ thể quản trị đã ghi danh. Được đọc và xác minh dữ liệu kiểm toán của tenant. Xem [SECURITY.md](SECURITY.md#kiểm-toán). |
 
 Ghi danh người dùng quản trị và ghi danh subject của backend là hai xác nhận riêng. Việc đăng ký,
 chia sẻ và sử dụng Console không cấp quyền. Kết quả kiểm tra theo thời gian thực cung cấp bên phát hành,
@@ -89,7 +89,7 @@ COMMIT;
 ```
 
 Gắn ID người dùng đã xác minh của tài khoản dịch vụ phía backend vào `resource_subject` để tra cứu,
-gọi năng lực, đổi vé và sử dụng v2. Xem [ủy quyền theo tài nguyên](SECURITY.md#resource-authorization).
+gọi năng lực, đổi vé và sử dụng v2. Xem [ủy quyền theo tài nguyên](SECURITY.md#phân-quyền-tài-nguyên).
 Ghi lại thay đổi của người vận hành theo quy trình kiểm soát thay đổi. Chủ thể có `enabled=false`
 không thể quản trị qua API. Khi bản ghi ghi danh bị vô hiệu hóa, ứng dụng không thể đăng ký mới hoặc kích hoạt.
 
@@ -188,7 +188,7 @@ Nội dung đã công bố là bất biến. Thu hồi là trạng thái cuối.
 `capability_conflict`, `immutable_version`, `validation_required` hoặc `approval_stale`.
 Manifest không hợp lệ trả về 422 `invalid_manifest` kèm các lỗi phát hiện được.
 Các bản ghi kiểm toán bắt buộc, gồm báo cáo kiểm tra và việc sử dụng quyết định phê duyệt, được ghi trong
-cùng giao dịch với thay đổi. Xem [SECURITY.md](SECURITY.md#audit) để biết cách truy cập dữ liệu kiểm toán.
+cùng giao dịch với thay đổi. Xem [SECURITY.md](SECURITY.md#kiểm-toán) để biết cách truy cập dữ liệu kiểm toán.
 
 ### Phạm vi hiển thị trong danh mục
 

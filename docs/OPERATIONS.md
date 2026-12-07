@@ -64,7 +64,7 @@ OpenBao `junctura-core`, phiên bản và giá trị kiểm tra của migration,
 
 `npm run reconcile -- --apply` bổ sung mục còn thiếu trong Keycloak và cập nhật chính sách OpenBao được quản lý.
 Xem lại các thiết lập Keycloak hiện có bị sai lệch trước khi chỉnh sửa. Nếu cơ sở dữ liệu có sai lệch, dùng
-trình chạy migration theo hướng dẫn trong [Migration cơ sở dữ liệu](DEVELOPING.md#database-migrations).
+trình chạy migration theo hướng dẫn trong [Migration cơ sở dữ liệu](DEVELOPING.md#migration-cơ-sở-dữ-liệu).
 
 Core, Data, SeaweedFS và các dịch vụ chạy liên tục khác tuân theo chính sách khởi động lại của Compose.
 Chạy `test:self-heal` trên hệ thống phát triển biệt lập hoặc trong CI. Bộ kiểm thử kết thúc tiến trình Core đang chạy.
@@ -122,7 +122,7 @@ Sau khi kích hoạt ứng dụng, cấp AppRole chỉ đọc theo đúng UUID �
 Với bản triển khai Compose hiện có, chạy lại `secrets-init` để áp dụng ACL mới của Core và bật AppRole.
 Làm bước này trước khi phê duyệt hoặc luân chuyển client ứng dụng. Nếu chạy ứng dụng cục bộ, nhà phát triển có thể
 mở cổng trên loopback qua `infra/openbao/compose.bootstrap.yaml`. Xem
-[Khởi tạo kết nối ứng dụng](GETTING_STARTED.md#bootstrap-a-server-side-application).
+[Khởi tạo kết nối ứng dụng](GETTING_STARTED.md#khởi-tạo-ứng-dụng-phía-máy-chủ).
 
 Để luân chuyển token Core, dùng thông tin xác thực của người vận hành để thu hồi token cũ, xóa `core-token`
 khỏi `openbao-init`, chạy `docker compose run --rm secrets-init`, rồi chạy
@@ -372,7 +372,7 @@ Gateway ([infra/nginx/default.conf](../infra/nginx/default.conf)) phục vụ `/
 cùng origin với Console. Để đăng nhập, dùng chung một origin cho Gateway và Console. Định tuyến `/identity/`
 đến Gateway và mọi đường dẫn khác đến Console, như trong cấu hình Nginx cho demo công khai bên dưới.
 Máy chủ phát triển Vite chuyển tiếp cả `/identity` và `/api`. Xem
-[Quy ước proxy của Console đóng gói](CONSOLE.md#packaged-proxy-contract).
+[Quy ước proxy của Console đóng gói](CONSOLE.md#quy-ước-của-proxy-trong-bản-đóng-gói).
 
 ## Máy chủ demo công khai
 
