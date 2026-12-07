@@ -190,7 +190,7 @@ Tài liệu này ghi lại mọi thay đổi đáng chú ý của Junctura. Các
 
 ## 0.1.0 - Phát hành Tầng 1 (2026-11-04)
 
-Bản phát hành công khai đầu tiên của nền tảng Junctura DX-OS Tầng 1 cho OLP'26.
+Bản phát hành công khai đầu tiên của nền tảng Junctura DX-OS Tầng 1.
 Lõi không có giao diện riêng, cho phép các ứng dụng độc lập chia sẻ dữ liệu và
 năng lực bằng quyền cấp rõ ràng, có thời hạn, có thể thu hồi và được kiểm toán.
 
