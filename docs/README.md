@@ -7,7 +7,7 @@ Tài liệu của Junctura chia theo mục đích đọc. Mỗi chủ đề có 
 
 | Bạn muốn | Đọc | Loại |
 | --- | --- | --- |
-| Chạy thử trong vài phút | [README: Bắt đầu nhanh](../README.md#bắt-đầu-nhanh) · [Video demo kỹ thuật](../demo/README.md) | Hướng dẫn |
+| Chạy thử trong vài phút | [README: Bắt đầu nhanh](../README.md#bắt-đầu-nhanh) | Hướng dẫn |
 | Cài đặt, đăng ký ứng dụng đầu tiên, gọi API | [GETTING_STARTED](GETTING_STARTED.md) | Hướng dẫn |
 | Vận hành, sao lưu, khôi phục, server demo | [OPERATIONS](OPERATIONS.md) | Tác vụ |
 | Phát hành và nâng cấp | [RELEASE](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) | Tác vụ |

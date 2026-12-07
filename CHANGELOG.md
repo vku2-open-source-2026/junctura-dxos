@@ -73,7 +73,6 @@ All notable changes to Junctura are recorded here. Versions follow
 - Shorten the README to an entry page: move the command table to `docs/GETTING_STARTED.md` and the rehearsal record to `docs/RELEASE.md`, replace duplicated API, security, technology and document tables with short summaries, and drop the README roadmap and testing sections.
 - Replace the README Mermaid diagrams with a drawn image (`docs/images/architecture.svg`) and place the Console in Layer 2 in the README, `ARCHITECTURE.md` and `TIER_MODEL.md`.
 - Redraw the README architecture as a layered diagram with a service table, add a documentation map (`docs/README.md`) grouped by purpose.
-- Add a `demo/` folder and README section reserved for the technical demo video.
 - Let a partitioned provider app's backend redeem capability tickets without selecting a unit (migration 083).
 - Let a partitioned app's backend discover, invoke and read its granted capabilities without selecting a unit.
 - Keep service-initiated executions alive after reservation: the liveness check no longer rebuilds claims with a null `human_app_id` (migration 084).

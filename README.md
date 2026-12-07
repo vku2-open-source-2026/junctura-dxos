@@ -14,7 +14,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE compliant](https://img.shields.io/badge/REUSE-compliant-18877A.svg)](REUSE.toml)
 
-[Server demo](https://junctura.studio) · [Video demo](#video-demo-kỹ-thuật) · [Giới thiệu](#giới-thiệu) · [Giao diện](#giao-diện) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tài liệu](#tài-liệu)
+[Server demo](https://junctura.studio) · [Giới thiệu](#giới-thiệu) · [Giao diện](#giao-diện) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tài liệu](#tài-liệu)
 
 </div>
 
@@ -36,18 +36,6 @@ Trong một tổ chức, mỗi phòng ban thường vận hành phần mềm ri�
 Đơn vị A dùng App X và Đơn vị B dùng App Y. App X công bố năng lực `view-record`. App Y gọi năng lực sau khi được cấp quyền, mỗi lượt gọi đều có nhật ký. Hai đơn vị cũng có thể dùng chung App X, với dữ liệu tách theo đơn vị trong token.
 
 Các gói ngành và ứng dụng ở repo riêng.
-
-## Video demo kỹ thuật
-
-Kịch bản demo kỹ thuật gồm các thao tác sau.
-
-1. **Đăng ký và phê duyệt ứng dụng** qua Console, người duyệt độc lập.
-2. **Công bố và cấp quyền chức năng** giữa hai ứng dụng, rồi gọi bằng vé dùng một lần.
-3. **Thu hồi quyền**: lần gọi lại bị từ chối.
-4. **Nhật ký kiểm toán**: sửa lén một sự kiện thì bị phát hiện (`npm run audit:chain`).
-5. **Tìm kiếm và an toàn tệp**: tệp nhiễm mã độc bị chặn trước khi công bố.
-
-Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.md).
 
 ## Tính năng nổi bật
 
