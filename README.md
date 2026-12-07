@@ -91,7 +91,7 @@ Kịch bản đầy đủ và hướng dẫn quay: [demo/README.md](demo/README.
 </p>
 
 - **Tầng 1 · Junctura Core (repo này).** Nền tảng headless: không có giao diện người dùng cuối và không chứa nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất.
-- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đang xây dựng). **Console quản trị** cũng thuộc tầng này: nó nằm trong repo này để phát hành cùng Core, nhưng chỉ là một ứng dụng gọi API qua cổng như mọi ứng dụng khác. Core chạy đầy đủ khi tắt Console.
+- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đã phát hành, v0.6.x). **Console quản trị** cũng thuộc tầng này: nó nằm trong repo này để phát hành cùng Core, nhưng chỉ là một ứng dụng gọi API qua cổng như mọi ứng dụng khác. Core chạy đầy đủ khi tắt Console.
 - **Tầng 3 · Nghiệp vụ ngành.** Gói ngành và ứng dụng ở repo riêng. Các ứng dụng không gọi thẳng nhau mà trao đổi qua vé dùng một lần của Tầng 1.
 
 Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Bảo mật](docs/SECURITY.md).

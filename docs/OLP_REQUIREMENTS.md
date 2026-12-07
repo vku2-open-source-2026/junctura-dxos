@@ -17,7 +17,7 @@ Competition requirements, current Junctura coverage and submission checklist.
 | Headless, không giao diện người dùng | Core chỉ cung cấp API; Console là công cụ quản trị tách riêng |
 | Zero-Trust, an toàn thông tin | Xác thực tại cổng, cô lập tenant/ứng dụng, OpenBao, audit được bảo vệ |
 | Sao lưu và khôi phục | Kiểm thử `pg_dump`/`pg_restore` cô lập, kiểm tra lại RLS và audit |
-| Ít nhất một ứng dụng Tầng 2 trong H-P-D-I | [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) (repo riêng): không gian làm việc dùng chung, trung lập ngành, có giao diện người dùng cuối, thư viện `@junctura/ui`; giao diện end-to-end đang dựng. Các gói ngành và ứng dụng ở repo riêng |
+| Ít nhất một ứng dụng Tầng 2 trong H-P-D-I | [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) (repo riêng): không gian làm việc dùng chung, trung lập ngành, có giao diện người dùng cuối, thư viện `@junctura/ui`; giao diện end-to-end đã chạy được (v0.6.x). Các gói ngành và ứng dụng ở repo riêng |
 | Tầng trên đổi nghiệp vụ không ảnh hưởng tầng nền | Lõi trung lập miền: quy trình nghiệp vụ do ứng dụng cấp khi triển khai, Console không ghi cứng tên nghiệp vụ, `npm run check:neutral` chặn từ vựng nghiệp vụ trong CI |
 
 ## Bản ứng viên 0.3.0 (30/11/2026)
