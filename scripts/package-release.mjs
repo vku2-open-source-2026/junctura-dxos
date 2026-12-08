@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { constants, gzipSync } from "node:zlib";
 
-const roots = new Set(["src", "console", "sdk", "infra", "scripts", "docs", "examples", "tests", "integration", ".github", "LICENSES"]);
+const roots = new Set(["src", "console", "sdk", "cli", "infra", "scripts", "docs", "examples", "tests", "integration", ".github", "LICENSES"]);
 const rootFiles = new Set([".env.example", ".node-version", ".dockerignore", ".gitattributes", ".gitignore",
   "README.md", "LICENSE", "NOTICE", "THIRD-PARTY.md", "CHANGELOG.md", "REUSE.toml", "compose.yaml", "compose.providers.yaml", "Dockerfile", "package.json", "requirements-contracts.txt", "requirements-reuse.txt",
   "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".gitleaksignore"]);
