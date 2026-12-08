@@ -14,6 +14,7 @@ const HELP = `Dùng: junctura <lệnh> [tùy chọn]
 
 Lệnh:
   login      Đăng nhập. Không có tùy chọn thì dùng tài khoản demo (chỉ xem) của máy chủ.
+  signup     Tạo tenant riêng và đăng nhập
   logout     Xóa phiên đã lưu
   whoami     Xem danh tính và quyền của phiên hiện tại
   health     Kiểm tra máy chủ có sẵn sàng không
@@ -24,8 +25,9 @@ Lệnh:
 
 Tùy chọn:
   --base <url>       Địa chỉ máy chủ (mặc định ${DEFAULT_BASE}, hoặc JUNCTURA_URL)
-  --user <tên>       Tên đăng nhập (login)
-  --password <mk>    Mật khẩu (login; hoặc đặt JUNCTURA_PASSWORD)
+  --tenant <tên>     Tên tenant mới (signup)
+  --user <tên>       Tên đăng nhập (login, signup)
+  --password <mk>    Mật khẩu (login, signup hoặc đặt JUNCTURA_PASSWORD)
   --limit <n>        Số dòng tối đa (apps, caps, audit), mặc định 10
   --json             In JSON thô
   -h, --help         Hiện trợ giúp
@@ -35,7 +37,7 @@ class CliError extends Error {}
 
 export function parseArgs(argv) {
   const out = { _: [], flags: {} };
-  const valued = new Set(["base", "user", "password", "limit"]);
+  const valued = new Set(["base", "tenant", "user", "password", "limit"]);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") out.flags.help = true;
@@ -88,8 +90,10 @@ async function demoAccount(base) {
   return accounts[0];
 }
 
+const loginBase = flags => trimBase(flags.base ?? process.env.JUNCTURA_URL ?? DEFAULT_BASE);
+
 async function login(flags) {
-  const base = trimBase(flags.base ?? process.env.JUNCTURA_URL ?? DEFAULT_BASE);
+  const base = loginBase(flags);
   let user = flags.user, password = flags.password ?? process.env.JUNCTURA_PASSWORD, demo = false;
   if (!user) { ({ username: user, password } = await demoAccount(base)); demo = true; }
   if (!password) throw new CliError("Thiếu mật khẩu. Dùng --password hoặc đặt JUNCTURA_PASSWORD.");
@@ -134,6 +138,24 @@ export async function run(argv, out = console.log) {
     case "login": {
       const info = await login(flags);
       return out(`Đã đăng nhập ${info.user} tại ${info.base}${info.demo ? " (tài khoản demo, chỉ xem)" : ""}.`);
+    }
+    case "signup": {
+      const base = loginBase(flags);
+      const { tenant: tenantName, user: username } = flags;
+      const password = flags.password ?? process.env.JUNCTURA_PASSWORD;
+      if (!tenantName || !username || !password) {
+        throw new CliError("Dùng junctura signup --tenant <tên tenant> --user <tên đăng nhập> --password <mật khẩu>.");
+      }
+      const { tenant, accounts, console } = await getJson(`${base}/v1/signup`, {
+        method: "POST", redirect: "error", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ tenant: tenantName, username, password }),
+      });
+      try { await login({ base, user: username, password }); }
+      catch (error) {
+        throw new CliError(`Đã tạo tenant ${tenant} và hai tài khoản ${accounts.join(", ")}. ${error.message}. Hãy chạy lại login.`);
+      }
+      return show({ tenant, accounts, console },
+        `Đã tạo tenant ${tenant} và đăng nhập ${username}.\nTài khoản duyệt: ${accounts[1]}\nConsole: ${console}`);
     }
     case "logout": rmSync(SESSION_FILE, { force: true }); return out("Đã xóa phiên.");
     case "whoami": {

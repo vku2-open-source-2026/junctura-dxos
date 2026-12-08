@@ -7,6 +7,16 @@ Gateway cục bộ dùng `PUBLIC_URL` (mặc định `http://127.0.0.1:8080`). C
 Đặc tả máy đọc được gồm [Foundation OpenAPI](contracts/foundation-api.openapi.json) và [Capability OpenAPI](contracts/capability-api-v1.openapi.json). Compose chỉ mở HTTP trên giao diện loopback.
 Hãy cấu hình TLS, proxy tin cậy và thông tin bí mật trước khi mở quyền truy cập từ ngoài môi trường cục bộ. Xem [SECURITY.md](SECURITY.md).
 
+## Đăng ký tenant tự phục vụ
+
+`POST /v1/signup` công khai nhận đúng ba khóa JSON `{"tenant":"<tenant>","username":"<tên>","password":"<mật khẩu>"}`, tối đa 2 KiB. Tên tenant dùng 3–32 ký tự `[a-z0-9-]`, bắt đầu bằng chữ cái thường, kết thúc bằng chữ thường hoặc số, và không chứa `--`. Các tên tenant dành riêng gồm `demo`, `production`, `tenant-a`, `tenant-b`, `admin`, `root`, `default`, `public`, `system`, `keycloak` và `test`.
+
+Tên đăng nhập dùng 3–32 ký tự `[a-z0-9._-]`, bắt đầu bằng chữ thường và phải duy nhất trong realm. Các tên `admin`, `root`, `demo`, `production`, `viewer`, `giamkhao`, tên bắt đầu bằng `quantri` và tên kết thúc bằng `-approver` được dành riêng. Mật khẩu dài 12–128 ký tự và khác tên đăng nhập.
+
+Phản hồi `201` gồm tên `tenant` đã đăng ký, `accounts` gồm tên đăng nhập và tên có hậu tố `-approver`, và `console` là `PUBLIC_URL`. Hai tài khoản có cùng mật khẩu ban đầu và đều có quyền quản trị trong tenant mới. Dùng tài khoản thứ hai để duyệt đề xuất của tài khoản thứ nhất.
+
+Tính năng mặc định tắt. Core trả `400 invalid_request` nếu dữ liệu sai, `409 tenant_taken` nếu trùng tên nhóm cấp cao trong Keycloak, `409 username_taken` nếu một trong hai tên đăng nhập đã tồn tại, `429 rate_limited` khi IP đã đạt giới hạn tổng số tenant, `403 signup_disabled` khi tắt, `403 signup_full` khi hết chỗ và `503 signup_unavailable` khi cấp phát thất bại. Thân yêu cầu quá 2 KiB nhận `413 body_too_large`.
+
 ## Đặc tả và kiểm tra
 
 Foundation OpenAPI 3.1.1 mô tả kiểm tra tình trạng hoạt động và mức độ sẵn sàng, tích hợp định danh và OIDC, đăng ký và phê duyệt ứng dụng, truy cập được ủy quyền, tài nguyên cũ và riêng tư, chia sẻ quyền đọc và vòng đời quy trình.

@@ -73,6 +73,7 @@ def composition_inventory(spec, source=None):
 # Independently reviewed handler inventory, not extracted from the specification.
 # When handlers change, review this inventory and add an observed positive case.
 EXPECTED = {
+    '/v1/signup': {'post'},
     '/health': {'get', 'head'}, '/ready': {'get'}, '/metrics': {'get'}, '/v1/identity': {'get'}, '/v1/events': {'get'}, '/v1/token-exchange': {'post'},
     '/v1/queues/{queue}': {'put', 'delete'}, '/v1/queues/{queue}/messages': {'post'}, '/v1/queues/{queue}/lease': {'post'},
     '/v1/queues/{queue}/messages/{messageId}/ack': {'post'}, '/v1/queues/{queue}/messages/{messageId}/nack': {'post'},
@@ -249,12 +250,14 @@ def validate_paths(spec, dereference, *, foundation=False):
             return
         if not planned:
             require((ROOT / operation['x-junctura-source']).is_file(), oid + ': source missing')
-            require(operation['x-junctura-test-suite'] in ('core', 'applications', 'records', 'record-queries', 'record-archives', 'field-masking', 'app-group-shares', 'directory', 'workflow-tasks', 'workflow-delegated', 'events', 'message-queue', 'object-metadata', 'search', 'subject-access', 'app-access', 'delegation', 'consent', 'consent-requests', 'metrics'), oid + ': coverage suite missing')
+            require(operation['x-junctura-test-suite'] in ('core', 'applications', 'records', 'record-queries', 'record-archives', 'field-masking', 'app-group-shares', 'directory', 'workflow-tasks', 'workflow-delegated', 'events', 'message-queue', 'object-metadata', 'search', 'subject-access', 'app-access', 'delegation', 'consent', 'consent-requests', 'metrics', 'signup'), oid + ': coverage suite missing')
         parameters = [dereference(p) for p in operation.get('parameters', [])]
         require(len({(p['in'], p['name']) for p in parameters}) == len(parameters), oid + ': duplicate parameter')
         require({p['name'] for p in parameters if p['in'] == 'path'} == set(re.findall(r'{([^}]+)}', path)), oid + ': path parameters differ')
         require(all(p.get('required') for p in parameters if p['in'] == 'path'), oid + ': path parameter optional')
-        if path.startswith(('/v1/', '/v2/')):
+        if foundation and not planned and (path, method) == ('/v1/signup', 'post'):
+            require(operation.get('security') == [], oid + ': signup must be public')
+        elif path.startswith(('/v1/', '/v2/')):
             require(operation.get('security') == [{bearer: []}], oid + ': bearer protection missing')
             reader_only_write = path == '/v1/token-exchange' or path.startswith(('/v1/applications', '/v1/approvals',
                 '/v1/me/resource-consents', '/v1/resource-consent-requests', '/v1/me/resource-consent-requests')) or (
@@ -472,7 +475,7 @@ def self_test(spec):
         except ContractError:
             continue
         raise ContractError('Conformance validator accepted a deliberate regression')
-    for change in ('duplicate', 'reference', 'route', 'security', 'legacy', 'bearer'):
+    for change in ('duplicate', 'reference', 'route', 'security', 'legacy', 'bearer', 'signup-security'):
         bad = copy.deepcopy(spec)
         if change == 'duplicate':
             bad['paths']['/health']['get']['operationId'] = bad['paths']['/ready']['get']['operationId']
@@ -486,6 +489,8 @@ def self_test(spec):
             bad['paths']['/v1/objects']['post']['deprecated'] = False
         elif change == 'bearer':
             bad['paths']['/v2/objects']['get']['security'] = []
+        elif change == 'signup-security':
+            bad['paths']['/v1/signup']['post']['security'] = [{'coreBearer': []}]
         try:
             validate_document(bad, official=False)
         except ContractError:

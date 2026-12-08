@@ -125,6 +125,14 @@ node junctura.mjs verify   # kiểm tra chuỗi băm của nhật ký
 
 Bạn cũng có thể mở [junctura.studio](https://junctura.studio) và bấm gợi ý tài khoản `demo` để xem Console.
 
+Muốn tự tạo dữ liệu thay vì chỉ xem, đăng ký một tenant riêng (cần server đã bật đăng ký; mỗi IP tạo tối đa 5 tenant):
+
+```sh
+node junctura.mjs signup --tenant ten-cua-ban --user ten-dang-nhap --password 'mat-khau-12-ky-tu-tro-len'
+```
+
+Lệnh tạo tenant riêng với hai tài khoản `ten-dang-nhap` và `ten-dang-nhap-approver` (cùng mật khẩu, để thử luồng duyệt độc lập), rồi đăng nhập luôn tài khoản chính. Tenant tách hoàn toàn khỏi `demo` và `production`. Xem [CLI](cli/README.md) và [bảo mật](docs/SECURITY.md).
+
 ### 2. Tự chạy trên máy của bạn (self-host)
 
 Cần Docker (Compose ≥ 2.20) và khoảng 8 GB RAM cho Docker. Không cần cài sẵn Node.js. Trên Windows, chạy trong WSL2.

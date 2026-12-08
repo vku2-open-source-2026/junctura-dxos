@@ -8,6 +8,8 @@ Tài liệu này ghi lại mọi thay đổi đáng chú ý của Junctura. Các
 
 ## Unreleased
 
+- Add opt-in signup for user-named tenants with two accounts and a persistent per-IP tenant quota.
+
 - Dùng nhánh `main` nếu trình cài đặt không tìm thấy bản phát hành mới nhất.
 
 ## [0.6.0]
