@@ -110,67 +110,55 @@ Chỉ cổng API (sau proxy TLS) mở ra ngoài. Các dịch vụ còn lại n�
 
 ## Bắt đầu nhanh
 
-### Thử ngay, không cần cài
+### 1. Thử ngay trên server demo (không cần cài Docker)
 
-Bạn có thể gọi server demo công khai mà không cần đăng nhập:
+Cần Node.js 24. [CLI](cli/README.md) chỉ là bộ điều khiển từ xa: mọi thứ chạy trên server `junctura.studio`, không chạy trên máy bạn.
 
 ```sh
-curl -fsS https://junctura.studio/health
-curl -fsS https://junctura.studio/identity/realms/junctura/.well-known/openid-configuration
+curl -fsSLO https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/cli/junctura.mjs
+node junctura.mjs login    # dùng tài khoản demo (chỉ xem)
+node junctura.mjs apps     # ứng dụng đã đăng ký
+node junctura.mjs caps     # năng lực đã công bố
+node junctura.mjs audit    # nhật ký kiểm toán
+node junctura.mjs verify   # kiểm tra chuỗi băm của nhật ký
 ```
 
-Mở [junctura.studio](https://junctura.studio) để vào Console. Trang đăng nhập gợi ý sẵn tài khoản `demo` với quyền chỉ xem.
+Bạn cũng có thể mở [junctura.studio](https://junctura.studio) và bấm gợi ý tài khoản `demo` để xem Console.
 
-### Chạy trên máy của bạn
+### 2. Tự chạy trên máy của bạn (self-host)
 
-Bạn cần Docker Engine (hoặc Docker Desktop) với Docker Compose ≥ 2.20. Nên dùng máy có RAM 16 GB và dành ≥ 8 GB cho Docker. Bạn không cần cài sẵn Node.js.
+Cần Docker (Compose ≥ 2.20) và khoảng 8 GB RAM cho Docker. Không cần cài sẵn Node.js. Trên Windows, chạy trong WSL2.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/vku2-open-source-2026/junctura-dxos/main/install.sh | bash
 ```
 
-Lệnh này tải bản phát hành mới nhất vào thư mục `junctura`. Script dùng Node.js 24 có sẵn hoặc tải bản riêng và kiểm tra checksum. Script cũng dùng image Core và Console build sẵn nếu có.
-
-Sau khi tạo `.env` với mật khẩu ngẫu nhiên, script khởi động hệ thống rồi tạo tài khoản và dữ liệu mô phỏng. Cuối cùng, script kiểm tra tình trạng hệ thống và in địa chỉ Console. Để đổi cổng, đặt `JUNCTURA_PORT=18080 JUNCTURA_CONSOLE_PORT=13000` trước `bash`. Trên Windows, chạy trong WSL2.
-
-Bạn cũng có thể cài từ bản clone. Nếu đã có Node.js 24, bạn có thể chạy từng bước bằng npm:
-
-```sh
-git clone https://github.com/vku2-open-source-2026/junctura-dxos.git
-cd junctura-dxos
-bash install.sh      # hoặc từng bước:
-npm run setup        # tạo .env với mật khẩu ngẫu nhiên
-npm run local:bootstrap   # build, khởi động, tạo tài khoản và dữ liệu mô phỏng
-npm run healthcheck  # kiểm tra các dịch vụ đã sẵn sàng
-```
-
-Nếu chưa có `.env`, `local:bootstrap` chạy `setup` trước. Sau đó, lệnh lần lượt chạy `local:up`, `directory:provision`, `env:provision`, `local:seed` và `local:console` rồi in địa chỉ Console. Phần gợi ý đăng nhập chỉ có tài khoản `demo` với quyền xem. Mật khẩu của `production` nằm trong `.junctura/demo-accounts.json` (0600).
-
-Để build Core từ mã nguồn phát hành, dùng phiên bản ghi trong [manifest Suite](https://github.com/vku2-open-source-2026/junctura-health/blob/main/suite.json). Với Core `0.6.0`, tải `junctura-0.6.0.tar.gz` và `junctura-0.6.0.tar.gz.sha256` từ [Releases](https://github.com/vku2-open-source-2026/junctura-dxos/releases) vào cùng một thư mục. Chạy các lệnh dưới đây trong thư mục đó.
-
-```sh
-sha256sum -c junctura-0.6.0.tar.gz.sha256
-tar -xzf junctura-0.6.0.tar.gz
-cd junctura-0.6.0
-npm run check:docs
-npm run setup
-npm run local:bootstrap
-npm run healthcheck
-```
-
-Khi healthcheck báo các dịch vụ đã sẵn sàng, mở Console để kiểm tra ứng dụng, quyền, quy trình và nhật ký. Dùng [Workspace](https://github.com/vku2-open-source-2026/junctura-workspace) để mở và xử lý hồ sơ liên đơn vị. Xem thêm [Hướng dẫn dựng Junctura Suite](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md).
+Chờ vài phút (lần đầu phải tải image). Khi xong, script in địa chỉ:
 
 | Địa chỉ | Dịch vụ |
 | --- | --- |
-| `http://127.0.0.1:8080` | Cổng API |
 | `http://127.0.0.1:3000` | Junctura Console |
+| `http://127.0.0.1:8080` | Cổng API |
 
-Lần chạy đầu mất vài phút để tải image và bộ nhận diện mã độc của ClamAV. Nếu gặp lỗi, chạy `npm run doctor`. Để dừng hệ thống mà vẫn giữ dữ liệu, chạy `npm run local:down`. Dùng `npm run backup` để sao lưu và `npm run restore -- backups/<thời-điểm> --yes` để khôi phục (xem [Vận hành](docs/OPERATIONS.md#sao-lưu-và-khôi-phục)).
+Mở Console, bấm gợi ý tài khoản `demo` để vào. Mật khẩu tài khoản quản trị `production` nằm trong `.junctura/demo-accounts.json`.
+
+Từ thư mục `junctura` vừa tạo, bạn dùng thêm các lệnh sau:
+
+| Việc cần làm | Lệnh |
+| --- | --- |
+| Dừng, giữ dữ liệu | `npm run local:down` |
+| Chạy lại | `npm run local:up` |
+| Kiểm tra sẵn sàng | `npm run healthcheck` |
+| Gặp lỗi | `npm run doctor` |
+| Sao lưu, khôi phục | `npm run backup` · `npm run restore -- backups/<thời-điểm> --yes` |
+
+Muốn đổi cổng, đặt `JUNCTURA_PORT` và `JUNCTURA_CONSOLE_PORT` trước `bash`. Muốn tự build từ mã nguồn hoặc dùng archive phát hành, xem [Cài đặt cục bộ](docs/LOCAL_SETUP.md).
 
 ### Bước tiếp theo
 
-- Đăng ký ứng dụng đầu tiên: [hướng dẫn cấp thông tin xác thực](docs/GETTING_STARTED.md#tác-vụ-vận-hành-để-cấp-và-đăng-ký-thông-tin-xác-thực-cho-ứng-dụng).
+- Đăng ký ứng dụng đầu tiên: [cấp thông tin xác thực](docs/GETTING_STARTED.md#tác-vụ-vận-hành-để-cấp-và-đăng-ký-thông-tin-xác-thực-cho-ứng-dụng).
 - Gọi API bằng Node SDK: [khởi động ứng dụng phía máy chủ](docs/GETTING_STARTED.md#khởi-tạo-ứng-dụng-phía-máy-chủ) · [SDK](sdk/node/README.md).
+- Dùng [Workspace](https://github.com/vku2-open-source-2026/junctura-workspace) để mở và xử lý hồ sơ liên đơn vị, hoặc dựng cả bộ theo [Hướng dẫn Junctura Suite](https://github.com/vku2-open-source-2026/junctura-health/blob/main/docs/SUITE.md).
 - Mọi lệnh `npm run`: [bảng lệnh](docs/GETTING_STARTED.md#tra-cứu-lệnh).
 
 ## Tài liệu
@@ -192,6 +180,7 @@ Xem chi tiết trong [Cấu hình](docs/CONFIGURATION.md) và [Kiểm thử](doc
 ```text
 src/            Junctura Core: xác thực, dữ liệu, tệp, quy trình, ứng dụng, năng lực
 sdk/node/       Node SDK cho ứng dụng Tầng 2/3
+cli/            Junctura CLI: đăng nhập, xem ứng dụng, năng lực, nhật ký
 console/        Junctura Console (React, Vite, TypeScript)
 infra/          Cấu hình Keycloak, Nginx, PostgreSQL (migration), SeaweedFS, Flowable, OpenBao
 scripts/        Cài đặt, kiểm tra, đăng ký ứng dụng, sao lưu, đóng gói phát hành

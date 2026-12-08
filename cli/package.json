@@ -1,0 +1,13 @@
+{
+  "name": "@junctura/cli",
+  "version": "0.6.0",
+  "description": "Command-line remote control for a Junctura DX-OS gateway: login, apps, capabilities and audit trail.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://junctura.studio",
+  "repository": { "type": "git", "url": "git+https://github.com/vku2-open-source-2026/junctura-dxos.git", "directory": "cli" },
+  "bin": { "junctura": "./junctura.mjs" },
+  "files": ["junctura.mjs", "README.md"],
+  "engines": { "node": ">=24 <25" },
+  "publishConfig": { "access": "public", "provenance": true }
+}
