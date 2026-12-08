@@ -228,6 +228,8 @@ function requestExample(endpoint: ApiEndpointDef): RequestExample {
         };
       case "completeWorkflowTask":
         return { contentType, json: { taskId: "task-23", variables: { decision: "approved" }, output: { summary: { lines: 3 }, note: "Reviewed" } } };
+      case "signupTenant":
+        return { contentType, json: { tenant: "my-team", username: "alice", password: "a-long-example-passphrase" } };
       case "claimWorkflowTask":
         return { contentType, json: { ttlSeconds: 1800 } };
       case "putDirectoryUnitType":
