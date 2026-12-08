@@ -167,6 +167,7 @@ services:
       - ./infra/postgres/087-directory-account-applications.sql:/migrations/087-directory-account-applications.sql:ro
       - ./infra/postgres/088-app-accounts.sql:/migrations/088-app-accounts.sql:ro
       - ./infra/postgres/089-audit-head-subject-justification.sql:/migrations/089-audit-head-subject-justification.sql:ro
+      - ./infra/postgres/090-signup.sql:/migrations/090-signup.sql:ro
     depends_on:
       database:
         condition: service_healthy
@@ -340,6 +341,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "8080"
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
+      SIGNUP_MAX_TENANTS_PER_IP: ${SIGNUP_MAX_TENANTS_PER_IP:-5}
+      SIGNUP_IP_SALT: ${SIGNUP_IP_SALT:-}
+      SIGNUP_MAX_ACCOUNTS: ${SIGNUP_MAX_ACCOUNTS:-200}
       OIDC_ISSUER: ${PUBLIC_URL:-http://127.0.0.1:8080}/identity/realms/junctura
       IDENTITY_URL: http://identity:8080/identity/realms/junctura
       CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET:?Run npm run setup first}

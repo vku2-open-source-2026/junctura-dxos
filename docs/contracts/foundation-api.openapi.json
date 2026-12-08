@@ -41,8 +41,287 @@
   ],
   "x-junctura-status": "implemented",
   "x-junctura-upstream-boundary": "/identity/ is a Keycloak passthrough. Only the documented protocol integration is standardized here; upstream admin/login-action/other protocol surfaces remain governed by the pinned provider, not advertised as Junctura-owned APIs.",
-  "x-junctura-routing-errors": "For implemented routes: Unsupported methods are normally 405 on health, metrics, identity, data, objects, administration and existing workflow instance paths. /ready, workflow definition/execution collections and resource-share routes return 404 for unsupported methods. Authentication, writer checks or resource lookup may reject first. Invalid app/record/object paths can return 400. HEAD always has no wire body. Unknown public routes return 404; Gateway /v1,/v2 auth precedes lookup. Gateway auth errors may be HTML.",
+  "x-junctura-routing-errors": "For implemented routes: Unsupported methods are normally 405 on health, metrics, identity, data, objects, administration and existing workflow instance paths. /ready, workflow definition/execution collections and resource-share routes return 404 for unsupported methods. Authentication, writer checks or resource lookup may reject first. Invalid app/record/object paths can return 400. HEAD always has no wire body. Unknown public routes return 404; Gateway auth precedes lookup on protected /v1 and /v2 routes. Gateway auth errors may be HTML.",
   "paths": {
+    "/v1/signup": {
+      "post": {
+        "operationId": "signupTenant",
+        "summary": "Create an isolated self-service tenant",
+        "description": "Disabled by default. Creates the requested tenant and provisions the requested username and its -approver companion with the same password. Passwords must differ from the username. The JSON request body is limited to 2 KiB.",
+        "tags": [
+          "tenant"
+        ],
+        "security": [],
+        "x-junctura-query-policy": "closed",
+        "x-junctura-authority": "tenant",
+        "x-junctura-source": "src/modules/signup/signup.mjs",
+        "x-junctura-test-suite": "signup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tenant",
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "tenant": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$",
+                    "not": {
+                      "anyOf": [
+                        { "pattern": "--" },
+                        { "enum": ["demo", "production", "tenant-a", "tenant-b", "admin", "root", "default", "public", "system", "keycloak", "test"] }
+                      ]
+                    }
+                  },
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9._-]{2,31}$",
+                    "not": {
+                      "pattern": "^(?:admin|root|demo|production|viewer|giamkhao|quantri.*)$|-approver$"
+                    }
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true,
+                    "minLength": 12,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "An isolated tenant and both accounts were created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tenant",
+                    "accounts",
+                    "console"
+                  ],
+                  "properties": {
+                    "tenant": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "console": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, tenant name, username or password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signup is disabled or the tenant quota has been reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "signup_disabled",
+                        "signup_full"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only POST is supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "method_not_allowed"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The tenant name or either account name is already in use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "username_taken",
+                        "tenant_taken"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds 2 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "body_too_large"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The gateway rate limit or the Core tenant quota for the client IP has been reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or database provisioning failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "error": {
+                      "enum": [
+                        "signup_unavailable"
+                      ]
+                    },
+                    "requestId": {
+                      "$ref": "#/components/schemas/Uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/queues/{queue}": {
       "put": {
         "operationId": "configureQueue",

@@ -19,6 +19,7 @@ node junctura.mjs apps
 
 | Lệnh | Việc làm | Gọi |
 | --- | --- | --- |
+| `signup` | Tạo tenant riêng, hai tài khoản và đăng nhập tài khoản chính | `POST /v1/signup` rồi OIDC |
 | `login` | Đăng nhập và lưu phiên | OIDC `junctura-console` |
 | `logout` | Xóa phiên đã lưu | |
 | `whoami` | Tổ chức và vai trò của phiên | `GET /v1/identity` |
@@ -37,6 +38,16 @@ node junctura.mjs login --base http://127.0.0.1:8080 --user <tên> --password <m
 ```
 
 Hoặc đặt `JUNCTURA_URL` và `JUNCTURA_PASSWORD`. Với máy chủ tự chạy bằng `install.sh`, địa chỉ cổng API là `http://127.0.0.1:8080`.
+
+## Đăng ký tài khoản
+
+Trên máy chủ đã bật signup, chạy:
+
+```sh
+node junctura.mjs signup --base https://junctura.example --tenant alice-lab --user alice --password "$JUNCTURA_PASSWORD"
+```
+
+Có thể đặt `JUNCTURA_PASSWORD` thay cho `--password`. Lệnh đăng nhập tài khoản chính ngay sau khi tạo tenant. Tài khoản `<tên>-approver` dùng cùng mật khẩu ban đầu và có thể đăng nhập riêng vào Console hoặc CLI để duyệt đề xuất.
 
 ## Phiên đăng nhập
 

@@ -23,6 +23,7 @@ import { checkReadiness } from "./bootstrap/readiness.mjs";
 import { handleWorkflow } from "./modules/workflow/workflow.mjs";
 import { handleShares, requireLegacyClient, resourceIdentity } from "./modules/resources/resources.mjs";
 import { SEARCH_PATH, handleSearch } from "./modules/search/search.mjs";
+import { createSignup, SIGNUP_PATH } from "./modules/signup/signup.mjs";
 import { handleSecrets } from "./modules/secrets/secrets.mjs";
 import { handleSubjectAccessEvents, SUBJECT_ACCESS_EVENTS_PATH } from "./modules/subject-access/subject-access.mjs";
 import { isStoragePath, handleStorage } from "./modules/storage/storage.mjs";
@@ -33,6 +34,7 @@ import { PROMETHEUS_METRICS_PATH, handleMetrics, handlePrometheusMetrics, isMetr
 const tenantOf = new WeakMap();
 
 export function createApi(config) {
+  const signup = createSignup(config);
   const applicationProvider = createApplicationProvider(config);
   const authorizer = createAuthorizer({ ...config, currentConsoleRoles: applicationProvider?.consoleRoles });
   const events = config.eventsRuntime ?? createEventStreams(config);
@@ -78,6 +80,7 @@ export function createApi(config) {
         return json(response, 200, { status: "ready" });
       } catch { throw new HttpError(503, "not_ready"); }
     }
+    if (path === SIGNUP_PATH) return signup(request, response);
     if (path === tokenExchangePath) {
       const requestId = requestIdFor(request);
       response.setHeader("X-Request-Id", requestId);

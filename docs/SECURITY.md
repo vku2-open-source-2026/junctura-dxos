@@ -10,6 +10,14 @@ bảo vệ nhật ký kiểm toán. Một chủ thể quản trị khác đã đ
 bộ qua loopback chưa được chứng nhận cho production. Xem [kiến trúc](ARCHITECTURE.md) và
 [Core API](CORE_API.md).
 
+## Đăng ký tenant tự phục vụ
+
+`SIGNUP_ENABLED=false` là mặc định. Khi bật, phục vụ tuyến `POST /v1/signup` qua HTTPS. Cấu hình Gateway để chỉ tin địa chỉ máy khách do proxy TLS tin cậy cung cấp và chuyển tiếp địa chỉ đã xác minh vào `X-Forwarded-For`.
+
+Core mặc định giới hạn tổng số tenant ở 5 trên mỗi IP (`SIGNUP_MAX_TENANTS_PER_IP`) và 200 tenant tự phục vụ trên toàn hệ thống (`SIGNUP_MAX_ACCOUNTS`). Hạn mức IP không hết hạn theo thời gian. Core lưu mã HMAC-SHA256 dạng hex trong thuộc tính nhóm Keycloak `junctura_signup_ip` và không lưu IP gốc trong nhóm. Dùng giá trị bí mật `SIGNUP_IP_SALT` làm khóa. Khi biến này trống, Core suy ra khóa riêng từ khóa ký Data. Gắn signup với một tiến trình Core và giữ khóa HMAC ổn định để các nhóm đã tạo tiếp tục được tính.
+
+Đăng ký công khai tạo đúng hai tài khoản trong tenant mới. Quản trị viên tenant chỉ thêm người vào tenant hiện có qua Console. Hai tài khoản dùng chung mật khẩu ban đầu. Chỉ dùng cặp này cho môi trường mà một người có thể thử cả hai vai trò. Audit ghi sự kiện tạo tenant và mã yêu cầu, không ghi mật khẩu.
+
 ## Báo cáo lỗ hổng
 
 Dùng tính năng [Private Vulnerability Reporting](https://github.com/vku2-open-source-2026/junctura-dxos/security/advisories/new) của GitHub.
@@ -39,7 +47,7 @@ Không mở issue công khai để báo cáo lỗ hổng. Không đăng khóa ho
 
 ## Danh tính và vai trò
 
-Tài khoản Console có vai trò client `junctura-console.console-admin` trong Keycloak phải dùng TOTP.
+Tài khoản Console thuộc tenant `production` có vai trò client `junctura-console.console-admin` trong Keycloak phải dùng TOTP.
 Khi cấp phát trong môi trường `production`, hệ thống gán tác vụ bắt buộc `CONFIGURE_TOTP` của
 Keycloak cho quản trị viên chưa có thông tin xác thực OTP. Họ phải thiết lập OTP trước khi vào
 Console. Môi trường `demo` giữ nguyên cách đăng nhập hiện tại.
