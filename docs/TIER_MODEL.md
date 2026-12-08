@@ -14,7 +14,7 @@ Junctura DX-OS chia hệ thống thành ba tầng: nền tảng dùng chung, kh�
 **Được làm**
 - Cung cấp năng lực dùng chung qua API công khai có định danh, phân quyền và ghi vết.
 - Lưu mọi trạng thái của hệ thống: bản ghi, tệp, quy trình, định danh và bí mật.
-- Chạy đầy đủ khi không có Console. Console là ứng dụng quản trị phát hành cùng lõi và gọi lõi qua cổng API như các ứng dụng khác. Console xử lý quyền truy cập nền tảng (đăng ký ứng dụng, quyền dùng chức năng) và không can thiệp vào quyết định nghiệp vụ.
+- Chạy đầy đủ khi không có Console. Console là bảng điều khiển (dashboard) của Tầng 1, phát hành cùng lõi để chuyên viên theo dõi hệ sinh thái, và gọi lõi qua cổng API như các ứng dụng khác. Console xử lý quyền truy cập nền tảng (đăng ký ứng dụng, quyền dùng chức năng) và không can thiệp vào quyết định nghiệp vụ.
 
 **Không được làm**
 - Ghi cứng tên ngành, tên ứng dụng, tên đơn vị hay quy trình nghiệp vụ.
