@@ -360,6 +360,8 @@ test("capability discovery, invocation and ticket introspection are marked for t
     ["GET", "/v1/capabilities", true],
     ["GET", "/v1/capabilities?limit=10", true],
     ["POST", "/v1/capabilities", undefined],
+    ["GET", "/v1/events", true], ["GET", "/v1/workflows/definitions", true], ["POST", "/v1/workflows/definitions", undefined],
+    ["POST", "/v1/events", undefined],
     ["POST", "/v1/capability-executions", true],
     ["GET", "/v1/capability-executions", undefined],
     ["GET", "/v1/capability-executions/33333333-3333-4333-8333-333333333333", true],

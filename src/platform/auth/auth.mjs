@@ -164,8 +164,12 @@ async function enforceAccess(config, fetcher, request, identity, claims, exchang
           delegatedWorkflowOperation(path, request.method))),
       // App-level capability routes a backend uses without a unit: discovering the
       // capabilities granted to the app, invoking them under the app's own grants
-      // and consents, and, as a provider, redeeming tickets.
+      // and consents, and, as a provider, redeeming tickets. The event stream is also app-level:
+      // each event is re-authorized when it is delivered (record read scope, the consumer app of a
+      // consent), so a partitioned app's backend may open it without naming a unit.
       providerRoute: !identity.actor && (path === "/v1/capability-authorizations/introspect" ||
+        (path === "/v1/events" && request.method === "GET") ||
+        (path === "/v1/workflows/definitions" && request.method === "GET") ||
         (path === "/v1/capabilities" && request.method === "GET") ||
         (path === "/v1/capability-executions" && request.method === "POST") ||
         (delegatedExecutionRoute.test(path) && path !== "/v1/capability-executions" && request.method === "GET"))
