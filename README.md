@@ -78,8 +78,8 @@ Các gói ngành và ứng dụng ở repo riêng.
   <a href="docs/images/architecture.svg"><img src="docs/images/architecture.svg" alt="Kiến trúc Tầng 1 Junctura DX-OS: máy khách và tầng trên đi qua Caddy TLS, Nginx API Gateway và Keycloak, qua Boundary Guard và Router vào năm module Junctura Core và năm nhóm hạ tầng nội bộ cô lập" width="100%"></a>
 </p>
 
-- **Tầng 1 · Junctura Core (repo này).** Core là nền tảng headless, không có giao diện người dùng cuối hay logic nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất.
-- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đã phát hành bản v0.6.x). Console quản trị cũng thuộc tầng này. Console nằm trong repo này để được phát hành cùng Core và gọi API qua cổng như mọi ứng dụng khác. Core vẫn chạy đầy đủ khi bạn tắt Console.
+- **Tầng 1 · Junctura Core (repo này).** Core là nền tảng headless, không có giao diện người dùng cuối hay logic nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất. Repo này có kèm Console, một bảng điều khiển (dashboard) để chuyên viên đăng nhập theo dõi hệ sinh thái đang chạy: ứng dụng nào được dùng chức năng của ứng dụng nào, trạng thái và nhật ký. Console là công cụ đi kèm của Tầng 1, chỉ gọi API qua cổng như mọi ứng dụng khác và không có chức năng nào mà API không có. Core vẫn chạy đầy đủ khi bạn tắt Console.
+- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đã phát hành bản v0.6.x).
 - **Tầng 3 · Nghiệp vụ ngành.** Gói ngành và ứng dụng nằm ở repo riêng. Các ứng dụng trao đổi qua vé dùng một lần của Tầng 1, không gọi trực tiếp lẫn nhau.
 
 Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Bảo mật](docs/SECURITY.md).

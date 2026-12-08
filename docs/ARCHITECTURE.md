@@ -22,7 +22,7 @@ Hệ thống tách riêng hai loại phê duyệt:
 | Quyền truy cập nền tảng | Đăng ký ứng dụng, công bố năng lực, chia sẻ hoặc thu hồi quyền truy cập, rà soát quyền truy cập khẩn cấp (break-glass) | Tầng 1 (định danh, bảo mật và các nhiệm vụ theo mô hình zero trust) |
 | Quyết định nghiệp vụ | Duyệt yêu cầu, xác minh tài liệu, hoàn tất một bước trong quy trình | Tầng 2 xử lý các quy trình hành chính dùng chung và Tầng 3 xử lý quy tắc nghiệp vụ của từng ngành. Core chỉ cung cấp cơ chế thực thi và phân quyền. |
 
-Junctura Console là ứng dụng Tầng 2 dành cho người vận hành, tương tự Supabase Studio hoặc Directus Data Studio. Ứng dụng nằm trong kho mã nguồn này để phát hành cùng Core. Giống các ứng dụng khác, Console chỉ kết nối với Gateway. Người vận hành chỉ dùng Console để xem trạng thái và quyết định quyền truy cập nền tảng. Console không khởi tạo, hoàn tất, hủy hay phê duyệt công việc nghiệp vụ. Core vẫn hoạt động đầy đủ khi không chạy Console (profile Compose `console`).
+Junctura Console là bảng điều khiển (dashboard) của Tầng 1 dành cho chuyên viên theo dõi hệ sinh thái đang chạy, tương tự Supabase Studio hoặc Directus Data Studio. Ứng dụng nằm trong kho mã nguồn này để phát hành cùng Core. Giống các ứng dụng khác, Console chỉ kết nối với Gateway. Người vận hành chỉ dùng Console để xem trạng thái và quyết định quyền truy cập nền tảng. Console không khởi tạo, hoàn tất, hủy hay phê duyệt công việc nghiệp vụ. Core vẫn hoạt động đầy đủ khi không chạy Console (profile Compose `console`).
 
 ## Tầng 2 — Không gian làm việc số dùng chung
 

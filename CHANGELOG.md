@@ -8,6 +8,7 @@ Tài liệu này ghi lại mọi thay đổi đáng chú ý của Junctura. Các
 
 ## Unreleased
 
+- Thống nhất cách mô tả Console: là bảng điều khiển của Tầng 1 để chuyên viên theo dõi hệ sinh thái (README, `ARCHITECTURE.md`, `TIER_MODEL.md`).
 - Add opt-in signup for user-named tenants with two accounts and a persistent per-IP tenant quota.
 
 - Dùng nhánh `main` nếu trình cài đặt không tìm thấy bản phát hành mới nhất.
