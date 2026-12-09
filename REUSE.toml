@@ -25,6 +25,7 @@ path = [
   "infra/monitoring/**/*.json",
   "demo/**/*.mp4",
   "docs/screenshots/**",
+  "docs/images/architecture.png",
 ]
 SPDX-FileCopyrightText = "2026 Junctura Contributors"
 SPDX-License-Identifier = "Apache-2.0"
