@@ -75,7 +75,7 @@ Các gói ngành và ứng dụng ở repo riêng.
 ## Kiến trúc
 
 <p align="center">
-  <a href="docs/images/architecture.svg"><img src="docs/images/architecture.svg" alt="Kiến trúc Tầng 1 Junctura DX-OS: máy khách và tầng trên đi qua Caddy TLS, Nginx API Gateway và Keycloak, qua Boundary Guard và Router vào năm module Junctura Core và năm nhóm hạ tầng nội bộ cô lập" width="100%"></a>
+  <a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="Kiến trúc Tầng 1 Junctura DX-OS: bên gọi Tầng 2 đi qua SDK, Caddy và Nginx API Gateway, Keycloak, Boundary Guard trong Junctura Core, quyền và năng lực C4A/C4B, năm module và dịch vụ nền nội bộ" width="100%"></a>
 </p>
 
 - **Tầng 1 · Junctura Core (repo này).** Core là nền tảng headless, không có giao diện người dùng cuối hay logic nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất. Repo này có kèm Console, một bảng điều khiển (dashboard) để chuyên viên đăng nhập theo dõi hệ sinh thái đang chạy: ứng dụng nào được dùng chức năng của ứng dụng nào, trạng thái và nhật ký. Console là công cụ đi kèm của Tầng 1, chỉ gọi API qua cổng như mọi ứng dụng khác và không có chức năng nào mà API không có. Core vẫn chạy đầy đủ khi bạn tắt Console.
