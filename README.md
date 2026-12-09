@@ -22,48 +22,49 @@
 
 ## Giới thiệu
 
-Trong một tổ chức, mỗi phòng ban thường dùng phần mềm riêng. Mỗi ứng dụng lại có cơ chế đăng nhập, lưu trữ, phân quyền và quy trình duyệt riêng. Dữ liệu vì thế nằm rải rác trong từng ứng dụng. Khi một ứng dụng cần dùng dữ liệu hoặc chức năng của ứng dụng khác, đội phát triển thường phải viết thêm kết nối riêng. Cách này khiến việc kiểm soát ai được dùng gì và đến khi nào trở nên khó khăn.
+Trong một tổ chức, mỗi phòng ban thường dùng phần mềm riêng, và mỗi phần mềm có cách đăng nhập, lưu trữ, phân quyền và duyệt quy trình riêng. Dữ liệu vì thế nằm rải rác. Khi một ứng dụng cần dữ liệu hoặc chức năng của ứng dụng khác, đội phát triển phải viết thêm một đường kết nối riêng, và việc kiểm soát ai được dùng gì, đến khi nào, trở nên khó theo dõi.
 
-**Junctura** là nền tảng dịch vụ lõi (headless PaaS) của kiến trúc DX-OS. Junctura xử lý việc dùng chung dịch vụ và chia sẻ chức năng qua hai lớp:
+Junctura là nền tảng dịch vụ lõi (headless PaaS) của kiến trúc DX-OS. Nền tảng gồm hai lớp.
 
-- **Foundation** cung cấp các dịch vụ chỉ cần xây một lần để mọi ứng dụng dùng chung: định danh/SSO, cổng API, dữ liệu có cấu trúc, lưu trữ tệp và bộ máy xử lý quy trình.
-- **Capability** cho phép ứng dụng công bố chức năng trong khi vẫn giữ dữ liệu và nghiệp vụ riêng. Ứng dụng khác có thể gọi chức năng khi được cấp quyền. Junctura kiểm tra, thực thi và ghi vết từng lượt gọi. Chủ sở hữu có thể thu hồi quyền bất cứ lúc nào.
+Lớp Foundation cung cấp những dịch vụ chỉ cần xây một lần: định danh và đăng nhập một lần, cổng API, dữ liệu có cấu trúc, lưu trữ tệp và bộ máy chạy quy trình.
 
-> Trong tiếng Latin, *Junctura* nghĩa là “mối nối”, nơi các ứng dụng độc lập gặp nhau.
+Lớp Capability cho ứng dụng công bố chức năng của mình mà vẫn giữ dữ liệu và nghiệp vụ riêng. Ứng dụng khác gọi chức năng đó khi được cấp quyền. Junctura kiểm tra, thực thi và ghi vết từng lượt gọi, còn chủ sở hữu thu hồi quyền được bất cứ lúc nào.
+
+> Trong tiếng Latin, *Junctura* nghĩa là "mối nối", nơi các ứng dụng độc lập gặp nhau.
 
 ### Ví dụ
 
-Đơn vị A dùng App X, còn đơn vị B dùng App Y. App X công bố năng lực `view-record`. Sau khi được cấp quyền, App Y có thể gọi năng lực này. Junctura ghi nhật ký cho từng lượt gọi. Hai đơn vị cũng có thể dùng chung App X. Dữ liệu vẫn tách theo đơn vị ghi trong token.
+Đơn vị A dùng App X, đơn vị B dùng App Y. App X công bố năng lực `view-record`. Sau khi được cấp quyền, App Y gọi năng lực này và Junctura ghi nhật ký từng lượt gọi. Hai đơn vị cũng có thể dùng chung App X, khi đó dữ liệu vẫn tách theo đơn vị ghi trong token.
 
-Các gói ngành và ứng dụng ở repo riêng.
+Gói ngành và các ứng dụng nằm ở repo riêng.
 
-## Tính năng nổi bật
+## Tính năng chính
 
-**Nền tảng dùng chung**
-- Hỗ trợ đăng nhập một lần qua OIDC (Keycloak), vai trò đọc/ghi và cô lập theo tenant.
-- Một cổng API duy nhất xác thực mọi request, giới hạn tần suất và gắn request-id.
+Nền tảng dùng chung:
+- Đăng nhập một lần qua OIDC (Keycloak), có vai trò đọc và ghi, cô lập theo tenant.
+- Một cổng API xác thực mọi request, giới hạn tần suất và gắn request-id.
 - Dữ liệu có cấu trúc dùng Row-Level Security để phân quyền theo dòng cho từng tenant và ứng dụng.
 - Dịch vụ lưu trữ quét mã độc trước khi nhận tệp.
-- Quy trình nghiệp vụ dùng BPMN và dùng idempotency key để tránh chạy trùng.
+- Quy trình nghiệp vụ viết bằng BPMN, dùng idempotency key để không chạy trùng.
 
-**Chia sẻ năng lực có kiểm soát**
-- Bạn có thể cấp cho ứng dụng khác quyền chỉ đọc với từng bản ghi hoặc tệp. Quyền có hạn dùng và có thể thu hồi.
-- Danh mục năng lực (Capability Registry) lưu hợp đồng đầu vào/đầu ra theo phiên bản.
-- Bạn có thể cấp và thu hồi quyền giữa các ứng dụng. Người phê duyệt độc lập với người yêu cầu.
-- **Sơ đồ tin cậy (Trust Graph)** trên Console cho bạn thấy ngay ứng dụng nào được dùng chức năng của ứng dụng nào, kèm trạng thái và hạn dùng của quyền. Bạn có thể thu hồi quyền bằng một cú bấm.
+Chia sẻ năng lực có kiểm soát:
+- Cấp cho ứng dụng khác quyền chỉ đọc với từng bản ghi hoặc tệp. Quyền có hạn dùng và thu hồi được.
+- Capability Registry lưu hợp đồng đầu vào và đầu ra theo phiên bản.
+- Người phê duyệt độc lập với người yêu cầu cấp quyền.
+- Trust Graph trên Console cho thấy ứng dụng nào được dùng chức năng của ứng dụng nào, kèm trạng thái và hạn dùng. Thu hồi quyền chỉ cần một lần bấm.
 - Gọi chức năng của ứng dụng khác (C4A) hoặc ghép nhiều chức năng thành một quy trình (C4B).
-- Ứng dụng không thể sửa hay xóa dấu vết trong nhật ký kiểm toán. Junctura niêm phong mọi sự kiện bằng chuỗi băm SHA-256 và phát hiện ngay nếu có ai sửa, xóa hoặc đổi thứ tự sự kiện.
+- Nhật ký kiểm toán được niêm phong bằng chuỗi băm SHA-256. Sửa, xóa hoặc đổi thứ tự một sự kiện đều bị phát hiện.
 
-**Vận hành và phát triển**
-- Bạn chỉ cần một lệnh cho mỗi việc: khởi động toàn bộ hệ thống, đăng ký ứng dụng mới, sao lưu hoặc khôi phục.
-- Cổng API ghi nhật ký truy cập dạng JSON. Bạn có thể dùng request-id để truy vết từng request.
-- Mọi API đều có đặc tả OpenAPI 3.1. Node SDK không phụ thuộc thư viện ngoài.
-- Console quản trị hỗ trợ tiếng Việt và tiếng Anh.
-- OpenBao quản lý bí mật. Các migration cơ sở dữ liệu có checksum để phát hiện chỉnh sửa trái phép.
+Vận hành và phát triển:
+- Mỗi việc chính (khởi động hệ thống, đăng ký ứng dụng, sao lưu, khôi phục) có một lệnh riêng.
+- Cổng API ghi nhật ký truy cập dạng JSON, tra theo request-id.
+- Mọi API có đặc tả OpenAPI 3.1. Node SDK không phụ thuộc thư viện ngoài.
+- Console quản trị có tiếng Việt và tiếng Anh.
+- OpenBao giữ bí mật. Migration cơ sở dữ liệu có checksum để phát hiện chỉnh sửa trái phép.
 
 ## Giao diện
 
-Ảnh chụp bản demo dùng dữ liệu giả lập.
+Ảnh chụp bản demo, dữ liệu giả lập.
 
 <table>
   <tr>
@@ -75,12 +76,12 @@ Các gói ngành và ứng dụng ở repo riêng.
 ## Kiến trúc
 
 <p align="center">
-  <a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="Kiến trúc Tầng 1 Junctura DX-OS: bên gọi Tầng 2 đi qua SDK, Caddy và Nginx API Gateway, Keycloak, Boundary Guard trong Junctura Core, quyền và năng lực C4A/C4B, năm module và dịch vụ nền nội bộ" width="100%"></a>
+  <a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="Kiến trúc Tầng 1 Junctura DX-OS. Backend của Workspace gọi qua SDK vào Caddy và Nginx API Gateway. Gateway chuyển đăng nhập sang Keycloak và đưa API vào Core. Core có Router và Boundary Guard, nhóm quyền và năng lực C4A và C4B, năm module nghiệp vụ nền, và dùng PostgreSQL, SeaweedFS với ClamAV, Flowable với Typesense, OpenBao, Prometheus với Grafana trong mạng nội bộ." width="100%"></a>
 </p>
 
-- **Tầng 1 · Junctura Core (repo này).** Core là nền tảng headless, không có giao diện người dùng cuối hay logic nghiệp vụ. Mọi ứng dụng đi qua một cổng API duy nhất. Repo này có kèm Console, một bảng điều khiển (dashboard) để chuyên viên đăng nhập theo dõi hệ sinh thái đang chạy: ứng dụng nào được dùng chức năng của ứng dụng nào, trạng thái và nhật ký. Console là công cụ đi kèm của Tầng 1, chỉ gọi API qua cổng như mọi ứng dụng khác và không có chức năng nào mà API không có. Core vẫn chạy đầy đủ khi bạn tắt Console.
-- **Tầng 2 · Không gian làm việc dùng chung.** [junctura-workspace](https://github.com/vku2-open-source-2026/junctura-workspace) là cổng làm việc cho người dùng cuối (đã phát hành bản v0.6.x).
-- **Tầng 3 · Nghiệp vụ ngành.** Gói ngành và ứng dụng nằm ở repo riêng. Các ứng dụng trao đổi qua vé dùng một lần của Tầng 1, không gọi trực tiếp lẫn nhau.
+DX-OS là Tầng 1 trong mô hình ba tầng của Junctura. Tầng này chạy không giao diện nghiệp vụ và không chứa logic của ngành nào. Backend của Tầng 2 (Workspace) đi vào qua `@junctura/server-client` và Gateway. Ứng dụng ngành ở Tầng 3 đi vào hệ thống qua API Workspace. Khi hai ứng dụng trao đổi năng lực, Core kiểm quyền rồi gọi ứng dụng cung cấp bằng vé dùng một lần, nên ứng dụng không gọi thẳng nhau.
+
+Repo này có kèm Console, bảng điều khiển để chuyên viên theo dõi ứng dụng nào được dùng chức năng của ứng dụng nào, cùng trạng thái và nhật ký. Console gọi API qua Gateway như mọi bên khác và không có chức năng nào mà API không có. Core vẫn chạy đủ khi tắt Console.
 
 Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Bảo mật](docs/SECURITY.md).
 
@@ -90,22 +91,22 @@ Chi tiết: [Mô hình ba tầng](docs/TIER_MODEL.md) · [Kiến trúc](docs/ARC
 | --- | --- | --- |
 | Định danh / SSO | Keycloak | Đăng nhập OIDC, cấp token cho người dùng và ứng dụng |
 | Dữ liệu có cấu trúc | PostgreSQL + PostgREST | Bản ghi theo phiên bản, Row-Level Security, nhật ký kiểm toán nối chuỗi băm |
-| Tệp | SeaweedFS + ClamAV | Lưu tệp và chỉ công bố tệp sau khi quét sạch mã độc |
-| Quy trình | Flowable | Bộ máy xử lý BPMN, chỉ gọi qua REST |
+| Tệp | SeaweedFS + ClamAV | Lưu tệp, chỉ công bố sau khi quét sạch mã độc |
+| Quy trình | Flowable | Bộ máy BPMN, chỉ gọi qua REST |
 | Bí mật | OpenBao | Quản lý bí mật khi ứng dụng chạy |
-| Tìm kiếm | Typesense | Có thể dựng lại chỉ mục dẫn xuất từ PostgreSQL. PostgreSQL luôn kiểm tra lại quyền |
+| Tìm kiếm | Typesense | Chỉ mục dẫn xuất, dựng lại được từ PostgreSQL. PostgreSQL luôn kiểm tra lại quyền |
 | Giám sát (tùy chọn) | Prometheus + Grafana | Số liệu và bảng điều khiển, chỉ mở trên loopback |
 
-Core và SDK dùng Node.js 24 và không cần gói npm khi chạy. Console dùng React, Vite và TypeScript. Dự án dùng Docker Compose để đóng gói và GitHub Actions cho CI. Xem phiên bản và giấy phép của từng thành phần trong [THIRD-PARTY.md](THIRD-PARTY.md).
+Core và SDK chạy trên Node.js 24 và không cần gói npm khi chạy. Console dùng React, Vite và TypeScript. Docker Compose đóng gói hệ thống, GitHub Actions chạy CI. Phiên bản và giấy phép từng thành phần nằm trong [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Chỉ cổng API (sau proxy TLS) mở ra ngoài. Các dịch vụ còn lại nằm trong mạng nội bộ. Core chạy trên hệ thống tệp chỉ đọc và không dùng quyền root.
+Chỉ Gateway (sau proxy TLS) mở ra ngoài. Các dịch vụ còn lại nằm trong mạng nội bộ. Core chạy trên hệ thống tệp chỉ đọc và không dùng quyền root.
 
-### Một lần chia sẻ năng lực diễn ra thế nào
+### Một lần chia sẻ năng lực
 
 1. Ứng dụng A công bố chức năng kèm hợp đồng có phiên bản.
 2. A cấp quyền cho ứng dụng B. Một người duyệt độc lập phê duyệt việc cấp quyền.
 3. B gọi chức năng. Junctura kiểm tra quyền, hợp đồng và hạn dùng, rồi chuyển lời gọi tới A kèm vé ủy quyền dùng một lần.
-4. Junctura trả kết quả về B và ghi kết quả vào nhật ký kiểm toán.
+4. Junctura trả kết quả về B và ghi vào nhật ký kiểm toán.
 5. A thu hồi quyền. Nếu B gọi lại, Junctura từ chối.
 
 ## Bắt đầu nhanh
@@ -171,9 +172,7 @@ Muốn đổi cổng, đặt `JUNCTURA_PORT` và `JUNCTURA_CONSOLE_PORT` trướ
 
 ## Tài liệu
 
-Xem chi tiết trong [Cấu hình](docs/CONFIGURATION.md) và [Kiểm thử](docs/TESTING.md).
-
-[Bản đồ tài liệu](docs/README.md) nhóm các tài liệu theo việc bạn cần làm. Bảng dưới đây liệt kê các tài liệu chính.
+Cấu hình nằm trong [CONFIGURATION.md](docs/CONFIGURATION.md), cách kiểm thử nằm trong [TESTING.md](docs/TESTING.md). [Bản đồ tài liệu](docs/README.md) nhóm các tài liệu theo việc cần làm. Bảng dưới liệt kê các tài liệu chính.
 
 | | |
 | --- | --- |
